@@ -67,8 +67,9 @@ const { current = "" } = Astro.props;
     stroke: currentColor;
   }
 
-  /* Profile link specific styling */
-  a[href="/bio"] {
+  /* Highlighted dropdown links */
+  a[href="/bio"],
+  a[href="https://beeblio.org"] {
     color: var(--primary-color) !important;
     font-weight: 900;
   }
@@ -259,6 +260,11 @@ const { current = "" } = Astro.props;
         class="dropdown-button">Apps</a
       >
       <div class="dropdown-content">
+        <a
+          href="https://beeblio.org"
+          target="_blank"
+          rel="noopener noreferrer">Beeblio ↗</a
+        >
         <a
           href="https://alhrkn.vercel.app/papermap"
           target="_blank"
