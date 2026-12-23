@@ -1,0 +1,1008 @@
+/* ==========================================================================
+   STYLE 03: MODERNIST CURATOR ("THE ATELIER")
+   Inspiration: Linear × Rauno × Minimalist Design Portfolio
+   Monochrome precision, Bento visual showcase, Year-grouped scannable index,
+   Upgraded floating ruler TOC (modernizing existing HeadingsMap)
+   ========================================================================== */
+
+body[data-theme="atelier"] {
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --bg: #ffffff;
+  --surface: #f7f7f8;
+  --surface-hover: #efefef;
+  --ink: #09090b;
+  --ink-soft: #27272a;
+  --muted: #71717a;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --accent: #18181b;
+  --accent-soft: rgba(24, 24, 27, 0.08);
+  --on-accent: #ffffff;
+  --code-bg: #111113;
+  --code-border: #27272a;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+:root[data-color-scheme="dark"] body[data-theme="atelier"] {
+  --bg: #09090b;
+  --surface: #121215;
+  --surface-hover: #1b1b1f;
+  --ink: #fafafa;
+  --ink-soft: #d4d4d8;
+  --muted: #8a8a93;
+  --border: #222227;
+  --border-strong: #32323a;
+  --accent: #fafafa;
+  --accent-soft: rgba(250, 250, 250, 0.1);
+  --on-accent: #09090b;
+  --code-bg: #0e0e11;
+  --code-border: #222227;
+}
+
+body[data-theme="atelier"] .demo-canvas {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* Header: Floating Quiet Glass Bar */
+body[data-theme="atelier"] .site-header {
+  position: sticky;
+  top: var(--studio-bar-h, 52px);
+  z-index: 500;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+body[data-theme="atelier"].studio-bar-hidden .site-header,
+body[data-theme="atelier"].viewport-mobile .site-header {
+  top: 0;
+}
+
+body[data-theme="atelier"] .site-header-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+body[data-theme="atelier"] .site-brand {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body[data-theme="atelier"] .site-brand-name {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+body[data-theme="atelier"] .site-brand-sub {
+  display: none;
+}
+
+body[data-theme="atelier"] .site-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+body[data-theme="atelier"] .site-nav-link,
+body[data-theme="atelier"] .site-nav-trigger {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+body[data-theme="atelier"] .site-nav-link:hover,
+body[data-theme="atelier"] .site-nav-trigger:hover {
+  color: var(--ink);
+}
+
+body[data-theme="atelier"] .site-nav-link[aria-current="page"] {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+body[data-theme="atelier"] .site-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body[data-theme="atelier"] .site-icon-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+body[data-theme="atelier"] .site-icon-btn:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Home Container */
+body[data-theme="atelier"] .home-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 56px 24px 96px;
+}
+
+/* Calm Minimalist Hero with Avatar */
+body[data-theme="atelier"] .home-hero {
+  margin-bottom: 64px;
+  max-width: 680px;
+}
+
+body[data-theme="atelier"] .hero-eyebrow {
+  display: none;
+}
+
+body[data-theme="atelier"] .hero-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  object-fit: cover;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+}
+
+body[data-theme="atelier"] .hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.6vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  margin: 0 0 14px;
+  color: var(--ink);
+}
+
+body[data-theme="atelier"] .hero-title em {
+  font-style: normal;
+  color: var(--muted);
+}
+
+body[data-theme="atelier"] .hero-lead {
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+
+body[data-theme="atelier"] .hero-meta-grid,
+body[data-theme="atelier"] .hero-tags {
+  display: none;
+}
+
+body[data-theme="atelier"] .hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body[data-theme="atelier"] .hero-links a {
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 6px 14px;
+  border-radius: 999px;
+  transition: all 0.15s ease;
+}
+
+body[data-theme="atelier"] .hero-links a:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* Section Headers */
+body[data-theme="atelier"] .section-block {
+  margin-bottom: 68px;
+}
+
+body[data-theme="atelier"] .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+body[data-theme="atelier"] .section-kicker {
+  display: none;
+}
+
+body[data-theme="atelier"] .section-heading {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0;
+}
+
+body[data-theme="atelier"] .section-more-link {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+body[data-theme="atelier"] .section-more-link:hover {
+  color: var(--ink);
+}
+
+body[data-theme="atelier"] .visual-filters {
+  display: flex;
+  gap: 4px;
+}
+
+body[data-theme="atelier"] .filter-pill {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+body[data-theme="atelier"] .filter-pill.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+
+/* Visual Pages: Asymmetric Bento Showcase (2 large on top, 4 compact below) */
+body[data-theme="atelier"] .visual-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+body[data-theme="atelier"] .visual-card {
+  grid-column: span 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+body[data-theme="atelier"] .visual-card.is-lead,
+body[data-theme="atelier"] .visual-card.is-secondary {
+  grid-column: span 2;
+}
+
+body[data-theme="atelier"] .visual-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+body[data-theme="atelier"] .visual-thumb-wrap {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--surface-hover);
+}
+
+body[data-theme="atelier"] .visual-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body[data-theme="atelier"] .visual-card:hover .visual-thumb {
+  transform: scale(1.04);
+}
+
+body[data-theme="atelier"] .visual-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: capitalize;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(9, 9, 11, 0.72);
+  color: #fafafa;
+  backdrop-filter: blur(8px);
+}
+
+body[data-theme="atelier"] .visual-body {
+  padding: 14px 16px 16px;
+}
+
+body[data-theme="atelier"] .visual-index,
+body[data-theme="atelier"] .visual-meta {
+  display: none;
+}
+
+body[data-theme="atelier"] .visual-title {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0;
+  color: var(--ink);
+}
+
+body[data-theme="atelier"] .visual-card.is-lead .visual-title,
+body[data-theme="atelier"] .visual-card.is-secondary .visual-title {
+  font-size: 1.12rem;
+  margin-bottom: 5px;
+}
+
+body[data-theme="atelier"] .visual-dek {
+  display: none;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0;
+}
+
+body[data-theme="atelier"] .visual-card.is-lead .visual-dek,
+body[data-theme="atelier"] .visual-card.is-secondary .visual-dek {
+  display: block;
+}
+
+/* Writing: Ultra-Clean Year-Grouped Rows */
+body[data-theme="atelier"] .writing-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+body[data-theme="atelier"] .writing-year-group {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+body[data-theme="atelier"] .writing-year-label {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding-top: 12px;
+}
+
+body[data-theme="atelier"] .post-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 14px;
+  margin: 0 -14px;
+  border-radius: 10px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+body[data-theme="atelier"] .post-row:hover {
+  background: var(--surface);
+}
+
+body[data-theme="atelier"] .post-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+body[data-theme="atelier"] .post-row-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--ink);
+  margin: 0;
+}
+
+body[data-theme="atelier"] .post-row:hover .post-row-title {
+  color: var(--accent);
+}
+
+body[data-theme="atelier"] .post-row-dek {
+  display: none;
+}
+
+body[data-theme="atelier"] .post-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+body[data-theme="atelier"] .post-tag {
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+body[data-theme="atelier"] .post-date {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-theme="atelier"] .post-readtime {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  opacity: 0.7;
+}
+
+/* Apps Shelf: Quiet Pill-Cards */
+body[data-theme="atelier"] .apps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+body[data-theme="atelier"] .app-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  transition: all 0.18s ease;
+}
+
+body[data-theme="atelier"] .app-card:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+body[data-theme="atelier"] .app-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+body[data-theme="atelier"] .app-name {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+body[data-theme="atelier"] .app-desc {
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 0;
+}
+
+body[data-theme="atelier"] .app-arrow {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ==========================================================================
+   BLOG POST PAGE — MODERNIST ATELIER (65ch Column + Floating Ruler TOC)
+   ========================================================================== */
+
+body[data-theme="atelier"] .post-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+  position: relative;
+}
+
+body[data-theme="atelier"] .post-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 40px;
+  font-size: 0.84rem;
+}
+
+body[data-theme="atelier"] .post-back-link {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+body[data-theme="atelier"] .post-back-link:hover {
+  color: var(--ink);
+}
+
+body[data-theme="atelier"] .post-header {
+  margin-bottom: 40px;
+}
+
+body[data-theme="atelier"] .post-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+body[data-theme="atelier"] .post-category-badge {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 500;
+  font-size: 0.74rem;
+}
+
+body[data-theme="atelier"] .post-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  margin: 0 0 16px;
+}
+
+body[data-theme="atelier"] .post-dek {
+  font-size: 1.08rem;
+  line-height: 1.65;
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+
+body[data-theme="atelier"] .post-meta-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+body[data-theme="atelier"] .post-body-grid {
+  display: block;
+  position: relative;
+}
+
+/* Upgraded Minimalist Floating Ruler TOC (Modernized HeadingsMap) */
+body[data-theme="atelier"] .post-sidebar-rail {
+  position: fixed;
+  left: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 400;
+}
+
+body[data-theme="atelier"] .post-rail-meta,
+body[data-theme="atelier"] .post-toc {
+  display: none;
+}
+
+body[data-theme="atelier"] .atelier-ruler {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 10px;
+  position: relative;
+}
+
+body[data-theme="atelier"] .ruler-tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+body[data-theme="atelier"] .ruler-bar {
+  height: 2px;
+  width: 18px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+body[data-theme="atelier"] .ruler-tick.is-h3 .ruler-bar {
+  width: 11px;
+}
+
+body[data-theme="atelier"] .ruler-tick.is-active .ruler-bar {
+  width: 28px;
+  background: var(--accent);
+}
+
+body[data-theme="atelier"] .ruler-panel {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) translateX(-6px);
+  min-width: 230px;
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+body[data-theme="atelier"] .atelier-ruler:hover .ruler-panel,
+body[data-theme="atelier"] .atelier-ruler:focus-within .ruler-panel {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0);
+}
+
+body[data-theme="atelier"] .ruler-panel-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+body[data-theme="atelier"] .ruler-panel a {
+  display: block;
+  text-decoration: none;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted);
+  padding: 5px 0;
+}
+
+body[data-theme="atelier"] .ruler-panel a:hover,
+body[data-theme="atelier"] .ruler-panel a.is-active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Atelier Prose */
+body[data-theme="atelier"] .prose {
+  font-size: 1.03rem;
+  line-height: 1.82;
+  color: var(--ink-soft);
+}
+
+body[data-theme="atelier"] .prose h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin: 2.75rem 0 0.85rem;
+}
+
+body[data-theme="atelier"] .prose h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 2rem 0 0.6rem;
+}
+
+body[data-theme="atelier"] .prose p {
+  margin: 0 0 1.3rem;
+}
+
+body[data-theme="atelier"] .prose a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s ease, color 0.15s ease;
+}
+
+body[data-theme="atelier"] .prose a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+body[data-theme="atelier"] .prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.83em;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+body[data-theme="atelier"] .prose blockquote {
+  margin: 2rem 0;
+  padding: 16px 20px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+body[data-theme="atelier"] .prose ol,
+body[data-theme="atelier"] .prose ul {
+  margin: 1.1rem 0 1.5rem;
+  padding-left: 1.4rem;
+}
+
+body[data-theme="atelier"] .prose li {
+  margin-bottom: 0.5rem;
+}
+
+body[data-theme="atelier"] .stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 2rem 0;
+}
+
+body[data-theme="atelier"] .stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+body[data-theme="atelier"] .stat-num {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+body[data-theme="atelier"] .stat-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Related + Bio */
+body[data-theme="atelier"] .related-section {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+body[data-theme="atelier"] .related-heading {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+
+body[data-theme="atelier"] .related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+body[data-theme="atelier"] .related-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+body[data-theme="atelier"] .related-card:hover {
+  border-color: var(--border-strong);
+}
+
+body[data-theme="atelier"] .related-card-meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+body[data-theme="atelier"] .related-card-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+
+body[data-theme="atelier"] .author-card {
+  margin-top: 32px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+body[data-theme="atelier"] .author-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+body[data-theme="atelier"] .author-name {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+body[data-theme="atelier"] .author-bio {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+body[data-theme="atelier"] .author-socials {
+  display: flex;
+  gap: 12px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+body[data-theme="atelier"] .author-socials a {
+  text-decoration: none;
+  color: var(--accent);
+}
+
+body[data-theme="atelier"] .site-footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 24px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+body[data-theme="atelier"] .site-footer-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 1120px) {
+  body[data-theme="atelier"] .post-sidebar-rail {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  body[data-theme="atelier"] .visual-grid,
+  body[data-theme="atelier"] .apps-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  body[data-theme="atelier"] .visual-card.is-lead,
+  body[data-theme="atelier"] .visual-card.is-secondary {
+    grid-column: span 2;
+  }
+  body[data-theme="atelier"] .writing-year-group {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  body[data-theme="atelier"] .post-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+body[data-theme="atelier"].viewport-mobile .post-sidebar-rail {
+  display: none;
+}
+
+body[data-theme="atelier"].viewport-mobile .visual-grid,
+body[data-theme="atelier"].viewport-mobile .apps-grid,
+body[data-theme="atelier"].viewport-mobile .related-grid,
+body[data-theme="atelier"].viewport-mobile .stat-strip {
+  grid-template-columns: 1fr;
+}
+
+body[data-theme="atelier"].viewport-mobile .visual-card.is-lead,
+body[data-theme="atelier"].viewport-mobile .visual-card.is-secondary {
+  grid-column: span 1;
+}
+
+body[data-theme="atelier"].viewport-mobile .writing-year-group {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+body[data-theme="atelier"].viewport-mobile .post-row {
+  flex-direction: column;
+  gap: 6px;
+}
+
+body[data-theme="atelier"].viewport-mobile .home-shell,
+body[data-theme="atelier"].viewport-mobile .post-shell {
+  padding-left: 18px;
+  padding-right: 18px;
+}
