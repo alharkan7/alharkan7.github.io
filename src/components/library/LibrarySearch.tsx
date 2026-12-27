@@ -1,6 +1,5 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, LockKeyhole, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useEffect, useState, type SubmitEvent } from "react";
-import { supabase } from "../../lib/supabase";
 import LibraryCard from "./LibraryCard";
 import SearchBox from "./SearchBox";
 import { CollectionNav, ResultChips } from "./CollectionChips";
@@ -26,31 +25,20 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
   const [sources, setSources] = useState<LibrarySource[]>(initial.sources);
   const [only, setOnly] = useState<LibrarySource | null>(initial.only);
   const [offset, setOffset] = useState(0);
-  const [token, setToken] = useState<string | null | undefined>(undefined);
-  const [response, setResponse] = useState<{ token: string | null; catalog: LibraryResponse }>();
+  const [data, setData] = useState<LibraryResponse>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setToken(session?.access_token ?? null);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (token === undefined) return;
     const controller = new AbortController();
     const params = new URLSearchParams();
     if (query) params.set("q", query);
     sources.forEach((type) => params.append("type", type));
     if (query && only) params.set("only", only);
     const current = new URL(window.location.href);
-    if (current.searchParams.has("signin") && !token) params.set("signin", "1");
     current.search = params.toString();
     window.history.replaceState(window.history.state, "", current);
-    params.delete("signin");
     // The result chips narrow the search to one collection.
     if (params.has("only")) {
       params.delete("only");
@@ -58,17 +46,16 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
     }
     if (offset) params.set("offset", String(offset));
 
-    setResponse(undefined);
+    setData(undefined);
     setError(false);
     setLoading(Boolean(query));
     if (!query) return;
     fetch(`/api/library?${params}`, {
       signal: controller.signal,
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     }).then(async (response) => {
       if (!response.ok) throw new Error("Search unavailable");
       const catalog: LibraryResponse = await response.json();
-      if (!controller.signal.aborted) setResponse({ token, catalog });
+      if (!controller.signal.aborted) setData(catalog);
     }).catch(() => {
       if (!controller.signal.aborted) setError(true);
     }).finally(() => {
@@ -76,7 +63,7 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
     });
 
     return () => controller.abort();
-  }, [query, sources, only, offset, token, retry]);
+  }, [query, sources, only, offset, retry]);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,21 +91,12 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
     setOffset(0);
   }
 
-  const signInParams = new URLSearchParams({ signin: "1" });
-  if (query) signInParams.set("q", query);
-  sources.forEach((type) => signInParams.append("type", type));
-  if (query && only) signInParams.set("only", only);
-  const data = response?.token === token ? response?.catalog : undefined;
-  // Without a search there is no response yet, so fall back to the session.
-  const lockEbooks = data ? !data.canBrowseEbooks : token === null;
-  const ebooksLocked = lockEbooks && (only ? only === "ebooks" : sources.length === 1 && sources[0] === "ebooks");
   const results = data?.results ?? [];
 
   return (
     <>
       <div className="library-controls">
-        <SearchBox askAvailable={askAvailable} value={input} onChange={setInput} onSubmit={submit} scope={sources} onScopeChange={changeScope}
-          lockEbooks={lockEbooks} />
+        <SearchBox askAvailable={askAvailable} value={input} onChange={setInput} onSubmit={submit} scope={sources} onScopeChange={changeScope} />
         {query
           ? <ResultChips sources={sources.length ? sources : librarySources.map(({ id }) => id)} selected={only} onSelect={filterResults} />
           : <CollectionNav />}
@@ -133,16 +111,11 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
             <X size={15} aria-hidden="true" /> Clear
           </button>
         </header>}
-        {ebooksLocked && <aside className="library-note">
-          <LockKeyhole size={19} aria-hidden="true" />
-          <span>{token ? "Ebooks are available to the library owner." : "Sign in as the library owner to search ebooks."}</span>
-          {!token && <a href={`/library?${signInParams}`}>Sign in <ArrowUpRight size={15} aria-hidden="true" /></a>}
-        </aside>}
         {loading && <p className="library-state" role="status">Searching the Library…</p>}
         {error && <div className="library-state" role="alert">
           The library is temporarily unavailable. <button type="button" onClick={() => setRetry((count) => count + 1)}>Try again</button>
         </div>}
-        {query && data && results.length === 0 && !ebooksLocked &&
+        {query && data && results.length === 0 &&
           <p className="library-state" role="status">No matches. Try a different query or select more collections.</p>}
         {results.length > 0 && (
           <>

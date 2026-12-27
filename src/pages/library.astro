@@ -8,8 +8,6 @@ import { isLibraryAiAvailable } from "../lib/library-ai.server";
 export const prerender = false;
 const askAvailable = isLibraryAiAvailable();
 const ask = askAvailable && Astro.url.searchParams.get("mode") === "ask";
-const requireSignIn = Astro.url.searchParams.get("signin") === "1";
-const signInPath = "/library?mode=ask&signin=1";
 Astro.response.headers.set("Cache-Control", "private, no-store");
 ---
 
@@ -18,13 +16,10 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
   description="Search Al Harkan’s curated videos, bookmarks, repositories, readings, tweets, and ebooks."
   permalink="/library"
   current="library"
-  requireSignIn={requireSignIn}
 >
   <LibraryHeader ask={ask}>
-    {ask ? <LibraryAsk client:only="react" signInPath={signInPath}>
-        <div slot="fallback" class="library-controls">
-          <p class="library-note">Ask is available to the library owner. <a href={signInPath}>Sign in</a></p>
-        </div>
+    {ask ? <LibraryAsk client:only="react">
+        <p slot="fallback" class="library-state" role="status">Loading Ask…</p>
       </LibraryAsk> :
       <LibrarySearch client:only="react" askAvailable={askAvailable}>
         <p slot="fallback" class="library-state" role="status">Searching the Library…</p>
