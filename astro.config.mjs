@@ -1,4 +1,6 @@
 import { defineConfig } from 'astro/config'
+import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
 import svelte from '@astrojs/svelte'
 import mdx from '@astrojs/mdx'
 import { unified } from '@astrojs/markdown-remark'
@@ -9,6 +11,12 @@ import vercel from "@astrojs/vercel"
 import sitemap from '@astrojs/sitemap'
 import tailwind from 'tailwindcss'
 import autoprefixer from 'autoprefixer'
+
+const require = createRequire(import.meta.url)
+const requireSatori = createRequire(require.resolve('satori'))
+const requireOpenType = createRequire(requireSatori.resolve('@shuding/opentype.js'))
+// HarfBuzz loads its WASM by filename, which Vercel's dependency trace misses.
+const harfBuzzWasm = pathToFileURL(requireOpenType.resolve('harfbuzzjs/hb.wasm')).href
 
 export default defineConfig({
   vite: {
@@ -29,7 +37,7 @@ export default defineConfig({
   },
   site: 'https://www.raihankalla.id',
   output: 'server',
-  adapter: vercel(),
+  adapter: vercel({ includeFiles: [harfBuzzWasm] }),
   security: {
     directives: {
       'script-src': [
