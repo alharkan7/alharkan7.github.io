@@ -14,6 +14,8 @@ export interface LibraryResult {
   id: string;
   title: string;
   description: string | null;
+  /** Sanitised HTML of a markdown description, set on Ask sources. */
+  descriptionHtml?: string;
   detail: string | null;
   url: string | null;
 }

@@ -30,7 +30,7 @@
 .lc:focus-within { outline: 2px solid var(--type); outline-offset: 2px; }
 .lc-body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; min-height: 0; padding: 1rem; }
 .lc-badge { display: inline-flex; align-items: center; gap: .35rem; color: var(--type); font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.lc h3, .lc p {
+.lc h3, .lc p:not(.lc-excerpt p) {
   display: -webkit-box;
   flex-shrink: 0;
   -webkit-box-orient: vertical;
@@ -41,7 +41,15 @@
 /* The title link covers the whole card. */
 .lc h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .lc h3 a:focus-visible { outline: none !important; }
-.lc p { margin: .55rem 0 0; color: var(--type-muted); font-size: .82rem; line-height: 1.5; -webkit-line-clamp: 4; }
+.lc p:not(.lc-excerpt p) { margin: .55rem 0 0; color: var(--type-muted); font-size: .82rem; line-height: 1.5; -webkit-line-clamp: 4; }
+/* Rendered markdown. The global element styles are sized for articles, so reset them. */
+.lc-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; flex-shrink: 0; width: 100%; max-height: 4.9rem; margin-top: .55rem; color: var(--type-muted); font-size: .82rem; line-height: 1.5; text-align: left; }
+.lc-excerpt * { margin: 0; padding: 0; border: 0; background: none; color: inherit; font-size: inherit; line-height: inherit; box-shadow: none; }
+.lc-excerpt ul, .lc-excerpt ol { padding-left: 1.1em; }
+.lc-excerpt ul { list-style: disc; }
+.lc-excerpt ol { list-style: decimal; }
+.lc-excerpt strong { font-weight: 700; }
+.lc-excerpt code, .lc-excerpt pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
 .lc footer { display: flex; align-items: center; gap: .4rem; margin-top: auto; padding-top: .5rem; color: var(--type-muted); font-size: .73rem; text-align: left; }
 
 /* YouTube: thumbnail and title */
@@ -61,7 +69,9 @@
 }
 .lc[data-source="bookmarks"]::before { content: ""; position: absolute; top: 0; right: 1.2rem; width: 26px; height: 42px; background: #e58a0b; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); }
 .lc[data-source="bookmarks"] h3 { margin-block: auto .2rem; font: 600 1.45rem/1.22 Georgia, serif; letter-spacing: -.02em; -webkit-line-clamp: 4; }
-.lc[data-source="bookmarks"] p { -webkit-line-clamp: 2; }
+.lc[data-source="bookmarks"] :is(p, .lc-excerpt) { -webkit-line-clamp: 2; }
+.lc[data-source="bookmarks"] .lc-excerpt { max-height: 2.5rem; }
+.lc[data-source="bookmarks"] .lc-excerpt p { -webkit-line-clamp: unset; }
 .lc[data-source="bookmarks"] footer { margin-top: auto; font-weight: 700; }
 
 /* GitHub: dark repository card */
@@ -80,7 +90,7 @@
 }
 .lc[data-source="readings"] .lc-body { padding-left: 1.6rem; }
 .lc[data-source="readings"] h3 { font: 600 1.15rem/1.32 Georgia, serif; }
-.lc[data-source="readings"] p { font-family: Georgia, serif; }
+.lc[data-source="readings"] :is(p, .lc-excerpt) { font-family: Georgia, serif; }
 
 /* Ebooks: book cover */
 .lc[data-source="ebooks"] { --type: #6d3fc4; --type-bg: color-mix(in srgb, #6d3fc4 12%, var(--library-card-bg)); }

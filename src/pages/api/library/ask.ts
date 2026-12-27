@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { canBrowseEbooks } from "../../../lib/library-auth.server";
 import { isLibraryAiAvailable, queryLibraryAi } from "../../../lib/library-ai.server";
 import { answerInstructions, answerModel, formatAnswer } from "../../../lib/library-answer";
-import { renderUntrustedMarkdown } from "../../../lib/markdown.server";
+import { renderExcerptMarkdown, renderUntrustedMarkdown } from "../../../lib/markdown.server";
 import { librarySources, type LibraryResult } from "../../../lib/library-types";
 
 export const prerender = false;
@@ -47,13 +47,16 @@ export const POST: APIRoute = async ({ request }) => {
     }, AbortSignal.timeout(45000));
     const chunks = response.chunks;
     const results = new Map<string, LibraryResult>();
+    const excerpts = new Map<string, string>();
     for (const { item, text } of chunks ?? []) {
       const source = sourceIds.find((id) => id === item?.metadata?.collection);
       if (!item || !source || !allowed.includes(source) || results.has(item.key)) continue;
       const url = item.metadata?.source_url;
+      const body = text?.replace(/^# .+\n*/, "").trim();
+      if (body) excerpts.set(item.key, body.slice(0, 1200));
       results.set(item.key, {
         source, id: item.key, title: item.metadata?.title ?? item.key,
-        description: text?.replace(/^# .+\n*/, "").trim().slice(0, 300) || null,
+        description: body?.slice(0, 300) || null,
         // Indexed ebooks only link back to this library.
         detail: null, url: source !== "ebooks" && typeof url === "string" && /^https?:\/\//.test(url) ? url : null,
       });
@@ -63,8 +66,16 @@ export const POST: APIRoute = async ({ request }) => {
       : "I couldn’t find anything about that in the selected collections.";
     if (!content) throw new Error("Cloudflare AI Search returned no answer");
     const { markdown, plain, cited } = formatAnswer(content, results);
+    const sources = cited.length ? cited : Array.from(results.values());
+    // Tweets are plain text, and video and book cards show no description.
+    await Promise.all(sources.map(async (result) => {
+      const excerpt = excerpts.get(result.id);
+      if (excerpt && ["bookmarks", "stars", "readings"].includes(result.source)) {
+        result.descriptionHtml = await renderExcerptMarkdown(excerpt);
+      }
+    }));
     return Response.json({
-      results: cited.length ? cited : Array.from(results.values()), hasCitations: cited.length > 0,
+      results: sources, hasCitations: cited.length > 0,
       answer: plain, answerHtml: await renderUntrustedMarkdown(markdown),
     }, { headers });
   } catch (error) {

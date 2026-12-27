@@ -16,10 +16,12 @@ export default defineConfig({
     envPrefix: ['VITE_', 'PUBLIC_', 'NEXT_PUBLIC_'],
     server: {
       allowedHosts: ['.trycloudflare.com', 'localhost'],
+      strictPort: true,
     },
   },
   server: {
     host: true,
+    port: 4321,
   },
   site: 'https://www.raihankalla.id',
   output: 'server',
