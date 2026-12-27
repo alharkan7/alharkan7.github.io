@@ -16,6 +16,8 @@ export function getDatabase() {
     host, port: Number(port || 5432), database: name, username, password,
     ssl: { ca: supabaseCa, servername: host }, prepare: false, max: 1,
     connect_timeout: 5, idle_timeout: 15,
+    // Supabase's transaction pooler (port 6543) hangs when several queries are sent at once.
+    max_pipeline: 1,
   });
   return database;
 }
