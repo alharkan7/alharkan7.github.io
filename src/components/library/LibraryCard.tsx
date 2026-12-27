@@ -25,6 +25,10 @@ export default function LibraryCard({ item, number }: { item: LibraryResult; num
   const link = (text: string) => url ? <a href={url} target="_blank" rel="noreferrer">{text}</a> : text;
   const badge = <span className="lc-badge"><Icon size={14} aria-hidden="true" />{number ? `[${number}] ` : ""}{label}</span>;
 
+  const excerpt = item.descriptionHtml
+    ? <div className="lc-excerpt" dangerouslySetInnerHTML={{ __html: item.descriptionHtml }} />
+    : description && <p>{description}</p>;
+
   let content;
   if (source === "videos") {
     const thumbnail = brokenImage ? null : youtubeThumbnail(url);
@@ -40,7 +44,7 @@ export default function LibraryCard({ item, number }: { item: LibraryResult; num
     content = <div className="lc-body">
       {badge}
       <h3>{name.length ? link(`${owner}/\u200b${name.join("/")}`) : link(title)}</h3>
-      {description && <p>{description}</p>}
+      {excerpt}
       {detail && <footer><span className="lc-dot" />{detail}</footer>}
     </div>;
   } else if (source === "tweets") {
@@ -63,7 +67,7 @@ export default function LibraryCard({ item, number }: { item: LibraryResult; num
     content = <div className="lc-body">
       {badge}
       <h3>{link(title)}</h3>
-      {description && <p>{description}</p>}
+      {excerpt}
       {domain && <footer>{domain}</footer>}
     </div>;
   }

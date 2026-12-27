@@ -30,3 +30,32 @@ export async function renderUntrustedMarkdown(markdown: string) {
   });
   return (await (await processor).render(markdown)).code;
 }
+
+// Card previews are small and already link to the item, so keep the formatting and drop the rest.
+const preview = (node: Node) => {
+  if (node.type === "html") {
+    node.type = "text";
+    node.value = (node.value ?? "").replace(/<!--[\s\S]*?(-->|$)|<\/?[a-z][^>]*>?/gi, " ");
+  }
+  node.children = node.children?.filter((child) => !["image", "imageReference", "thematicBreak", "definition"].includes(child.type))
+    .flatMap((child) => {
+      preview(child);
+      if (child.type === "link" || child.type === "linkReference") return child.children ?? [];
+      if (child.type === "heading") return [{ type: "paragraph", children: [{ type: "strong", children: child.children }] }];
+      return [child];
+    });
+};
+const remarkPreview: RemarkPlugin = () => (tree) => preview(tree as Node);
+
+let previewProcessor: ReturnType<typeof createMarkdownProcessor> | undefined;
+
+/** Renders an excerpt of a saved page, such as a README, for a source card. */
+export async function renderExcerptMarkdown(markdown: string) {
+  previewProcessor ??= createMarkdownProcessor({
+    ...markdownOptions,
+    syntaxHighlight: false,
+    remarkPlugins: [...markdownOptions.remarkPlugins!, remarkPreview],
+    rehypePlugins: [],
+  });
+  return (await (await previewProcessor).render(markdown)).code;
+}
