@@ -2,7 +2,7 @@
 title: '100 Hari Bersama Indonesia Mengajar – Bagian 1 [Intro]'
 description: 'Saya sedang dalam perjalanan pulang setelah menyelesaikan satu semester lagi di Jakarta. Menyempatkan diri untuk singgah di kota Madiun dan berpindah ke kereta eksekutif, membuat saya punya keleluasaan untuk membuka komputer dan mengetik ini. Gerbong sepi, lansekap sawah sepanjang jalan pun tak terlihat bertepi.
 
-Dada saya sesak, karena perasaan campur aduk antara ingin segera pulang dan tak rela meninggalkan pengalaman di belakang.'
+  Dada saya sesak, karena perasaan campur aduk antara ingin segera pulang dan tak rela meninggalkan pengalaman di belakang.'
 publishDate: '10 Jun 2017'
 ---
 

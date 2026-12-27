@@ -1,0 +1,12 @@
+# Patched transitive versions that the parent packages do not select yet.
+overrides:
+  "@mapbox/node-pre-gyp>tar": ^8.0.2
+  "@shuding/opentype.js>fflate": ^0.7.5
+  "@vercel/routing-utils>path-to-regexp": ^6.3.0
+  "imagekit>uuid": ^11.1.1
+  "mermaid>katex": ^0.18.2
+  "satori>fflate": ^0.7.5
+  "svgo>css-select": ^7.0.0
+  "svgo>css-what": ^8.1.0
+  rollup@4: ^4.59.0
+  ws@8: ^8.23.0

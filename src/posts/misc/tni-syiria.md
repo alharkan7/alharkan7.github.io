@@ -2,7 +2,7 @@
 title: 'Three Instruments to Advance Indonesian Armed Force (TNI) Capacity in Accomplishing Peacekeeping Mission in Syria'
 description: '120.300 passed away and injured. 6.5 million were displaced.
 
-When I am standing here to deliver my speech, thousands of teenagers out there like me are bleeding because explosion and facing death. When you are listening to my speech, thousands of people out there have to live in emergency tents instead of their home. Kidnapped, robbed, tortured, and even killed. All this is happening as I speak right here, in Syria.'
+  When I am standing here to deliver my speech, thousands of teenagers out there like me are bleeding because explosion and facing death. When you are listening to my speech, thousands of people out there have to live in emergency tents instead of their home. Kidnapped, robbed, tortured, and even killed. All this is happening as I speak right here, in Syria.'
 publishDate: '20 Dec 2013'
 ---
 

@@ -2,7 +2,7 @@
 title: '18 Sentimeter – #2 (Tamat)'
 description: 'Sentimeter pertama. Gambar pertama.
 
-Aku mengenal gambar ini! Aku bahkan kenal betul dengan obyek nyata dari gambar ini! Komposisi warna alam: hijau, oranye, gelap, cokelat, biru. Pematang sawah sore hari dengan anak-anak bermain layang-layang! Memang seharusnya ini adalah gambar pertama, dengan sentimeter pertama pensilku waktu itu, karena ia sendiri yang meraut ujung utuhnya, kemudian menggambar dengan penuh semangat setelah sebelumnya menjadi anak yang super sungkan menggangguku untuk sekedar meminjam pensil.'
+  Aku mengenal gambar ini! Aku bahkan kenal betul dengan obyek nyata dari gambar ini! Komposisi warna alam: hijau, oranye, gelap, cokelat, biru. Pematang sawah sore hari dengan anak-anak bermain layang-layang! Memang seharusnya ini adalah gambar pertama, dengan sentimeter pertama pensilku waktu itu, karena ia sendiri yang meraut ujung utuhnya, kemudian menggambar dengan penuh semangat setelah sebelumnya menjadi anak yang super sungkan menggangguku untuk sekedar meminjam pensil.'
 publishDate: '24 Jan 2015'
 ---
 

@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --background-body: #ffffff;
   --background-header: rgba(255, 255, 255, 0.8);

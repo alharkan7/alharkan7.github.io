@@ -2,7 +2,7 @@
 title: 'Tentang Cita-Cita Pendidikan dari Pelosok Indonesia'
 description: 'Pada November 2017 saya ditugaskan oleh Indonesia Mengajar untuk melakukan peninjauan lapangan di kabupaten Kepulauan Sula, provinsi Maluku Utara.
 
-Pengalaman tersebut membuat saya menyaksikan secara langsung bagaimana kontras kondisi pendidikan antara di Jawa dan pelosok Indonesia: bagaimana SD yang seharusnya memiliki 6 tingkatan kelas/kelompok belajar harus digabung menjadi 3 kelas saja karena keterbatasan bangunan; bagaimana siswa-siswi yang pergi ke sekolah tapi sangat jarang bertemu guru karena sang guru lebih banyak berada di ibukota kabupaten; sampai bagaimana bangunan sekolah yang tak berjendela, hanya berisi bangku dan meja tua, dan papan tulis yang tak lagi punya penyangga, harus dipaksakan menjadi tempat belajar bersama.'
+  Pengalaman tersebut membuat saya menyaksikan secara langsung bagaimana kontras kondisi pendidikan antara di Jawa dan pelosok Indonesia: bagaimana SD yang seharusnya memiliki 6 tingkatan kelas/kelompok belajar harus digabung menjadi 3 kelas saja karena keterbatasan bangunan; bagaimana siswa-siswi yang pergi ke sekolah tapi sangat jarang bertemu guru karena sang guru lebih banyak berada di ibukota kabupaten; sampai bagaimana bangunan sekolah yang tak berjendela, hanya berisi bangku dan meja tua, dan papan tulis yang tak lagi punya penyangga, harus dipaksakan menjadi tempat belajar bersama.'
 publishDate: '08 Jan 2018'
 ---
 

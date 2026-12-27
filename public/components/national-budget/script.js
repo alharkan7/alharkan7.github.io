@@ -88,7 +88,9 @@ async function init() {
 
     } catch (error) {
         console.error("Error loading data:", error);
-        d3.select("main").html(`<p class="error">Error loading data: ${error.message}</p>`);
+        const main = d3.select("main");
+        main.selectAll("*").remove();
+        main.append("p").attr("class", "error").text(`Error loading data: ${error.message}`);
     }
 }
 
