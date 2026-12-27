@@ -10,15 +10,15 @@ jobs:
   update-db:
     runs-on: ubuntu-latest
     permissions:
-        contents: write # Allow workflow to commit to the repo
+      contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          token: ${{ secrets.ACTIONS_PAT }} # Use PAT to allow triggering other workflows
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.x' # Specify your Python version
 
@@ -49,7 +49,7 @@ jobs:
 
       - name: Save refreshed token back to GitHub Secrets
         env:
-          GH_TOKEN: ${{ secrets.ACTIONS_PAT }} # Needs repo access
+          GH_TOKEN: ${{ secrets.ACTIONS_PAT }} # Needs write access to Actions secrets for this repository
         run: |
           if [ -f .new_x_refresh_token ]; then
             gh secret set X_REFRESH_TOKEN --body "$(cat .new_x_refresh_token)"
@@ -68,8 +68,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.13'
       - name: Install enrichment dependencies
