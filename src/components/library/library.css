@@ -128,7 +128,7 @@
 }
 .library-results-heading p, .library-result-count { margin: .35rem 0; color: var(--library-muted); font-size: .85rem; }
 .library-result-count { margin-bottom: .75rem; }
-.library-note, .library-state {
+.library-state {
   margin: .75rem 0 1.1rem;
   padding: 1rem;
   border: 1px solid var(--library-line);
@@ -136,10 +136,7 @@
   background: var(--library-paper);
   color: var(--library-muted);
 }
-.library-note { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
-.library-note a { display: inline-flex; align-items: center; color: var(--library-accent); font-weight: 700; }
 .library-pagination { display: flex; justify-content: space-between; margin-top: 1rem; }
-.library-controls > .library-note { justify-content: center; }
 .library-answer { color: var(--library-ink); background: var(--library-card-bg); line-height: 1.65; overflow-wrap: anywhere; }
 .library-answer > :first-child { margin-top: 0; }
 .library-answer > :last-child { margin-bottom: 0; }

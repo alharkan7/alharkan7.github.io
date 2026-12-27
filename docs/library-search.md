@@ -3,7 +3,7 @@
 How `/library` finds things across the saved videos, bookmarks, GitHub stars, reading list, tweets, and ebooks. Last checked against the code on **December 27, 2026**.
 
 - **Search** is public. It ranks keyword matches from Supabase and blends in matches by meaning from Cloudflare AI Search.
-- **Ask** is for the library owner. It answers questions from the same Cloudflare index and cites its sources.
+- **Ask** is public when Cloudflare AI Search is configured. It answers questions from the same index and cites its sources.
 
 ## Status
 
@@ -43,7 +43,7 @@ How `/library` finds things across the saved videos, bookmarks, GitHub stars, re
 | Embeddings in Supabase with pgvector and Gemini | Cloudflare AI Search | It creates the embeddings itself, and the available Gemini key was refused. |
 | Job queue with database triggers | A sync that compares every item with the index | It needs no extra tables and repairs itself on each run. |
 | Checks every 15 minutes | Once a day | The importers run daily. |
-| Ebooks hidden from visitors | Contents are private, but titles and authors are public on `/books` | The Books page was added later. |
+| Ebooks hidden from visitors | The ebook catalog is public on `/books` and searchable in `/library` | Library search includes all six collections. |
 
 The [original plan](archive/collection-search-plan.md) keeps the research, tool comparison, and pricing.
 
@@ -101,14 +101,7 @@ Keyword search reads Supabase directly. It covers full READMEs, but only the cat
 
 ### Access
 
-| | Visitors | Owner |
-| --- | --- | --- |
-| Search five collections | Yes | Yes |
-| Search ebooks | No | Yes |
-| Ask | No | Yes |
-| Titles and authors on `/books` | Yes | Yes |
-
-The server checks the Supabase Auth session against `LIBRARY_OWNER_EMAIL`. The Cloudflare index has no public endpoint, the bucket is private, and enriched text sits in a schema outside the Supabase Data API.
+Visitors can search all six collections and use Ask without signing in. The Cloudflare index has no public endpoint, the bucket is private, and enriched text sits in a schema outside the Supabase Data API.
 
 ## Adding content
 
@@ -173,9 +166,8 @@ All three accept `--dry-run`. For the sync it also needs `tiktoken`. Locally, Cl
 | `CLOUDFLARE_ACCOUNT_ID` | Missing | Needed | Cloudflare account |
 | `CLOUDFLARE_AI_SEARCH_INSTANCE` | Not used | Needed | `library-pilot` |
 | `GCS_LIBRARY_KEY` | Missing | Not used | Read-only service account key for the ebook bucket |
-| `LIBRARY_OWNER_EMAIL` | Not used | Optional | Overrides the default owner account |
 
-Vercel also needs the Supabase URL and public key already used for sign-in. Without the Cloudflare variables, Search is keyword-only and Ask is hidden.
+Without the Cloudflare variables, Search is keyword-only and Ask is hidden.
 
 ### Database changes
 
@@ -210,7 +202,6 @@ Cloudflare includes 5 million indexed tokens and 1,000 semantic searches a month
 | [LibrarySearch.tsx](../src/components/library/LibrarySearch.tsx), [LibraryAsk.tsx](../src/components/library/LibraryAsk.tsx), [LibraryCard.tsx](../src/components/library/LibraryCard.tsx) | Interface |
 | [library.ts](../src/pages/api/library.ts), [ask.ts](../src/pages/api/library/ask.ts) | Endpoints |
 | [library-ai.server.ts](../src/lib/library-ai.server.ts) | Cloudflare calls, cache, and call limit |
-| [library-auth.server.ts](../src/lib/library-auth.server.ts) | Owner check |
 | [enrich.py](../scripts/collection-enrichment/enrich.py), [fetch.py](../scripts/collection-enrichment/fetch.py) | Enrichment |
 | [import_ebooks.py](../scripts/collection-enrichment/import_ebooks.py) | Ebook import |
 | [cloudflare_sync.py](../scripts/collection-enrichment/cloudflare_sync.py) | Index sync |

@@ -1,4 +1,4 @@
-import { ArrowRight, ListFilter, LockKeyhole, Search, MessageCircleQuestionMark } from "lucide-react";
+import { ArrowRight, ListFilter, Search, MessageCircleQuestionMark } from "lucide-react";
 import { useEffect, useRef, type SubmitEvent } from "react";
 import { librarySources, type LibrarySource } from "../../lib/library-types";
 import { sourceIcons } from "./LibraryCard";
@@ -12,11 +12,10 @@ interface Props {
   onSubmit?: (event: SubmitEvent<HTMLFormElement>) => void;
   scope?: LibrarySource[];
   onScopeChange?: (scope: LibrarySource[]) => void;
-  lockEbooks?: boolean;
   busy?: boolean;
 }
 
-export default function SearchBox({ mode = "search", askAvailable, value, onChange, onSubmit, scope, onScopeChange, lockEbooks, busy }: Props) {
+export default function SearchBox({ mode = "search", askAvailable, value, onChange, onSubmit, scope, onScopeChange, busy }: Props) {
   const filter = useRef<HTMLDetailsElement>(null);
   const ask = mode === "ask";
   // An empty scope means every collection, so all boxes start ticked.
@@ -57,7 +56,7 @@ export default function SearchBox({ mode = "search", askAvailable, value, onChan
             </nav>
           )}
           {librarySources.map(({ id, label }) => {
-            const Icon = id === "ebooks" && lockEbooks ? LockKeyhole : sourceIcons[id];
+            const Icon = sourceIcons[id];
             return <label key={id}>
               <input type="checkbox" name="type" value={id}
                 checked={scope ? ticked.includes(id) : undefined} defaultChecked={scope ? undefined : true}

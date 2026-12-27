@@ -23,7 +23,6 @@ export interface LibraryResult {
 export interface LibraryResponse {
   results: LibraryResult[];
   hasNext: boolean;
-  canBrowseEbooks: boolean;
 }
 
 export interface Book {

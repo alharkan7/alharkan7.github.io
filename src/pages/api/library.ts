@@ -1,6 +1,5 @@
 import type { APIRoute } from "astro";
 import { findSimilarItems } from "../../lib/library-ai.server";
-import { canBrowseEbooks } from "../../lib/library-auth.server";
 import postgres from "postgres";
 import { getDatabase, safeLink } from "../../lib/collection-db.server";
 import { librarySources, type LibraryResult } from "../../lib/library-types";
@@ -10,9 +9,9 @@ export const prerender = false;
 
 const pageSize = 18;
 const maxOffset = 900;
-const headers = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const headers = { "Cache-Control": "private, no-store" };
 const sourceIds = librarySources.map(({ id }) => id);
-export const GET: APIRoute = async ({ url, request }) => {
+export const GET: APIRoute = async ({ url }) => {
   const query = (url.searchParams.get("q") ?? "").trim();
   const types = url.searchParams.getAll("type");
   const offset = Number(url.searchParams.get("offset") ?? 0);
@@ -22,8 +21,7 @@ export const GET: APIRoute = async ({ url, request }) => {
   }
 
   try {
-    const allowEbooks = await canBrowseEbooks(request.headers.get("Authorization"));
-    const sources = sourceIds.filter((id) => (!types.length || types.includes(id)) && (id !== "ebooks" || allowEbooks));
+    const sources = types.length ? sourceIds.filter((id) => types.includes(id)) : sourceIds;
     // Quotes, exclusions and OR ask for exact keyword behavior.
     const similar = query && !/"|(^|\s)-\S|\sOR\s/.test(query) ? await findSimilarItems(query, sources) : [];
     const database = getDatabase();
@@ -69,7 +67,7 @@ export const GET: APIRoute = async ({ url, request }) => {
             e.metadata_url, concat_ws(' ', e.subtitle, array_to_string(e.subjects, ' '), e.isbn13, e.publisher),
             NULL, e.created_at
           FROM public.ebooks e
-          WHERE ${allowEbooks} AND 'ebooks' = ANY(${sources}::text[])
+          WHERE 'ebooks' = ANY(${sources}::text[])
         ), parsed AS MATERIALIZED (
           -- Titles count most, then descriptions, then body text. Slugs such as owner/repo are also split into words.
           SELECT i.*, CASE WHEN ${query} <> '' THEN
@@ -109,8 +107,7 @@ export const GET: APIRoute = async ({ url, request }) => {
       ...row,
       url: row.source === "tweets" ? tweetPublicUrl(row.id) : safeLink(row.url),
     }));
-    return Response.json({ results, hasNext: rows.length > pageSize && offset + pageSize <= maxOffset,
-      canBrowseEbooks: allowEbooks }, { headers });
+    return Response.json({ results, hasNext: rows.length > pageSize && offset + pageSize <= maxOffset }, { headers });
   } catch (error) {
     console.error("Library search failed", error instanceof postgres.PostgresError
       ? `${error.code}: ${error.message}` : error instanceof Error ? error.name : "Unknown error");

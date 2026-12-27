@@ -1,5 +1,4 @@
 import type { APIRoute } from "astro";
-import { canBrowseEbooks } from "../../../lib/library-auth.server";
 import { isLibraryAiAvailable, queryLibraryAi } from "../../../lib/library-ai.server";
 import { answerInstructions, answerModel, formatAnswer } from "../../../lib/library-answer";
 import { renderExcerptMarkdown, renderUntrustedMarkdown } from "../../../lib/markdown.server";
@@ -7,7 +6,7 @@ import { librarySources, type LibraryResult } from "../../../lib/library-types";
 
 export const prerender = false;
 
-const headers = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const headers = { "Cache-Control": "private, no-store" };
 
 const sourceIds = librarySources.map(({ id }) => id);
 
@@ -15,9 +14,6 @@ export const POST: APIRoute = async ({ request }) => {
   if (!isLibraryAiAvailable()) return Response.json({ error: "Ask is unavailable." }, { status: 404, headers });
 
   try {
-    if (!await canBrowseEbooks(request.headers.get("Authorization"))) {
-      return Response.json({ error: "Sign in as the library owner." }, { status: 403, headers });
-    }
     const raw = await request.text();
     const input = raw.length <= 14000 ? JSON.parse(raw) : null;
     if (!input || typeof input.query !== "string"
