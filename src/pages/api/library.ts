@@ -28,7 +28,8 @@ export const GET: APIRoute = async ({ url, request }) => {
     const similar = query && !/"|(^|\s)-\S|\sOR\s/.test(query) ? await findSimilarItems(query, sources) : [];
     const database = getDatabase();
     const rows = sources.length ? await database.begin("read only", async (sql) => {
-      await sql`SET LOCAL statement_timeout = '4s'`;
+      // Usually about 1 second, but the first query after a quiet period can take several.
+      await sql`SET LOCAL statement_timeout = '10s'`;
       return sql<LibraryResult[]>`
         WITH items AS (
           SELECT 'videos' AS source, v.id::text AS id, v.title,

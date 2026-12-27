@@ -144,6 +144,8 @@ To remove a book completely, delete both the PDF and its row in `ebooks`. If onl
 
 ## Operations
 
+The site's server functions run in Singapore (`sin1` in [vercel.json](../vercel.json)), next to the database.
+
 The [daily workflow](../.github/workflows/update_curated_db.yml) runs at 01:00 UTC: import, enrichment, ebook import, then sync. Each script can also run locally from the repository root:
 
 ```sh
@@ -191,7 +193,8 @@ Cloudflare includes 5 million indexed tokens and 1,000 semantic searches a month
 
 | Symptom | Check |
 | --- | --- |
-| Search returns 503 | The server log shows the Postgres error code. `57014` is a timeout. |
+| Search returns 503 | The server log shows the Postgres error code. `57014` means the query passed its 10-second limit. |
+| The server log shows Cloudflare 403 | The API token lacks AI Search Edit and Run on the right account. Editing its permissions keeps the same value. |
 | Results ignore meaning | Look for "Semantic matching skipped" in the server log. No message can mean the variables are missing or the call limit was reached. |
 | The Ask tab is missing | A Cloudflare variable is missing or malformed. |
 | The sync stops with "Too many removals" | Many items left that collection at once. If that is expected, run it with `--allow-removals`. |

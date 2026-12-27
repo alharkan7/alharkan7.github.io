@@ -1,4 +1,5 @@
 {
+    "regions": ["sin1"],
     "redirects": [
         {
             "source": "/page/:slug",
