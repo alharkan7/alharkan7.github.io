@@ -2,7 +2,7 @@
 title: '100 Hari Bersama Indonesia Mengajar – Bagian 3 [GIM]'
 description: 'Hari pertama saya tiba di kantor IM dan melakukan office tour, langsung muncul dua pertanyaan di kepala: “Kenapa semuanya masih muda-muda?” dan “Yang lain mana?” Pertanyaan pertama ada sebab selain ketua, direktur eksekutif dan officer GA, semua yang saya temui di sana saya yakin masih di bawah 30 tahun. Sementara pertanyaan kedua muncul karena mengetahui IM sebagai gerakan kerelawanan terbesar ke-4 atau 5 di Indonesia, saya membayangkan akan memasuki kantor yang crowded, ternyata tidak.
 
-Belakangan kedua pertanyaan itu terjawab dari beberapa obrolan. '
+  Belakangan kedua pertanyaan itu terjawab dari beberapa obrolan. '
 publishDate: '21 Jun 2017'
 ---
 

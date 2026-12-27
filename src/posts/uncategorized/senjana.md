@@ -1,9 +1,9 @@
 ---
 title: 'Senjana'
 description: 'Tentang rencana yang masih jadi wacana.
-Tentang inginnya impian seberhana tapi masih sederhana.
-Tentang asmarandana karena tak kunjung beranjangsana.
-Dan tentang ingin bijaksana tapi tetap lenggana.'
+  Tentang inginnya impian seberhana tapi masih sederhana.
+  Tentang asmarandana karena tak kunjung beranjangsana.
+  Dan tentang ingin bijaksana tapi tetap lenggana.'
 publishDate: '28 Feb 2018'
 ---
 

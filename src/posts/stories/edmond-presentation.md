@@ -2,7 +2,7 @@
 title: 'Edmond Kirsch’s Presentation on The Origin of Life – from Dan Brown’s Book'
 description: 'Kirsch’s voice boomed down from the heavens. Hundreds of guests were reclined on blankets, gazing up into a dazzling sky of stars. Robert Langdon lay near the center of the field, caught up in the growing anticipation. 
 
-“Tonight, let us be children again,” Kirsch’s voice continued. “Let us lie out beneath the stars, with our minds wide open to all possibilities.”'
+  “Tonight, let us be children again,” Kirsch’s voice continued. “Let us lie out beneath the stars, with our minds wide open to all possibilities.”'
 publishDate: '22 Oct 2017'
 ---
 

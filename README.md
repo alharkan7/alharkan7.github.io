@@ -190,7 +190,7 @@ export const config = {
 
 ## 🚀 Running it locally
 
-You'll need **Node.js 18+** and **pnpm**.
+You'll need **Node.js 24** and **pnpm**.
 
 ```bash
 # 1. Clone it

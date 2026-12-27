@@ -339,7 +339,7 @@ function getCellHtml(value, type, pIndex, field, eIndex = null) {
     const emptyClass = !val ? 'text-slate-400 italic' : '';
     const displayVal = val || '...';
     // Clean string for html embedding safely
-    const safeDisplay = displayVal.toString().replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const safeDisplay = String(displayVal).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     return `<div data-editable="true" data-type="${type}" data-pindex="${pIndex}" data-field="${field}" data-eindex="${eIndex}" class="cursor-text hover:bg-slate-200/50 rounded transition-colors -mx-1 px-1 min-h-[1.5rem] ${emptyClass}" title="Double click to edit">${safeDisplay}</div>`;
 }
 
@@ -347,9 +347,12 @@ function renderSidebar() {
     const content = document.getElementById('sidebar-content');
     if(viewMode === 'json') {
         if(isEditing) {
-            content.innerHTML = `<textarea id="json-editor" class="w-full h-full min-h-[500px] bg-white border border-slate-200 text-slate-900 p-3 rounded font-mono text-xs resize-none focus:outline-none focus:ring-2 focus:ring-blue-500" spellcheck="false" autofocus>${JSON.stringify(rawDataStore, null, 2)}</textarea>`;
+            content.innerHTML = '<textarea id="json-editor" class="w-full h-full min-h-[500px] bg-white border border-slate-200 text-slate-900 p-3 rounded font-mono text-xs resize-none focus:outline-none focus:ring-2 focus:ring-blue-500" spellcheck="false" autofocus></textarea>';
+            content.firstElementChild.value = JSON.stringify(rawDataStore, null, 2);
         } else {
-            content.innerHTML = `<pre class="text-xs overflow-x-auto bg-slate-100 p-3 rounded text-slate-700 cursor-pointer hover:bg-slate-200 transition-colors" onclick="startEditingJson()" title="Click to edit JSON">${JSON.stringify(rawDataStore, null, 2)}</pre>`;
+            content.innerHTML = '<pre class="text-xs overflow-x-auto bg-slate-100 p-3 rounded text-slate-700 cursor-pointer hover:bg-slate-200 transition-colors" title="Click to edit JSON"></pre>';
+            content.firstElementChild.textContent = JSON.stringify(rawDataStore, null, 2);
+            content.firstElementChild.addEventListener('click', startEditingJson);
         }
     } else {
         if(!rawDataStore || !rawDataStore.rawData) {
@@ -620,7 +623,7 @@ function renderFilterList() {
         if(visiblePeriodIndices.has(i)) { firstVisibleIndex = i; break; }
     }
     
-    let html = '';
+    list.replaceChildren();
     periods.forEach((period, index) => {
         const isVisible = visiblePeriodIndices.has(index);
         let canToggle = false;
@@ -634,24 +637,31 @@ function renderFilterList() {
         const opacityClass = !isVisible ? 'opacity-70' : '';
         const cursorClass = canToggle ? 'cursor-pointer' : 'cursor-not-allowed opacity-50';
         
-        html += `
-            <div class="flex items-center space-x-2 p-2 rounded border transition-all hover:bg-slate-50 cursor-pointer ${opacityClass}" onclick="window.focusPeriod(${index})">
-                <div class="flex items-center" onclick="event.stopPropagation()">
-                    <input type="checkbox" ${isVisible ? 'checked' : ''} ${!canToggle ? 'disabled' : ''} onchange="window.togglePeriodFilter(${index})" class="${cursorClass}">
-                </div>
-                <div class="w-4 h-4 rounded shrink-0" style="background-color: ${period.color}"></div>
-                <div class="flex-1 min-w-0 pointer-events-none">
-                    <div class="text-xs font-medium text-slate-700 leading-tight">${period.period_title}</div>
-                    <div class="text-[10px] text-slate-500 font-mono">
-                        ${period.start_year < 0 ? Math.abs(period.start_year).toLocaleString() + ' BCE' : period.start_year + ' CE'}
-                        &rarr;
-                        ${period.end_year < 0 ? Math.abs(period.end_year).toLocaleString() + ' BCE' : period.end_year + ' CE'}
-                    </div>
-                </div>
+        const row = document.createElement('div');
+        row.className = `flex items-center space-x-2 p-2 rounded border transition-all hover:bg-slate-50 cursor-pointer ${opacityClass}`;
+        row.innerHTML = `
+            <div class="flex items-center"><input type="checkbox"></div>
+            <div class="w-4 h-4 rounded shrink-0"></div>
+            <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="text-xs font-medium text-slate-700 leading-tight"></div>
+                <div class="text-[10px] text-slate-500 font-mono"></div>
             </div>
         `;
+        const [control, swatch, details] = row.children;
+        const [title, dates] = details.children;
+        const checkbox = control.firstElementChild;
+        checkbox.checked = isVisible;
+        checkbox.disabled = !canToggle;
+        checkbox.className = cursorClass;
+        checkbox.addEventListener('change', () => window.togglePeriodFilter(index));
+        control.addEventListener('click', (event) => event.stopPropagation());
+        row.addEventListener('click', () => window.focusPeriod(index));
+        swatch.style.backgroundColor = period.color;
+        title.textContent = period.period_title;
+        const formatYear = (year) => year < 0 ? Math.abs(year).toLocaleString() + ' BCE' : year + ' CE';
+        dates.textContent = `${formatYear(period.start_year)} → ${formatYear(period.end_year)}`;
+        list.append(row);
     });
-    list.innerHTML = html;
 }
 
 window.togglePeriodFilter = (index) => {
@@ -953,9 +963,8 @@ function renderTimeline() {
   
   labelEnter.append('xhtml:div')
     .attr('class', 'flex flex-col items-center justify-center w-full h-full p-1')
-    .html(d => `
-      <div class="label-card bg-white/90 backdrop-blur-[2px] rounded px-2 py-1 max-w-full hover:bg-white transition-all duration-200 pointer-events-auto cursor-pointer"
-           style="border-color: ${d.event.periodColor}">
+    .html(`
+      <div class="label-card bg-white/90 backdrop-blur-[2px] rounded px-2 py-1 max-w-full hover:bg-white transition-all duration-200 pointer-events-auto cursor-pointer">
          <div class="title-text text-[9px] font-bold text-slate-700 leading-tight text-center line-clamp-2 w-full break-words whitespace-normal"></div>
          <div class="date-text text-[8px] text-slate-500 text-center font-mono mt-0.5 truncate"></div>
       </div>
@@ -978,6 +987,7 @@ function renderTimeline() {
   labelUpdate.select('.date-text').text(d => d.event.date_display);
 
   labelUpdate.select('.label-card')
+    .style('border-color', d => d.event.periodColor)
     .attr('class', d => {
        const isHighlighted = highlightedEvent && d.event.title === highlightedEvent.title;
        return `label-card bg-white/90 backdrop-blur-[2px] border rounded px-2 py-1 max-w-full hover:bg-white transition-all duration-200 pointer-events-auto cursor-pointer ${isHighlighted ? 'label-card-active' : 'border-slate-200'}`
@@ -1075,7 +1085,18 @@ function updatePopover(visibleEvents, LINE_Y) {
   popover.style.left = hEvt.x + 'px'; // translated -50% in css
   popover.style.top = popoverY + 'px';
 
-  document.getElementById('popover-img').src = highlightedEvent.illustrations;
+  const image = document.getElementById('popover-img');
+  let imageUrl;
+  try {
+    imageUrl = new URL(highlightedEvent.illustrations, document.baseURI);
+  } catch {
+    // A malformed illustration URL leaves the image empty.
+  }
+  if (imageUrl?.protocol === 'https:' || imageUrl?.protocol === 'http:') {
+    if (image.src !== imageUrl.href) image.src = imageUrl.href;
+  } else {
+    image.removeAttribute('src');
+  }
   document.getElementById('popover-desc').innerText = highlightedEvent.description;
 }
 
@@ -1144,10 +1165,14 @@ function renderNavigator() {
     btn.className = `group relative flex flex-col items-center justify-center h-[60px] sm:h-[70px] md:h-[90px] min-w-[70px] sm:min-w-[80px] max-w-[120px] sm:max-w-[140px] px-1.5 sm:px-2 rounded transition-all duration-200 touch-manipulation flex-shrink-0 ${isSelected ? 'bg-slate-100 ring-1 ring-slate-900/10 shadow-sm' : 'hover:bg-slate-50 active:bg-slate-100'}`;
     
     btn.innerHTML = `
-      <div class="w-full h-1 sm:h-1.5 rounded-full mb-1.5 sm:mb-2 transition-all ${isSelected ? 'scale-100' : 'scale-75 opacity-70 group-hover:scale-95 group-hover:opacity-100'}" style="background-color: ${event.periodColor || '#ccc'}"></div>
-      <span class="text-[10px] sm:text-xs font-medium truncate w-full text-center leading-tight ${isSelected ? 'text-slate-900' : 'text-slate-500 group-hover:text-slate-900'}">${event.title}</span>
-      <span class="text-[8px] sm:text-[10px] font-mono truncate w-full text-center leading-tight ${isSelected ? 'text-slate-700' : 'text-slate-400 group-hover:text-slate-600'}">${event.date_display}</span>
+      <div class="w-full h-1 sm:h-1.5 rounded-full mb-1.5 sm:mb-2 transition-all ${isSelected ? 'scale-100' : 'scale-75 opacity-70 group-hover:scale-95 group-hover:opacity-100'}"></div>
+      <span class="text-[10px] sm:text-xs font-medium truncate w-full text-center leading-tight ${isSelected ? 'text-slate-900' : 'text-slate-500 group-hover:text-slate-900'}"></span>
+      <span class="text-[8px] sm:text-[10px] font-mono truncate w-full text-center leading-tight ${isSelected ? 'text-slate-700' : 'text-slate-400 group-hover:text-slate-600'}"></span>
     `;
+    const [bar, title, date] = btn.children;
+    bar.style.backgroundColor = event.periodColor || '#ccc';
+    title.textContent = event.title;
+    date.textContent = event.date_display;
 
     btn.onclick = (e) => {
       e.stopPropagation();

@@ -1,19 +1,23 @@
 import { defineConfig } from 'astro/config'
 import svelte from '@astrojs/svelte'
 import mdx from '@astrojs/mdx'
+import { unified } from '@astrojs/markdown-remark'
 import { markdownOptions } from './src/lib/markdown-options.mjs'
 import react from "@astrojs/react"
 import icon from "astro-icon"
 import vercel from "@astrojs/vercel"
 import sitemap from '@astrojs/sitemap'
-
-import tailwind from '@astrojs/tailwind';
+import tailwind from 'tailwindcss'
+import autoprefixer from 'autoprefixer'
 
 export default defineConfig({
   vite: {
     // A build bundles production React. Sharing this cache would break a dev server that is running.
     cacheDir: process.argv.includes('build') ? 'node_modules/.vite-build' : 'node_modules/.vite',
     envPrefix: ['VITE_', 'PUBLIC_', 'NEXT_PUBLIC_'],
+    css: {
+      postcss: { plugins: [tailwind(), autoprefixer()] },
+    },
     server: {
       allowedHosts: ['.trycloudflare.com', 'localhost'],
       strictPort: true,
@@ -77,7 +81,7 @@ export default defineConfig({
     //     theme: 'nord',
     //   },
     // }
-  ), react(), tailwind(), sitemap({
+  ), react(), sitemap({
     // Rendered on request, so the sitemap cannot discover them.
     customPages: ['videos', 'bookmarks', 'stars'].map((page) => `https://www.raihankalla.id/${page}/`),
   }), icon({
@@ -86,5 +90,11 @@ export default defineConfig({
       'simple-icons': ['*']
     }
   })],
-  markdown: markdownOptions,
+  markdown: {
+    shikiConfig: markdownOptions.shikiConfig,
+    processor: unified({
+      remarkPlugins: markdownOptions.remarkPlugins,
+      rehypePlugins: markdownOptions.rehypePlugins,
+    }),
+  },
 })

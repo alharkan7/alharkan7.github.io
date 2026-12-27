@@ -19629,11 +19629,18 @@
         { label: 'Top Province', value: bestProv, sub: 'Best Performer', style: 'font-size:1.2rem' },
         { label: 'Green Index', value: greenIndex, sub: 'Sustainability Score', color: 'var(--color-champion)' }
       ];
-      kpiContainer.innerHTML = kpis.map(k => `
-            <div class="kpi-card">
-                <div class="kpi-label">${k.label}</div>
-                <div class="kpi-value" style="color: ${k.color || 'inherit'}; ${k.style || ''}">${k.value}</div>
-                <div class="kpi-sub">${k.sub}</div></div>`).join('');
+      kpiContainer.replaceChildren(...kpis.map(k => {
+        const card = document.createElement('div');
+        card.className = 'kpi-card';
+        card.innerHTML = '<div class="kpi-label"></div><div class="kpi-value"></div><div class="kpi-sub"></div>';
+        const [label, value, sub] = card.children;
+        label.textContent = k.label;
+        value.textContent = k.value;
+        value.style.cssText = k.style || '';
+        value.style.color = k.color || 'inherit';
+        sub.textContent = k.sub;
+        return card;
+      }));
     }
 
     // --- Scatter ---

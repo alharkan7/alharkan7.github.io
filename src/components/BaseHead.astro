@@ -1,5 +1,5 @@
 ---
-import { ViewTransitions } from "astro:transitions";
+import { ClientRouter } from "astro:transitions";
 import "../styles/fonts.css";
 import "../styles/global.css";
 
@@ -179,7 +179,7 @@ const logoURL = new URL("/assets/logo.png", currentSite).href;
   })} type="application/ld+json" />
 )}
 
-<ViewTransitions />
+<ClientRouter />
 
 <!-- This is intentionally inlined to avoid FOUC -->
 <script is:inline>
@@ -233,8 +233,8 @@ const logoURL = new URL("/assets/logo.png", currentSite).href;
 </script>
 
 <!-- Mermaid Script -->
-<script type="module">
-  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+<script>
+  import mermaid from "mermaid";
 
   // ===== Configuration Constants =====
   const MOBILE_BREAKPOINT = 768;

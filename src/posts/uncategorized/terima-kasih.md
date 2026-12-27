@@ -2,7 +2,7 @@
 title: 'Terima Kasih'
 description: 'Pagi itu hari Rabu. Aku ingat karena waktu itu aku memakai seragam putih biru di kali pertama minggu itu. Atas kemeja putih lengan pendek, dengan dasi menyilang di dada, dan celana biru pendek selutut.
 
-Kelasku selama 2 tahun itu memang kelas paling besar di antara ruang kelas yang lain. Tapi dengan 56 anak menjadi satu kelas, cukup mudah dibayangkan bagaimana suasananya.'
+  Kelasku selama 2 tahun itu memang kelas paling besar di antara ruang kelas yang lain. Tapi dengan 56 anak menjadi satu kelas, cukup mudah dibayangkan bagaimana suasananya.'
 publishDate: '31 May 2013'
 ---
 
