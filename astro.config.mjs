@@ -11,6 +11,8 @@ import tailwind from '@astrojs/tailwind';
 
 export default defineConfig({
   vite: {
+    // A build bundles production React. Sharing this cache would break a dev server that is running.
+    cacheDir: process.argv.includes('build') ? 'node_modules/.vite-build' : 'node_modules/.vite',
     envPrefix: ['VITE_', 'PUBLIC_', 'NEXT_PUBLIC_'],
     server: {
       allowedHosts: ['.trycloudflare.com', 'localhost'],
