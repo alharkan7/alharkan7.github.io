@@ -1,6 +1,7 @@
 import json
 import os
 import platform
+import subprocess
 import sys
 from pathlib import Path
 import psycopg2 # Added for PostgreSQL
@@ -474,5 +475,22 @@ def main():
             else:
                 print("\nNo changes detected in database. Skipping Vercel build trigger.")
 
+def start_collection_enrichment():
+    worker = script_dir.parent / "collection-enrichment" / "enrich.py"
+    state_dir = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    log_path = state_dir / "collection-enrichment" / "chrome.log"
+    try:
+        log_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with log_path.open("a") as log:
+            subprocess.Popen(
+                [sys.executable, "-u", str(worker), "--source", "chrome_bookmarks", "--source", "reading_list"],
+                stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
+            )
+        print(f"Collection enrichment started in the background. Log: {log_path}")
+    except OSError as error:
+        print(f"Could not start collection enrichment: {error}", file=sys.stderr)
+
+
 if __name__ == "__main__":
-    main() 
+    main()
+    start_collection_enrichment()

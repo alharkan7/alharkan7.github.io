@@ -1,0 +1,7 @@
+certifi
+lxml
+psycopg2-binary
+pycurl>=7.45,<8
+python-dotenv
+trafilatura>=2,<3
+requests

@@ -50,6 +50,7 @@ if (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) {
     background: none;
     border: none;
     padding: 0;
+    margin: 0; /* global.css adds a left margin to .theme-toggle */
     cursor: pointer;
     color: inherit;
   }

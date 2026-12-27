@@ -166,9 +166,10 @@ const { current = "" } = Astro.props;
 
   .dropdown-content a {
     color: var(--text-main, #000000);
-    padding: 7px 10px;
+    padding: 7px 20px 7px 10px;
     text-align: left;
     min-width: unset;
+    white-space: nowrap;
   }
 
   .dropdown-content a:hover {
@@ -226,30 +227,10 @@ const { current = "" } = Astro.props;
     >
     <a class={current === "data" ? "selected" : ""} href="/data">Data</a>
 
-    <div class="dropdown-container">
-      <a
-        class={current === "bookmarks" ||
-        current === "videos" ||
-        current === "stars" ||
-        current === "threads" ||
-        current === "tweets" ||
-        current === "readings"
-          ? "selected"
-          : ""}
-        data-dropdown-toggle
-        role="button"
-        tabindex="0"
-        class="dropdown-button">Curated</a
-      >
-      <div class="dropdown-content">
-        <a href="/videos">Videos</a>
-        <a href="/bookmarks">Bookmarks</a>
-        <a href="/stars">Repos</a>
-        <a href="/readings">Readings</a>
-        <a href="/threads">Threads</a>
-        <a href="/tweets">Tweets</a>
-      </div>
-    </div>
+    <a
+      class={["library", "books", "videos", "bookmarks", "stars", "readings", "tweets"].includes(current) ? "selected" : ""}
+      href="/library">Library</a
+    >
 
     <div class="dropdown-container">
       <a
@@ -263,28 +244,43 @@ const { current = "" } = Astro.props;
         <a
           href="https://beeblio.org"
           target="_blank"
-          rel="noopener noreferrer">Beeblio ↗</a
-        >
+          rel="noopener noreferrer"
+          class="contact-link">
+          <Icon name="beeblio" class="contact-icon" />
+          <span>Beeblio</span>
+        </a>
         <a
           href="https://alhrkn.vercel.app/papermap"
           target="_blank"
-          rel="noopener noreferrer">Papermap ↗</a
-        >
+          rel="noopener noreferrer"
+          class="contact-link">
+          <Icon name="lucide:waypoints" class="contact-icon" />
+          <span>Papermap</span>
+        </a>
         <a
           href="https://alhrkn.vercel.app/outliner"
           target="_blank"
-          rel="noopener noreferrer">Outliner ↗</a
-        >
+          rel="noopener noreferrer"
+          class="contact-link">
+          <Icon name="lucide:feather" class="contact-icon" />
+          <span>Outliner</span>
+        </a>
         <a
           href="https://alhrkn.vercel.app/inztagram"
           target="_blank"
-          rel="noopener noreferrer">Inztagram ↗</a
-        >
+          rel="noopener noreferrer"
+          class="contact-link">
+          <Icon name="lucide:square-kanban" class="contact-icon" />
+          <span>Inztagram</span>
+        </a>
         <a
           href="https://alhrkn.vercel.app"
           target="_blank"
-          rel="noopener noreferrer">All Apps ↗</a
-        >
+          rel="noopener noreferrer"
+          class="contact-link">
+          <Icon name="lucide:layout-grid" class="contact-icon" />
+          <span>All Apps</span>
+        </a>
       </div>
     </div>
 
@@ -344,6 +340,7 @@ const { current = "" } = Astro.props;
       <a
         class={current === "stories" ||
         current === "reels" ||
+        current === "threads" ||
         current === "misc" ||
         current === "search" ||
         current === "uncategorized" ||
@@ -358,6 +355,7 @@ const { current = "" } = Astro.props;
       >
       <div class="dropdown-content">
         <!-- <a href="/bio">Profile</a> -->
+        <a href="/threads">Threads</a>
         <a href="/reels">Reels</a>
         <a href="/ptm">Theories</a>
         <a href="/stories">Stories</a>
@@ -390,16 +388,6 @@ const { current = "" } = Astro.props;
 </div>
 
 <script>
-  const dropdownToggle = document.querySelector("[data-dropdown-toggle]");
-  if (dropdownToggle) {
-    dropdownToggle.addEventListener("click", (e) => {
-      e.preventDefault();
-      const target = e.currentTarget as HTMLElement;
-      const dropdownContent = target.nextElementSibling as HTMLElement | null;
-      dropdownContent?.classList.toggle("show");
-    });
-  }
-
   document.addEventListener("DOMContentLoaded", () => {
     const dropdownContainers = document.querySelectorAll(".dropdown-container");
 

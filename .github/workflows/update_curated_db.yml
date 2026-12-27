@@ -60,3 +60,71 @@ jobs:
       - name: Log completion
         run: |
           echo "Data sync completed. Check Python script output for details."
+
+  enrich-collections:
+    needs: update-db
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install enrichment dependencies
+        run: python -m pip install -r scripts/collection-enrichment/requirements.txt
+      - name: Refresh due collection items
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          SUPABASE_DB_HOST: ${{ secrets.SUPABASE_DB_HOST }}
+          SUPABASE_DB_NAME: ${{ secrets.SUPABASE_DB_NAME }}
+          SUPABASE_DB_USER: ${{ secrets.SUPABASE_DB_USER }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_PORT: ${{ secrets.SUPABASE_DB_PORT }}
+        run: python scripts/collection-enrichment/enrich.py
+
+      - name: Import new ebooks
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        env:
+          GCS_LIBRARY_KEY: ${{ secrets.GCS_LIBRARY_KEY }}
+          LIBRARY_GCLOUD_CONFIGURATION: ''
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_DB_HOST: ${{ secrets.SUPABASE_DB_HOST }}
+          SUPABASE_DB_NAME: ${{ secrets.SUPABASE_DB_NAME }}
+          SUPABASE_DB_USER: ${{ secrets.SUPABASE_DB_USER }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_PORT: ${{ secrets.SUPABASE_DB_PORT }}
+        run: |
+          if [ -z "$GCS_LIBRARY_KEY" ] || [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Ebook import skipped. Add the GCS_LIBRARY_KEY, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to enable it."
+            exit 0
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr
+          printf '%s' "$GCS_LIBRARY_KEY" > "$RUNNER_TEMP/library-key.json"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/library-key.json" --quiet
+          rm "$RUNNER_TEMP/library-key.json"
+          echo "EBOOK_SOURCE=--source ebooks" >> "$GITHUB_ENV"
+          python scripts/collection-enrichment/import_ebooks.py
+
+      - name: Sync search index
+        if: ${{ !cancelled() }}
+        timeout-minutes: 40
+        env:
+          LIBRARY_GCLOUD_CONFIGURATION: ''
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_DB_HOST: ${{ secrets.SUPABASE_DB_HOST }}
+          SUPABASE_DB_NAME: ${{ secrets.SUPABASE_DB_NAME }}
+          SUPABASE_DB_USER: ${{ secrets.SUPABASE_DB_USER }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_PORT: ${{ secrets.SUPABASE_DB_PORT }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Search index sync skipped. Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to enable it."
+            exit 0
+          fi
+          python scripts/collection-enrichment/cloudflare_sync.py \
+            --source videos --source bookmarks --source stars --source readings --source tweets $EBOOK_SOURCE

@@ -2,7 +2,9 @@
 export const prerender = true;
 
 import BaseLayout from "../layouts/BaseLayout.astro";
+import LibraryHeader from "../components/library/LibraryHeader.astro";
 import { createClient } from "@supabase/supabase-js";
+import { Search } from "lucide-react";
 
 // Define the TypeScript interface for a reading list item
 interface ReadingListItem {
@@ -217,10 +219,13 @@ const structuredDataItems = allItems.slice(0, 100).map((item) => ({
     type="collection"
     items={structuredDataItems}
 >
+    <LibraryHeader collection="readings" />
     <div class="container">
+        {/* The library header above introduces the page.
         <h1>My Reading List</h1>
         <p class="subtitle">My Curated Articles, Blogs, and Web Pages</p>
         <hr />
+        */}
 
         <!-- Error Message Display -->
         {
@@ -236,6 +241,9 @@ const structuredDataItems = allItems.slice(0, 100).map((item) => ({
         <!-- Filter Controls -->
         <div class="filter-controls">
             <div class="filter-group">
+                <span class="filter-search-icon" aria-hidden="true">
+                    <Search size={18} strokeWidth={2} />
+                </span>
                 <input
                     type="text"
                     id="search-input"
@@ -701,16 +709,28 @@ const structuredDataItems = allItems.slice(0, 100).map((item) => ({
     .filter-controls {
         display: flex;
         flex-wrap: wrap;
-        justify-content: center;
         align-items: center;
         gap: 1rem;
         margin: 1.5rem 0;
     }
 
     .filter-group {
+        position: relative;
         display: flex;
+        flex: 0 1 24rem;
         align-items: center;
-        gap: 0.5rem;
+    }
+
+    .filter-search-icon {
+        position: absolute;
+        left: 0.7rem;
+        display: flex;
+        color: var(--text-secondary);
+        pointer-events: none;
+    }
+
+    .filter-group:focus-within .filter-search-icon {
+        color: var(--primary-color);
     }
 
     .filter-select {
@@ -729,13 +749,13 @@ const structuredDataItems = allItems.slice(0, 100).map((item) => ({
     }
 
     .search-input {
-        padding: 0.5rem 0.75rem;
+        width: 100%;
+        padding: 0.5rem 0.75rem 0.5rem 2.35rem;
         border: 1px solid var(--border-color);
         border-radius: 6px;
         background-color: var(--background-body);
         color: var(--text-main);
         font-size: 0.9rem;
-        min-width: 200px;
     }
 
     .search-input:focus {
@@ -764,6 +784,7 @@ const structuredDataItems = allItems.slice(0, 100).map((item) => ({
         display: flex;
         align-items: center;
         gap: 0.5rem;
+        margin-left: auto;
     }
 
     .limit-label {
@@ -980,16 +1001,11 @@ const structuredDataItems = allItems.slice(0, 100).map((item) => ({
         }
 
         .filter-group {
-            width: 100%;
-        }
-
-        .filter-select,
-        .search-input {
-            width: 100%;
+            flex-basis: auto;
         }
 
         .pagination-limit {
-            justify-content: center;
+            justify-content: flex-end;
         }
 
         .reading-list-grid {

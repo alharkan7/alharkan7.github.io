@@ -194,7 +194,15 @@ def get_github_stars(username, token):
                 print(f"Warning: Expected a list but got {type(page_data)}. Stopping pagination.", file=sys.stderr)
                 break
             for repo_raw in page_data:
+                repo = repo_raw.get("repo", {})
+                visibility = repo.get("visibility")
+                is_public = None
+                if visibility in ("public", "private", "internal"):
+                    is_public = visibility == "public"
+                elif isinstance(repo.get("private"), bool):
+                    is_public = not repo["private"]
                 repo_minimal = {
+                    "is_public": is_public,
                     "id": repo_raw.get("repo", {}).get("id"),
                     "full_name": repo_raw.get("repo", {}).get("full_name"),
                     "html_url": repo_raw.get("repo", {}).get("html_url"),
@@ -679,13 +687,13 @@ if __name__ == "__main__":
                             repo.get("description"), repo.get("language"), repo.get("stargazers_count"),
                             repo.get("forks_count"), repo.get("pushed_at"), repo.get("owner", {}).get("login"),
                             repo.get("owner", {}).get("avatar_url"), repo.get("starred_at"),
-                            list_names,
+                            list_names, repo.get("is_public"),
                         ))
                     if repo_data_tuples:
                         sql_github_upsert = """
                             INSERT INTO github_stars (repo_id, full_name, html_url, description, language,
                                                     stargazers_count, forks_count, pushed_at, owner_login,
-                                                    owner_avatar_url, starred_at, star_list_names)
+                                                    owner_avatar_url, starred_at, star_list_names, is_public)
                             VALUES %s
                             ON CONFLICT (repo_id) DO UPDATE SET
                                 full_name = EXCLUDED.full_name, html_url = EXCLUDED.html_url,
@@ -693,7 +701,8 @@ if __name__ == "__main__":
                                 stargazers_count = EXCLUDED.stargazers_count, forks_count = EXCLUDED.forks_count,
                                 pushed_at = EXCLUDED.pushed_at, owner_login = EXCLUDED.owner_login,
                                 owner_avatar_url = EXCLUDED.owner_avatar_url, starred_at = EXCLUDED.starred_at,
-                                star_list_names = COALESCE(EXCLUDED.star_list_names, github_stars.star_list_names)
+                                star_list_names = COALESCE(EXCLUDED.star_list_names, github_stars.star_list_names),
+                                is_public = COALESCE(EXCLUDED.is_public, github_stars.is_public)
                             RETURNING (xmax = 0);
                         """
                         results = execute_values(cur, sql_github_upsert, repo_data_tuples, fetch=True)

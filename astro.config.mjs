@@ -1,9 +1,7 @@
 import { defineConfig } from 'astro/config'
 import svelte from '@astrojs/svelte'
 import mdx from '@astrojs/mdx'
-import remarkGfm from 'remark-gfm'
-import remarkSmartypants from 'remark-smartypants'
-import rehypeExternalLinks from 'rehype-external-links'
+import { markdownOptions } from './src/lib/markdown-options.mjs'
 import react from "@astrojs/react"
 import icon from "astro-icon"
 import vercel from "@astrojs/vercel"
@@ -75,24 +73,14 @@ export default defineConfig({
     //     theme: 'nord',
     //   },
     // }
-  ), react(), tailwind(), sitemap(), icon({
+  ), react(), tailwind(), sitemap({
+    // Rendered on request, so the sitemap cannot discover them.
+    customPages: ['videos', 'bookmarks', 'stars'].map((page) => `https://www.raihankalla.id/${page}/`),
+  }), icon({
     include: {
       lucide: ['*'],
       'simple-icons': ['*']
     }
   })],
-  markdown: {
-    shikiConfig: {
-      theme: 'nord',
-    },
-    remarkPlugins: [remarkGfm, remarkSmartypants],
-    rehypePlugins: [
-      [
-        rehypeExternalLinks,
-        {
-          target: '_blank',
-        },
-      ],
-    ],
-  },
+  markdown: markdownOptions,
 })

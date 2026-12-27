@@ -1,262 +1,53 @@
 ---
-export const prerender = true;
+export const prerender = false;
 
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { createClient } from "@supabase/supabase-js";
+import LibraryHeader from "../components/library/LibraryHeader.astro";
+import Pager from "../components/library/Pager.astro";
+import { formatDay, getVideos, readParam } from "../lib/collections.server";
+import { safeLink } from "../lib/collection-db.server";
 import { Search } from "lucide-react";
 
-// Define the expected structure of a video object
-interface Video {
-    title: string;
-    thumbnail_url: string;
-    url: string;
-    video_owner_channel_id: string;
-    video_owner_channel_title: string;
-    published_at: string; // Supabase typically returns TIMESTAMPTZ as ISO string
-}
-
-const page_title = "Al's Curated Videos"; // Renamed to avoid conflict with Video.title
-const description =
-    "Videos Curation on AI Research, Software, and Digital Media";
-const permalink = Astro.site?.href ? `${Astro.site.href}videos` : "/videos";
-
-// Initialize Supabase client
-const supabaseUrl = import.meta.env.SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY;
-
-let allVideosData: Video[] = [];
-let totalItems = 0;
-let uniqueYears: string[] = [];
-let uniqueChannels: { id: string; title: string }[] = [];
-let errorMessage: string | null = null;
-let lastUpdateDate = "Unknown";
-
-
-if (!supabaseUrl || !supabaseAnonKey) {
-    errorMessage = "Supabase URL or Anon Key is not set in environment variables.";
-    console.warn(errorMessage);
-}
-
-const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
-
-async function getLikedVideosFromSupabase(): Promise<{ videos: Video[]; lastUpdatedAt: string | null }> {
-    // console.log("Attempting to connect to Supabase...");
-    if (!supabase) {
-        console.error("Supabase client is null/undefined");
-        throw new Error("Supabase client not initialized.");
-    }
-    // console.log("Supabase client initialized successfully");
-
-    const CHUNK_SIZE = 1000; // Supabase default max limit
-    let allData: Video[] = [];
-    let offset = 0;
-    let keepFetching = true;
-
-    while (keepFetching) {
-        // console.log(`Fetching chunk ${Math.floor(offset / CHUNK_SIZE) + 1}, offset: ${offset}-${offset + CHUNK_SIZE - 1}`);
-
-        const { data, error, count } = await supabase
-            .from("liked_videos")
-            .select("title, thumbnail_url, url, video_owner_channel_id, video_owner_channel_title, published_at", { count: 'exact' }) // Request count
-            .order("published_at", { ascending: false })
-            .range(offset, offset + CHUNK_SIZE - 1);
-
-        if (error) {
-            console.error(`Error fetching liked videos from Supabase (chunk ${Math.floor(offset / CHUNK_SIZE) + 1}):`, {
-                error: error,
-                message: error.message,
-                details: error.details,
-                hint: error.hint,
-                code: error.code
-            });
-            // Depending on desired behavior, you might throw the error or return partially fetched data.
-            // For now, let's throw to indicate failure.
-            throw error;
-        }
-
-        // console.log(`Successfully fetched ${data?.length || 0} records in chunk ${Math.floor(offset / CHUNK_SIZE) + 1}`);
-
-        if (data) {
-            const mappedData = data.map(item => ({
-                title: item.title,
-                thumbnail_url: item.thumbnail_url,
-                url: item.url,
-                video_owner_channel_id: item.video_owner_channel_id,
-                video_owner_channel_title: item.video_owner_channel_title,
-                published_at: item.published_at,
-            }));
-            allData = allData.concat(mappedData);
-        }
-
-        if (data && data.length < CHUNK_SIZE) {
-            keepFetching = false; // Last chunk fetched
-        } else if (!data || data.length === 0) {
-            // This case handles if count was not exact or if something unexpected happened
-            keepFetching = false; 
-        } else {
-            offset += CHUNK_SIZE;
-        }
-
-        // Safety break if count is available and we've fetched enough, though data.length check should suffice
-        if (count !== null && allData.length >= count) {
-            keepFetching = false;
-        }
-    }
-    // Fetch the latest created_at timestamp
-    // console.log("Fetching latest created_at timestamp...");
-    const { data: latestVideo, error: latestError } = await supabase
-        .from("liked_videos")
-        .select("created_at")
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-    let lastUpdatedAt: string | null = null;
-    if (latestError) {
-        console.error("Error fetching latest created_at from Supabase:", {
-            error: latestError,
-            message: latestError.message,
-            details: latestError.details,
-            hint: latestError.hint,
-            code: latestError.code
-        });
-        // Don't throw here, as we can still return the data without the timestamp
-    } else if (latestVideo && latestVideo.length > 0) {
-        // console.log("Successfully fetched latest timestamp:", latestVideo[0].created_at);
-        const date = new Date(latestVideo[0].created_at);
-        lastUpdatedAt = date.toLocaleDateString("en-GB", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
-    }
-
-    // console.log(`Fetched a total of ${allData.length} videos from Supabase.`);
-    return { videos: allData, lastUpdatedAt };
-}
-
-if (supabase) {
-    try {
-        const { videos: rawVideos, lastUpdatedAt: dbLastUpdatedAt } = await getLikedVideosFromSupabase();
-        // Filter out "Private video" entries
-        allVideosData = rawVideos.filter((video: Video) => video.title !== "Private video" && video.title !== null);
-        if (dbLastUpdatedAt) {
-            lastUpdateDate = dbLastUpdatedAt;
-        }
-
-        totalItems = allVideosData.length;
-
-        if (totalItems > 0) {
-            uniqueYears = [
-                ...new Set(allVideosData.map((v) => v.published_at?.substring(0, 4)).filter(Boolean)),
-            ].sort((a, b) => parseInt(b) - parseInt(a));
-
-            const uniqueChannelsMap = new Map<string, string>();
-            allVideosData.forEach((v) => {
-                if (v.video_owner_channel_id && !uniqueChannelsMap.has(v.video_owner_channel_id)) {
-                    uniqueChannelsMap.set(
-                        v.video_owner_channel_id,
-                        v.video_owner_channel_title || 'Unknown Channel',
-                    );
-                }
-            });
-            uniqueChannels = Array.from(uniqueChannelsMap.entries())
-                .map(([id, title]) => ({ id, title }))
-                .sort((a, b) => a.title.localeCompare(b.title));
-        }
-    } catch (error) {
-        console.error("Error fetching or processing liked_videos from Supabase:", error);
-
-        // Detailed error logging for debugging
-        if (error instanceof Error) {
-            console.error("Error details:", {
-                message: error.message,
-                name: error.name,
-                stack: error.stack,
-                cause: error.cause
-            });
-
-            // Check for common deployment-specific errors
-            const lowerCaseError = error.message.toLowerCase();
-            if (lowerCaseError.includes('network') || lowerCaseError.includes('fetch')) {
-                errorMessage = `Could not load video data: Network connection failed. Please check your internet connection and try again.`;
-            } else if (lowerCaseError.includes('timeout')) {
-                errorMessage = `Could not load video data: Request timed out. The server may be experiencing high load.`;
-            } else if (lowerCaseError.includes('cors') || lowerCaseError.includes('access-control')) {
-                errorMessage = `Could not load video data: Cross-origin request blocked. This may be a deployment configuration issue.`;
-            } else if (lowerCaseError.includes('unauthorized') || lowerCaseError.includes('401')) {
-                errorMessage = `Could not load video data: Authentication failed. Please check Supabase credentials.`;
-            } else if (lowerCaseError.includes('forbidden') || lowerCaseError.includes('403')) {
-                errorMessage = `Could not load video data: Access forbidden. Please check Supabase permissions.`;
-            } else if (lowerCaseError.includes('not found') || lowerCaseError.includes('404')) {
-                errorMessage = `Could not load video data: Database table not found. Please check Supabase configuration.`;
-            } else {
-                errorMessage = `Could not load video data: ${error.message}`;
-            }
-        } else {
-            // Handle non-Error objects (like strings, objects, etc.)
-            console.error("Non-standard error object:", typeof error, error);
-            const errorString = typeof error === 'string' ? error : JSON.stringify(error);
-            errorMessage = `Could not load video data: Unexpected error - ${errorString}`;
-        }
-
-        // Assign default empty values if fetch fails
-        totalItems = 0;
-        uniqueYears = [];
-        uniqueChannels = [];
-        allVideosData = []; // Ensure it's empty on error
-    }
-} else if (!errorMessage) { // If supabase is null and no specific env var message
-    errorMessage = "Supabase client could not be initialized. Videos cannot be loaded.";
-}
-
-// Determine the last update date from the database
-
-
-// --- Initial State from URL (Client will refine) ---
 const validLimits = [30, 60, 90];
-const requestUrl = new URL(Astro.request.url);
-const urlParams = requestUrl.searchParams;
-let initialLimit = parseInt(urlParams.get("limit") || validLimits[0].toString());
-if (!validLimits.includes(initialLimit)) {
-    initialLimit = validLimits[0];
+const choice = (name: string) => readParam(Astro.url, name).replace(/^all$/, "");
+const filters = {
+    search: readParam(Astro.url, "search"),
+    year: choice("year"),
+    channel: choice("channel"),
+    page: readParam(Astro.url, "page"),
+    limit: validLimits.find((limit) => limit === Number(Astro.url.searchParams.get("limit"))) ?? validLimits[0],
+};
+const filtered = Boolean(filters.search || filters.year || filters.channel);
+
+let data: Awaited<ReturnType<typeof getVideos>> | undefined;
+try {
+    data = await getVideos(filters);
+    Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+} catch (error) {
+    console.error("Videos query failed", error instanceof Error ? error.message : "Unknown error");
+    Astro.response.status = 503;
 }
-// --- End Initial State ---
 
-// Prepare items for structured data (limit to first 100)
-const structuredDataItems = allVideosData.slice(0, 100).map((video) => ({
-  name: video.title,
-  url: video.url,
-}));
-
+const short = (title: string) => (title.length > 15 ? `${title.slice(0, 15)}…` : title);
 ---
 
 <BaseLayout
-    title={page_title}
-    description={description}
-    permalink={permalink ?? "/"}
+    title="Al's Curated Videos"
+    description="Videos Curation on AI Research, Software, and Digital Media"
+    permalink={Astro.site?.href ? `${Astro.site.href}videos` : "/videos"}
     current="videos"
     type="collection"
-    items={structuredDataItems}
+    items={data?.rows.map((video) => ({ name: video.title, url: video.url ?? undefined }))}
 >
+    <LibraryHeader collection="videos" />
     <div class="container">
-        <h1 class="!mb-4">My Entire YouTube History in {totalItems > 0 ? `${totalItems} ` : ''} Videos</h1>
-        <p class="!m-0">On Science, Technology, Business, and Media</p>
-        <hr />
-
-        <!-- Error Message Display -->
-        {errorMessage && (
-            <div class="my-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
-                <p><strong>Build Error:</strong> {errorMessage}</p>
-            </div>
-        )}
-
-        <!-- Filter Controls: column on small screens; one nowrap row from md up -->
-        <div
-            class="filter-controls my-4 flex min-w-0 flex-col gap-2 md:flex-row md:flex-nowrap md:items-center md:gap-x-2 md:overflow-x-auto md:overflow-y-visible md:pb-0.5 lg:gap-x-3 [scrollbar-width:thin]"
+        <form
+            id="collection-form"
+            data-collection-form
+            action="/videos"
+            class="filter-controls my-4 flex min-w-0 scroll-mt-24 flex-col gap-2 md:flex-row md:flex-nowrap md:items-center md:gap-x-2 lg:gap-x-3"
         >
-            <div
-                class="group videos-search-field relative w-full min-w-0 shrink md:min-w-0 md:max-w-sm md:flex-1 lg:max-w-md"
-            >
+            <div class="group videos-search-field relative w-full min-w-0 shrink md:min-w-0 md:max-w-sm md:flex-1 lg:max-w-md">
                 <span
                     class="pointer-events-none absolute left-2.5 top-1/2 z-[1] -translate-y-1/2 text-[color:var(--text-secondary)] transition-colors group-focus-within:text-[color:var(--primary-color)] [&_svg]:block"
                     aria-hidden="true"
@@ -265,872 +56,76 @@ const structuredDataItems = allVideosData.slice(0, 100).map((video) => ({
                 </span>
                 <input
                     type="search"
-                    id="videos-search"
-                    name="videos-search"
+                    name="search"
+                    value={filters.search}
+                    maxlength="160"
                     class="w-full rounded border border-gray-300 bg-[var(--background-body)] py-1.5 pl-9 pr-2 text-sm text-[var(--text-main)] outline-none transition-[border-color,box-shadow] focus:border-[color:var(--primary-color)] dark:border-gray-600"
                     placeholder="Search title or channel…"
                     aria-label="Search by title or channel"
                     autocomplete="off"
                     spellcheck="false"
-                    disabled={totalItems === 0}
                 />
             </div>
 
-            <div
-                class="flex min-w-0 w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:thin] md:w-auto md:shrink-0 md:justify-end md:gap-2 md:overflow-visible md:pb-0"
-            >
+            <div class="flex min-w-0 w-full flex-nowrap items-center gap-1.5 md:w-auto md:shrink-0 md:justify-end md:gap-2">
                 <div class="flex min-w-0 flex-[1_1_0%] items-center md:w-24 md:flex-none">
-                    <select
-                        id="year-select"
-                        class="w-full min-w-0 max-w-full rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm"
-                        disabled={uniqueYears.length === 0}
-                    >
-                        <option value="all">All Years</option>
-                        {
-                            uniqueYears.map((year) => (
-                                <option value={year}>{year}</option>
-                            ))
-                        }
+                    <select name="year" aria-label="Year" class="w-full min-w-0 max-w-full rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm">
+                        <option value="">All Years</option>
+                        {data?.years.map((year) => <option value={year} selected={year === filters.year}>{year}</option>)}
                     </select>
                 </div>
                 <div class="flex min-w-0 flex-[1_1_0%] items-center md:w-36 md:flex-none lg:w-40">
-                    <select
-                        id="channel-select"
-                        class="w-full min-w-0 max-w-full rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm"
-                        disabled={uniqueChannels.length === 0}
-                    >
-                        <option value="all">All Channels</option>
-                        {
-                            uniqueChannels.map((channel) => {
-                                const maxLen = 15;
-                                const displayTitle =
-                                    channel.title.length > maxLen
-                                        ? channel.title.substring(0, maxLen) +
-                                          "…"
-                                        : channel.title;
-                                return (
-                                    <option
-                                        value={channel.id}
-                                        title={channel.title}
-                                    >
-                                        {displayTitle}
-                                    </option>
-                                );
-                            })
-                        }
-                    </select>
-                </div>
-                <button
-                    id="remove-filters-button"
-                    type="button"
-                    class="hidden inline-flex shrink-0 items-center justify-center text-xs hover:underline focus:outline-none md:text-sm"
-                    disabled
-                >
-                    <span class="whitespace-nowrap text-[var(--primary-color)]"
-                        >Clear</span
-                    >
-                    <span class="hidden text-[var(--primary-color)] md:inline"
-                        >&nbsp;Filters</span
-                    >
-                </button>
-
-                <div class="pagination-limit flex shrink-0 items-center">
-                    <select
-                        id="limit-select"
-                        class="rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm"
-                        disabled={totalItems === 0}
-                    >
-                        {validLimits.map((l) => (
-                            <option value={l} selected={l === initialLimit}>
-                                {l}
-                            </option>
+                    <select name="channel" aria-label="Channel" class="w-full min-w-0 max-w-full rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm">
+                        <option value="">All Channels</option>
+                        {data?.channels.map((channel) => (
+                            <option value={channel.id} title={channel.title} selected={channel.id === filters.channel}>{short(channel.title)}</option>
                         ))}
                     </select>
-                    <p class="ml-1 whitespace-nowrap text-xs text-[var(--text-main)] md:ml-2 md:text-sm">
-                        per Page
-                    </p>
+                </div>
+                <div class="pagination-limit flex shrink-0 items-center">
+                    <select name="limit" aria-label="Videos per page" data-default="30" class="rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm">
+                        {validLimits.map((limit) => <option value={limit} selected={limit === filters.limit}>{limit}</option>)}
+                    </select>
+                    <p class="ml-1 whitespace-nowrap text-xs text-[var(--text-main)] md:ml-2 md:text-sm">per Page</p>
                 </div>
             </div>
+        </form>
+
+        <div data-results>
+            {!data ? (
+                <p class="my-8 text-center" role="alert">The videos are temporarily unavailable.</p>
+            ) : (
+                <>
+                    {filtered && (
+                        <p class="text-sm" role="status">
+                            {data.total.toLocaleString("en-US")} matching videos. <a href="/videos" data-stay>Clear filters</a>
+                        </p>
+                    )}
+                    <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 mt-8 mb-8">
+                        {data.rows.map((video) => (
+                            <a href={safeLink(video.url) ?? "#"} target="_blank" rel="noopener noreferrer" title={video.title}
+                                class="flex flex-col no-underline text-inherit rounded-lg overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-1 transition duration-200 ease-in-out">
+                                {video.thumbnail_url?.startsWith("http") ? (
+                                    <img src={video.thumbnail_url} alt="" loading="lazy" class="w-full aspect-video object-cover block" />
+                                ) : (
+                                    <div class="w-full aspect-video bg-gray-200 dark:bg-gray-600" />
+                                )}
+                                <p class="px-3 pt-3 pb-4 text-sm font-semibold m-0 leading-tight">{video.title}</p>
+                            </a>
+                        ))}
+                    </div>
+                    <Pager page={data.page} pages={data.pages} />
+                </>
+            )}
         </div>
-
-        <!-- Video Grid -->
-        <div
-            id="video-grid-container"
-            class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 mt-8 mb-8 min-h-[200px]"
-        >
-            {/* Initial Loading Indicator */}
-            <div id="loading-indicator" class="col-span-full flex flex-col items-center justify-center min-h-[200px]">
-                 <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--primary-color)]"></div>
-                 <p class="mt-4 text-center">Loading Videos...</p>
-                 <p id="error-message" class="mt-2 text-red-600 text-sm text-center hidden"></p>
-            </div>
-            {/* Content will be injected here by JS */}
-        </div>
-
-
-        <!-- Pagination Controls -->
-        { totalItems > 0 ? ( // Only show pagination structure if items exist (based on build count)
-                <div class="pagination-controls flex flex-row flex-nowrap justify-center items-center gap-2 sm:gap-4 my-6">
-                    {/* Navigation buttons and page info */}
-                        <a
-                            id="prev-button"
-                            href="#"
-                            class="mr-2 nav-button disabled text-[color:var(--text-secondary)] font-sans text-sm font-bold no-underline transition-all duration-200 ease-in-out shadow-[inset_0_-0.12em_0_var(--primary-color)] hover:shadow-[inset_0_-1.5em_0_var(--primary-color)] hover:text-white aria-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none aria-disabled:shadow-[inset_0_-0.12em_0_var(--text-secondary)] aria-disabled:hover:text-[color:var(--text-secondary)]"
-                            aria-disabled="true"
-                        >
-                            Prev
-                        </a>
-                        <!-- New Page Select Dropdown -->
-                        <div class="page-select-container flex items-center text-sm px-1 whitespace-nowrap">
-                             <span class="mr-1">Page</span>
-                             <select
-                                id="page-select"
-                                class="p-1 text-sm bg-[var(--background-body)] text-[var(--text-main)] text-center"
-                                disabled
-                                aria-label="Select page number"
-                            >
-                                <option value="1">1</option> {/* Placeholder */}
-                            </select>
-                            <span id="page-total-span" class="ml-2">of ?</span>
-                        </div>
-                        <a
-                            id="next-button"
-                            href="#"
-                            class="ml-2 nav-button disabled text-[color:var(--text-secondary)] font-sans text-sm font-bold no-underline transition-all duration-200 ease-in-out shadow-[inset_0_-0.12em_0_var(--primary-color)] hover:shadow-[inset_0_-1.5em_0_var(--primary-color)] hover:text-white aria-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none aria-disabled:shadow-[inset_0_-0.12em_0_var(--text-secondary)] aria-disabled:hover:text-[color:var(--text-secondary)]"
-                            aria-disabled="true"
-                        >
-                            Next
-                        </a>
-                </div>
-            ) : errorMessage ? null : (
-                 <div class="text-center text-gray-500 my-6">No videos found.</div>
-            )
-        }
         <hr />
         <p class="footnote text-sm">
-            This video playlist is automatically updated daily (latest video: {lastUpdateDate}) and synced with
+            This video playlist is automatically updated daily (latest video: {formatDay(data?.latest)}) and synced with
             my YouTube account —<a href="https://www.youtube.com/@alhrkn/playlists" target="_blank" rel="noopener noreferrer">check it out</a> for more playlists!
         </p>
     </div>
 </BaseLayout>
 
-<script
-    define:vars={{
-        // Pass the full video dataset fetched from Supabase
-        allVideosData: allVideosData,
-        initialTotalItems: totalItems, // Still useful for initial display before client hydration
-        initialUniqueYears: uniqueYears, // Still useful for initial filter population
-        initialUniqueChannels: uniqueChannels, // Still useful for initial filter population
-        validLimits,
-
-        fetchErrorMessage: errorMessage // Pass any fetch error to the client
-    }}
->
-    // Get elements
-    const gridContainer = document.getElementById("video-grid-container");
-    const prevButton = document.getElementById("prev-button");
-    const nextButton = document.getElementById("next-button");
-    const pageSelect = document.getElementById("page-select"); // New page dropdown
-    const pageTotalSpan = document.getElementById("page-total-span"); // Span for \"of Y\"
-    const limitSelect = document.getElementById("limit-select");
-    const yearSelect = document.getElementById("year-select");
-    const channelSelect = document.getElementById("channel-select");
-    const removeFiltersButton = document.getElementById("remove-filters-button");
-    const loadingIndicator = document.getElementById("loading-indicator");
-    const errorMessageElement = document.getElementById("error-message"); // Added error message display
-    const videosSearchInput = document.getElementById("videos-search");
-
-    // State variables
-    let allVideos = allVideosData; // Use data passed from Astro frontmatter
-    let isDataLoading = false; // Data is pre-loaded by Astro
-    let fetchErrorFromServer = fetchErrorMessage; // Get error message from server
-    let currentPage = 1;
-    let itemsPerPage = validLimits[0];
-    let totalPages = 1;
-    let selectedYear = "all";
-    let selectedChannelId = "all";
-    /** Lowercase substring match against title + channel name (debounced from input) */
-    let videoSearchQuery = "";
-    let videoSearchDebounce = null;
-    let isInitialLoad = true; // Track if this is initial page load
-    
-    // Keep track of build-time filters for validation/initial state
-    const uniqueChannelsFromBuild = initialUniqueChannels.map(c => ({ ...c }));
-
-    // Add a debug log function that shows in console
-    function debugLog(...args) {
-        console.log("[Videos Debug]", ...args);
-    }
-    
-    // Flag to track if data is loaded
-    let isDataLoaded = false;
-
-    // Function to update URL in address bar
-    function updateUrl(replace = false) {
-        const url = new URL(window.location.href);
-        url.searchParams.set("page", currentPage.toString());
-        url.searchParams.set("limit", itemsPerPage.toString());
-        url.searchParams.set("year", selectedYear);
-        url.searchParams.set("channel", selectedChannelId);
-        
-        // Create state object with current parameters
-        const state = {
-            page: currentPage,
-            limit: itemsPerPage,
-            year: selectedYear,
-            channel: selectedChannelId
-        };
-        
-        // console.log(`${replace ? "Replacing" : "Pushing"} URL:`, url.toString());
-        
-        if (replace || isInitialLoad) {
-            // Use replaceState during initialization or when explicitly requested
-            history.replaceState(state, "", url.toString());
-            isInitialLoad = false;
-        } else {
-            // Use pushState for user-initiated changes to create history entries
-            history.pushState(state, "", url.toString());
-        }
-    }
-
-    function renderPage() {
-        // console.log("Rendering page with state:", {
-        //     loading: isDataLoading,
-        //     page: currentPage,
-        //     limit: itemsPerPage,
-        //     year: selectedYear,
-        //     channel: selectedChannelId,
-        //     videosCount: allVideos?.length || 0
-        // });
-
-        if (
-            !gridContainer || !pageSelect || !pageTotalSpan || !prevButton || !nextButton ||
-            !limitSelect || !yearSelect || !channelSelect || !loadingIndicator
-        ) {
-            // console.error("Missing required DOM elements for rendering");
-            return;
-        }
-
-        // Show loading indicator if data isn't ready
-        if (loadingIndicator) {
-            loadingIndicator.classList.toggle("hidden", !isDataLoading);
-        }
-        if (gridContainer) {
-            gridContainer.classList.toggle("grid", !isDataLoading); // Ensure grid is applied only when loaded
-        }
-
-        if (isDataLoading) {
-            // If still loading, ensure pagination/filters are disabled
-            if (pageSelect) pageSelect.disabled = true;
-            if (pageTotalSpan) pageTotalSpan.textContent = "of ?";
-            if (prevButton) {
-                prevButton.classList.add("disabled");
-                prevButton.setAttribute("aria-disabled", "true");
-            }
-            if (nextButton) {
-                nextButton.classList.add("disabled");
-                nextButton.setAttribute("aria-disabled", "true");
-            }
-            if (limitSelect) limitSelect.disabled = true;
-            // Keep build-time options visible but disabled during initial load
-            if (yearSelect) yearSelect.disabled = true;
-            if (channelSelect) channelSelect.disabled = true;
-            if (removeFiltersButton) removeFiltersButton.disabled = true;
-            if (videosSearchInput) videosSearchInput.disabled = true;
-            
-            // Make sure loading indicator is visible
-            if (gridContainer && loadingIndicator) {
-                if (!gridContainer.contains(loadingIndicator)) {
-                    gridContainer.innerHTML = ''; // Clear any previous grid content
-                    gridContainer.appendChild(loadingIndicator); // Make sure indicator is inside grid area
-                }
-            }
-            return; // Don't proceed further until data is loaded
-        }
-
-        // --- Data Loaded ---
-        // Handle case where we don't have videos
-        if (!allVideos || allVideos.length === 0) {
-            // console.log("No videos available to render.");
-            gridContainer.innerHTML = `
-                <div class="col-span-full text-center py-10">
-                    <p class="text-lg text-[color:var(--text-secondary)]">No videos available.</p>
-                </div>`;
-            return;
-        }
-
-        // Enable core controls now that data is loaded
-        if (limitSelect) limitSelect.disabled = false;
-        if (yearSelect) yearSelect.disabled = false;
-        if (channelSelect) channelSelect.disabled = false;
-        if (videosSearchInput) videosSearchInput.disabled = false;
-
-        // --- Update Dropdown Options BASED on current state ---
-        try {
-            updateYearOptions(); // Update year options based on selectedChannelId
-            updateChannelOptions(); // Update channel options based on selectedYear
-        } catch (error) {
-            console.error("Error updating dropdown options:", error);
-        }
-        // --- End Update Dropdown Options ---
-
-        // --- Apply Filters ---
-        let filteredVideos = [...allVideos]; // Clone the array to avoid issues
-        try {
-            if (selectedYear !== "all") {
-                // Ensure filtering uses optional chaining for safety if published_at is missing
-                filteredVideos = filteredVideos.filter((video) =>
-                    video?.published_at?.startsWith(selectedYear)
-                );
-            }
-            if (selectedChannelId !== "all") {
-                filteredVideos = filteredVideos.filter(
-                    (video) => video?.video_owner_channel_id === selectedChannelId
-                );
-            }
-            const q = (videoSearchQuery || "").trim().toLowerCase();
-            if (q) {
-                filteredVideos = filteredVideos.filter((video) => {
-                    const title = (video?.title ?? "").toLowerCase();
-                    const channel = (
-                        video?.video_owner_channel_title ?? ""
-                    ).toLowerCase();
-                    return title.includes(q) || channel.includes(q);
-                });
-            }
-        } catch (error) {
-            console.error("Error filtering videos:", error);
-            // Fallback to unfiltered list
-            filteredVideos = [...allVideos];
-        }
-        // --- End Apply Filters ---
-        
-        // Guard against invalid data
-        if (!Array.isArray(filteredVideos)) {
-            console.error("Filtered videos is not an array");
-            filteredVideos = [];
-        }
-
-        const currentTotalItems = filteredVideos.length;
-        totalPages = Math.ceil(currentTotalItems / itemsPerPage) || 1; // Ensure at least 1 page
-        
-        // console.log("Pagination calculation:", {
-        //     filteredCount: currentTotalItems,
-        //     totalPages: totalPages,
-        //     currentPage: currentPage
-        // });
-        
-        // Ensure currentPage is valid after filtering
-        if (currentPage > totalPages) {
-            currentPage = totalPages; // Go to last page if current page is too high
-        }
-        currentPage = Math.max(1, currentPage); // Ensure it's at least 1
-
-        const offset = (currentPage - 1) * itemsPerPage;
-        const videosToShow = filteredVideos.slice(offset, Math.min(offset + itemsPerPage, filteredVideos.length));
-        
-        // console.log(`Showing ${videosToShow.length} videos on page ${currentPage}`);
-        
-        const maxLength = 40; // Max characters for title
-
-        // Generate grid HTML or "No results" message
-        if (videosToShow.length > 0) {
-            try {
-                gridContainer.innerHTML = videosToShow
-                    .map((video) => {
-                        if (!video) return ''; // Skip null/undefined items
-                        
-                        // Ensure title is a string, provide fallback
-                        const title = typeof video.title === 'string' ? video.title : 'Untitled Video';
-                        let displayTitle = title;
-                        /* Comment out the truncation logic to show full titles
-                        if (displayTitle.length > maxLength) {
-                            const lastSpace = displayTitle.lastIndexOf(" ", maxLength - 1);
-                            displayTitle = (lastSpace > maxLength / 2)
-                                ? displayTitle.substring(0, lastSpace) + "…"
-                                : displayTitle.substring(0, maxLength - 1) + "…";
-                        }
-                        */
-
-                        const imageUrl = video.thumbnail_url;
-                        // Ensure imageUrl is a string and looks like a valid URL before using it in <img>
-                        const isValidImageUrl = typeof imageUrl === 'string' && imageUrl.trim() !== '' && imageUrl.startsWith('http');
-                        const imageHtml = isValidImageUrl
-                                ? `<img src="${imageUrl}" alt="${title}" loading="lazy" class="w-full aspect-video object-cover block"/>`
-                                : `<div class="w-full aspect-video bg-gray-200 dark:bg-gray-600 flex items-center justify-center"><span class="text-xs text-gray-500 dark:text-gray-400">No Thumbnail</span></div>`;
-
-                        // Ensure url is a string, provide fallback
-                        const videoUrl = typeof video.url === 'string' ? video.url : '#';
-
-                        return `
-                    <a href="${videoUrl}" target="_blank" rel="noopener noreferrer" class="flex flex-col no-underline text-inherit rounded-lg overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-1 transition duration-200 ease-in-out" title="${title}">
-                        ${imageHtml}
-                        <p class="px-3 pt-3 pb-4 text-sm font-semibold m-0 leading-tight">${displayTitle}</p>
-                    </a>
-                `;
-                    })
-                    .filter(html => html) // Remove empty strings
-                    .join("");
-            } catch (error) {
-                console.error("Error generating video grid:", error);
-                gridContainer.innerHTML = `<div class="col-span-full text-center py-10 text-red-600">Error rendering videos. Please try refreshing the page.</div>`;
-            }
-        } else {
-            const hasActiveFilters =
-                selectedYear !== "all" ||
-                selectedChannelId !== "all" ||
-                !!(videoSearchQuery || "").trim();
-            gridContainer.innerHTML = `
-                <div class="col-span-full text-center py-10">
-                    <p class="text-lg text-[color:var(--text-secondary)]">No videos match your filters.<br>${
-                        hasActiveFilters
-                            ? "Try adjusting or clearing filters."
-                            : ""
-                    }</p>
-                </div>`;
-        }
-
-        // --- Update Page Select Dropdown ---
-        if (pageTotalSpan) {
-            pageTotalSpan.textContent = `of ${totalPages}`;
-        }
-        
-        // Populate dropdown options
-        if (pageSelect) {
-            pageSelect.innerHTML = ''; // Clear previous options
-            const maxOptionsToShow = 500; // Limit options for performance if totalPages is huge
-            for (let i = 1; i <= Math.min(totalPages, maxOptionsToShow); i++) { // Ensure loop runs even if totalPages is 0
-                const option = document.createElement('option');
-                option.value = i.toString();
-                option.textContent = i.toString();
-                pageSelect.appendChild(option);
-            }
-            if (totalPages > maxOptionsToShow) {
-                 const option = document.createElement('option');
-                 option.value = currentPage.toString(); // Ensure current is selectable if > max
-                 option.textContent = `${currentPage} (current)`;
-                 option.disabled = true; // Visually indicate it might be outside normal range
-                 pageSelect.appendChild(option);
-                 console.warn(`Page dropdown limited to first ${maxOptionsToShow} options due to large number of pages.`);
-            }
-            pageSelect.value = currentPage.toString();
-            pageSelect.disabled = totalPages <= 1; // Re-enable if we have multiple pages
-        }
-        // --- End Update Page Select ---
-
-        // --- Show/Hide Remove Filters Button ---
-        if (removeFiltersButton) {
-            const filtersActive =
-                selectedYear !== "all" ||
-                selectedChannelId !== "all" ||
-                !!(videoSearchQuery || "").trim();
-            removeFiltersButton.classList.toggle("hidden", !filtersActive);
-            removeFiltersButton.disabled = !filtersActive; // Also disable if not active
-        }
-
-        // Update button states
-        const hasPrev = currentPage > 1;
-        const hasNext = currentPage < totalPages;
-
-        if (prevButton) {
-            prevButton.classList.toggle("disabled", !hasPrev);
-            prevButton.setAttribute("aria-disabled", (!hasPrev).toString());
-        }
-
-        if (nextButton) {
-            nextButton.classList.toggle("disabled", !hasNext);
-            nextButton.setAttribute("aria-disabled", (!hasNext).toString());
-        }
-
-        // Explicitly set form control values to match state
-        if (yearSelect) yearSelect.value = selectedYear;
-        if (channelSelect) channelSelect.value = selectedChannelId;
-        if (limitSelect) limitSelect.value = itemsPerPage.toString();
-    }
-
-    // Function to load parameters from URL
-    function loadParamsFromUrl() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlPage = parseInt(urlParams.get("page") || "1");
-        const urlLimit = parseInt(urlParams.get("limit") || validLimits[0].toString());
-        const urlYear = urlParams.get("year") || "all";
-        const urlChannel = urlParams.get("channel") || "all";
-        
-        // Set state from URL parameters
-        itemsPerPage = validLimits.includes(urlLimit) ? urlLimit : validLimits[0];
-        selectedYear = urlYear;
-        selectedChannelId = urlChannel;
-        currentPage = urlPage;
-        
-        debugLog("Loaded params from URL:", {
-            page: currentPage,
-            limit: itemsPerPage,
-            year: selectedYear,
-            channel: selectedChannelId
-        });
-    }
-
-    async function initializeAndFetchData() {
-        // console.log("Initializing with pre-loaded data from Astro");
-        isDataLoading = true; // Set to true initially, then false after processing
-        if (errorMessageElement) errorMessageElement.classList.add('hidden');
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const initialPage = parseInt(urlParams.get("page") || "1");
-        const initialLimit = parseInt(urlParams.get("limit") || validLimits[0].toString());
-        const initialYear = urlParams.get("year") || "all";
-        const initialChannel = urlParams.get("channel") || "all";
-        
-        currentPage = initialPage;
-        itemsPerPage = validLimits.includes(initialLimit) ? initialLimit : validLimits[0]; 
-        selectedYear = initialYear;
-        selectedChannelId = initialChannel;
-        
-        // console.log("Initial state from URL:", {
-        //     page: currentPage,
-        //     limit: itemsPerPage,
-        //     year: selectedYear, 
-        //     channel: selectedChannelId
-        // });
-        
-        if (limitSelect) limitSelect.value = itemsPerPage.toString();
-        if (yearSelect) yearSelect.value = selectedYear; // Will be refined by updateYearOptions
-        if (channelSelect) channelSelect.value = selectedChannelId; // Will be refined by updateChannelOptions
-        
-        // renderPage(); // Show loading state - No, data is already here
-
-        if (fetchErrorFromServer) {
-            console.error("Error passed from server:", fetchErrorFromServer);
-            isDataLoading = false;
-            if (loadingIndicator) loadingIndicator.classList.add('hidden');
-            if (errorMessageElement) {
-                errorMessageElement.textContent = `Error loading videos: ${fetchErrorFromServer}. Please try refreshing the page.`;
-                errorMessageElement.classList.remove('hidden');
-            }
-            if (gridContainer) {
-                gridContainer.innerHTML = `<div class="col-span-full text-center py-10 text-red-600">Failed to load videos (server error). Please try refreshing.</div>`;
-            }
-             // Disable controls on server error
-            if (limitSelect) limitSelect.disabled = true;
-            if (yearSelect) yearSelect.disabled = true;
-            if (channelSelect) channelSelect.disabled = true;
-            if (removeFiltersButton) removeFiltersButton.disabled = true;
-            if (videosSearchInput) videosSearchInput.disabled = true;
-            if (prevButton) { prevButton.classList.add("disabled"); prevButton.setAttribute("aria-disabled", "true");}
-            if (nextButton) { nextButton.classList.add("disabled"); nextButton.setAttribute("aria-disabled", "true");}
-            if (pageSelect) pageSelect.disabled = true;
-            if (pageTotalSpan) pageTotalSpan.textContent = "of ?";
-            return; // Stop initialization if server-side error occurred
-        }
-
-        // Data (`allVideos`) is already populated from define:vars
-        // We can treat it as if it was "fetched"
-        // console.log(`Using ${allVideos.length} videos passed from Astro frontmatter.`);
-
-        if (!Array.isArray(allVideos)) { // Should not happen if Astro passes correctly
-            // console.error("Videos data from Astro is not an array!");
-            allVideos = []; // Prevent further errors
-            // Display an error
-            if (loadingIndicator) loadingIndicator.classList.add('hidden');
-            if (errorMessageElement) {
-                errorMessageElement.textContent = "Internal error: Video data format is incorrect.";
-                errorMessageElement.classList.remove('hidden');
-            }
-        }
-            
-        isDataLoading = false; // Mark loading as complete as data is from frontmatter
-
-        // Validate current filters against loaded data (if not already done server-side)
-        // The server-side uniqueYears/Channels should be mostly correct, but client might have stale URL params
-        const currentAvailableYears = [...new Set(allVideos.map(v => v.published_at?.substring(0, 4)).filter(Boolean))];
-        if (selectedYear !== "all" && !currentAvailableYears.includes(selectedYear)) {
-            // console.log(`Client: Selected year ${selectedYear} not in available [${currentAvailableYears.join()}], resetting to 'all'`);
-            selectedYear = "all";
-        }
-        
-        const currentAvailableChannels = [...new Set(allVideos.map(v => v.video_owner_channel_id).filter(Boolean))];
-        if (selectedChannelId !== "all" && !currentAvailableChannels.includes(selectedChannelId)) {
-            // console.log(`Client: Selected channel ${selectedChannelId} not in available channels, resetting to 'all'`);
-            selectedChannelId = "all";
-        }
-            
-        renderPage(); // Initial render with pre-loaded data
-        setupEventListeners();
-            
-        updateUrl(true); // Use replaceState during initialization to reflect any corrected params
-
-        // No try-catch needed here for fetch, as data is pre-loaded.
-        // Error handling for data loading is now in Astro frontmatter.
-    }
-
-    function setupEventListeners() {
-        // console.log("Setting up event listeners");
-        
-        if (!limitSelect || !yearSelect || !channelSelect || !prevButton || !nextButton || !pageSelect) {
-            return;
-        }
-
-        // Helper to replace listeners (avoids duplicates)
-        const replaceListener = (element, eventType, newHandler) => {
-            if (element._handler) {
-                element.removeEventListener(eventType, element._handler);
-            }
-            element.addEventListener(eventType, newHandler);
-            element._handler = newHandler;
-        };
-
-        // Year filter change
-        const handleYearChange = (event) => {
-            const target = event.target;
-            if (target && "value" in target) {
-                selectedYear = target.value;
-                currentPage = 1; // Reset to first page
-                updateUrl(false); // Use pushState for user interaction
-                renderPage();
-            }
-        };
-        replaceListener(yearSelect, "change", handleYearChange);
-
-        // Channel filter change
-        const handleChannelChange = (event) => {
-            const target = event.target;
-            if (target && "value" in target) {
-                selectedChannelId = target.value;
-                currentPage = 1; // Reset to first page
-                updateUrl(false); // Use pushState for user interaction
-                renderPage();
-            }
-        };
-        replaceListener(channelSelect, "change", handleChannelChange);
-
-        // Items per page change
-        const handleLimitChange = (event) => {
-            const target = event.target;
-            if (target && "value" in target) {
-                const newLimit = parseInt(target.value);
-                if (validLimits.includes(newLimit)) {
-                    itemsPerPage = newLimit;
-                    currentPage = 1; // Reset to first page
-                    updateUrl(false); // Use pushState for user interaction
-                    renderPage();
-                }
-            }
-        };
-        replaceListener(limitSelect, "change", handleLimitChange);
-
-        // Navigation buttons
-        const handlePrevClick = (event) => {
-            event.preventDefault();
-            if (isDataLoading || currentPage <= 1) return;
-            
-            currentPage--;
-            updateUrl(false); // Use pushState for user interaction
-            renderPage();
-        };
-        replaceListener(prevButton, "click", handlePrevClick);
-
-        const handleNextClick = (event) => {
-            event.preventDefault();
-            if (isDataLoading || currentPage >= totalPages) return;
-            
-            currentPage++;
-            updateUrl(false); // Use pushState for user interaction
-            renderPage();
-        };
-        replaceListener(nextButton, "click", handleNextClick);
-
-        // Clear filters button
-        const handleRemoveFilters = (event) => {
-            event.preventDefault();
-            selectedYear = "all";
-            selectedChannelId = "all";
-            videoSearchQuery = "";
-            if (videosSearchInput) videosSearchInput.value = "";
-            currentPage = 1;
-            updateUrl(false); // Use pushState for user interaction
-            renderPage();
-        };
-        if (removeFiltersButton) {
-            replaceListener(removeFiltersButton, "click", handleRemoveFilters);
-        }
-
-        // Page select dropdown
-        const handlePageSelectChange = (event) => {
-            const target = event.target;
-            if (target && "value" in target) {
-                const newPage = parseInt(target.value);
-                if (!isNaN(newPage) && newPage >= 1 && newPage <= totalPages) {
-                    currentPage = newPage;
-                    updateUrl(false); // Use pushState for user interaction
-                    renderPage();
-                }
-            }
-        };
-        replaceListener(pageSelect, "change", handlePageSelectChange);
-
-        // Search (title + channel name), debounced
-        if (videosSearchInput) {
-            const handleSearchInput = () => {
-                if (videoSearchDebounce) clearTimeout(videoSearchDebounce);
-                videoSearchDebounce = setTimeout(() => {
-                    videoSearchQuery = videosSearchInput.value || "";
-                    currentPage = 1;
-                    updateUrl(false);
-                    renderPage();
-                }, 200);
-            };
-            replaceListener(videosSearchInput, "input", handleSearchInput);
-        }
-
-        // Handle browser back/forward buttons
-        if (!window._popstateHandledVideos) {
-            window.addEventListener("popstate", (event) => {
-                // console.log("POPSTATE triggered", event.state, window.location.search);
-                
-                // Simply reload the page on back/forward navigation for consistent behavior
-                // This guarantees the page state will match the URL
-                if (window.location.pathname.includes('/videos')) {
-                    window.location.reload();
-                }
-            });
-            window._popstateHandledVideos = true;
-        }
-    }
-
-    function updateYearOptions() {
-        try {
-            if (!yearSelect || !allVideos || allVideos.length === 0) return;
-
-            // Determine available years based on the *selected channel*
-            const videosForSelectedChannel = selectedChannelId === "all"
-                ? allVideos
-                : allVideos.filter(v => v && v.video_owner_channel_id === selectedChannelId);
-
-            const availableYears = [
-                ...new Set(videosForSelectedChannel.map((v) => v?.published_at?.substring(0, 4)).filter(Boolean))
-            ].sort((a, b) => parseInt(b) - parseInt(a)); // Sort descending
-
-            // Preserve current selection if still valid
-            const currentSelectedYearIsValid = availableYears.includes(selectedYear);
-            if (!currentSelectedYearIsValid && selectedYear !== "all") {
-                // If the current selection is no longer valid due to the channel filter,
-                // we don't reset it here, as the user might be switching *between* filters.
-                // The main filtering logic in renderPage will handle showing "no results".
-                // We just ensure the option is visually available if possible.
-            }
-
-            // Update options
-            let optionsHtml = '<option value="all">All Years</option>';
-            availableYears.forEach(year => {
-                optionsHtml += `<option value="${year}" ${year === selectedYear ? 'selected' : ''}>${year}</option>`;
-            });
-
-            // Add the currently selected year back if it was filtered out, but keep it selected
-            // This prevents the dropdown from visually resetting while the user is actively filtering
-            if (selectedYear !== "all" && !availableYears.includes(selectedYear)) {
-                optionsHtml += `<option value="${selectedYear}" selected style="display: none;">${selectedYear} (filtered)</option>`; // Add hidden option
-            }
-
-            yearSelect.innerHTML = optionsHtml;
-            yearSelect.value = selectedYear; // Ensure the value property matches state
-            yearSelect.disabled = availableYears.length === 0 && selectedChannelId === "all"; // Disable only if truly no options
-            
-        } catch (error) {
-            console.error("Error updating year options:", error);
-            // Fallback to a basic option
-            if (yearSelect) {
-                yearSelect.innerHTML = '<option value="all">All Years</option>';
-                yearSelect.value = "all";
-            }
-        }
-    }
-
-    function updateChannelOptions() {
-        try {
-            if (!channelSelect || !allVideos || allVideos.length === 0) return;
-
-            // Determine available channels based on the *selected year*
-            const videosForSelectedYear = selectedYear === "all"
-                ? allVideos
-                : allVideos.filter(v => v && v.published_at?.startsWith(selectedYear));
-
-            const availableChannelsMap = new Map();
-            videosForSelectedYear.forEach((v) => {
-                if (v && v.video_owner_channel_id && !availableChannelsMap.has(v.video_owner_channel_id)) {
-                    availableChannelsMap.set(
-                        v.video_owner_channel_id,
-                        v.video_owner_channel_title || 'Unknown Channel'
-                    );
-                }
-            });
-
-            const availableChannels = Array.from(availableChannelsMap.entries())
-                .map(([id, title]) => ({ id, title }))
-                .sort((a, b) => a.title.localeCompare(b.title)); // Sort alphabetically
-
-            // Preserve current selection if still valid
-            const currentSelectedChannelIsValid = availableChannels.some(c => c.id === selectedChannelId);
-            if (!currentSelectedChannelIsValid && selectedChannelId !== "all") {
-                // Similar logic as for years - don't reset automatically
-            }
-
-            // Update options
-            let optionsHtml = '<option value="all">All Channels</option>';
-            const maxLen = 15; // Title truncation length
-            availableChannels.forEach(channel => {
-                const displayTitle = channel.title.length > maxLen
-                    ? channel.title.substring(0, maxLen) + "…"
-                    : channel.title;
-                optionsHtml += `<option value="${channel.id}" title="${channel.title}" ${channel.id === selectedChannelId ? 'selected' : ''}>${displayTitle}</option>`;
-            });
-
-            // Add the currently selected channel back if it was filtered out, but keep it selected
-            if (selectedChannelId !== "all" && !availableChannels.some(c => c.id === selectedChannelId)) {
-                // Find the original title from build-time data or fallback
-                const originalChannel = uniqueChannelsFromBuild.find(c => c.id === selectedChannelId);
-                const title = originalChannel ? originalChannel.title : 'Unknown Channel (filtered)';
-                const displayTitle = title.length > maxLen ? title.substring(0, maxLen) + "…" : title;
-                optionsHtml += `<option value="${selectedChannelId}" title="${title}" selected style="display: none;">${displayTitle} (filtered)</option>`; // Add hidden option
-            }
-
-            channelSelect.innerHTML = optionsHtml;
-            channelSelect.value = selectedChannelId; // Ensure the value property matches state
-            channelSelect.disabled = availableChannels.length === 0 && selectedYear === "all"; // Disable only if truly no options
-            
-        } catch (error) {
-            console.error("Error updating channel options:", error);
-            // Fallback to a basic option
-            if (channelSelect) {
-                channelSelect.innerHTML = '<option value="all">All Channels</option>';
-                channelSelect.value = "all";
-            }
-        }
-    }
-
-    // Start the process on page load
-    initializeAndFetchData();
-
+<script>
+    import "../utils/collection-filters";
 </script>
-
-<style is:global>
-    /* Thin scrollbar for #page-select in Webkit browsers */
-    #page-select::-webkit-scrollbar {
-      width: 5px;
-    }
-
-    #page-select::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    #page-select::-webkit-scrollbar-thumb {
-      background-color: var(--text-secondary);
-      border-radius: 10px;
-      border: none;
-    }
-
-    /* Thin scrollbar for #page-select in Firefox */
-    #page-select {
-      scrollbar-width: thin;
-      scrollbar-color: var(--text-secondary) transparent;
-    }
-</style>

@@ -15,7 +15,7 @@ export interface TweetFilters {
   showRetweets: boolean;
 }
 
-const HIDDEN_SUBSTR =
+export const HIDDEN_SUBSTR =
   "unable to view this Post because this account owner limits who can view their Posts";
 
 export const TWEETS_PAGE_SIZE = 30;

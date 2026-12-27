@@ -1,0 +1,34 @@
+---
+import { isLibraryAiAvailable } from "../../lib/library-ai.server";
+import { getLibraryCount } from "../../lib/library-count.server";
+import type { LibrarySource } from "../../lib/library-types";
+import SearchBox from "./SearchBox";
+import { CollectionNav } from "./CollectionChips";
+import "./library.css";
+
+interface Props {
+  /** Set on a collection's own page. The library page passes its own controls instead. */
+  collection?: LibrarySource;
+  ask?: boolean;
+}
+
+const { collection, ask = false } = Astro.props;
+const count = await getLibraryCount();
+---
+
+<div class:list={["library-page", { "library-page-header": collection }]}>
+  <header class="library-intro">
+    <h1 class="library-title">My Library</h1>
+    <p>
+      {ask
+        ? "Ask questions about the things I’ve saved, watched, and read."
+        : <>Search across {count ? <strong class="library-count">{count.toLocaleString("en-US")}</strong> : "the"} things I’ve saved, watched, and read.</>}
+    </p>
+  </header>
+  {collection ? (
+    <div class="library-controls">
+      <SearchBox client:load askAvailable={isLibraryAiAvailable()} />
+      <CollectionNav current={collection} />
+    </div>
+  ) : <slot />}
+</div>

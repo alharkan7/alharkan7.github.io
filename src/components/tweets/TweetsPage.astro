@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import LibraryHeader from "../library/LibraryHeader.astro";
 import TweetIcons from "../../components/tweets/TweetIcons.astro";
 import { tweetPublicUrl, type TweetsViewModel } from "../../lib/tweets-query";
 
@@ -40,14 +41,17 @@ const description =
   type="collection"
   items={v.structuredDataItems}
 >
+  <LibraryHeader collection="tweets" />
   <TweetIcons />
   <div class="container">
+    {/* The library header above introduces the page.
     <h1 id="page-title">
       My <span id="title-count">{v.totalCount}</span>
       <span id="title-text">{v.headingLabel}</span>
     </h1>
     <p>{description}</p>
     <hr />
+    */}
 
     {
       v.loadError && (

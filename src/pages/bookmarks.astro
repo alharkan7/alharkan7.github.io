@@ -1,372 +1,14 @@
 ---
-export const prerender = true;
+export const prerender = false;
 
 import BaseLayout from "../layouts/BaseLayout.astro";
-// import bookmarksDataUntyped from "../../scripts/os-bookmarks/chrome_bookmarks.json" assert { type: "json" };
-import { createClient } from "@supabase/supabase-js";
-import { Search } from "lucide-react";
-import BookmarkNodeComponent from "../components/BookmarkNode.astro"; // Import the new component
-import type {
-    BookmarkNode as ComponentBookmarkNode, // Rename to avoid conflict
-    BookmarkFolder as ComponentBookmarkFolder, // Rename to avoid conflict
-    BookmarkURL as ComponentBookmarkURL, // Import ComponentBookmarkURL
-} from "../components/BookmarkNode.astro"; // Import types
+import LibraryHeader from "../components/library/LibraryHeader.astro";
+import Pager from "../components/library/Pager.astro";
+import { formatDay, getBookmarks, readParam } from "../lib/collections.server";
+import { safeLink } from "../lib/collection-db.server";
+import { Bookmark, ChevronRight, Search } from "lucide-react";
 
-// Local type for the main root folders, must be compatible with ComponentBookmarkFolder
-interface BookmarkFolder extends ComponentBookmarkFolder {}
-
-interface BookmarkData {
-    roots: {
-        bookmark_bar: BookmarkFolder;
-        other: BookmarkFolder;
-        synced?: BookmarkFolder;
-        [key: string]: BookmarkFolder | undefined;
-    };
-}
-
-// Initialize Supabase client
-const supabaseUrl = import.meta.env.SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-    console.warn(
-        "Supabase URL or Anon Key is not set. Please update them in your environment variables.",
-    );
-}
-// Create a single Supabase client instance
-const supabase =
-    supabaseUrl && supabaseAnonKey
-        ? createClient(supabaseUrl, supabaseAnonKey)
-        : null;
-
-// Type for raw data from Supabase
-interface SupabaseBookmark {
-    id: number;
-    name: string;
-    type: "url" | "folder";
-    url?: string | null;
-    date_added: bigint | string;
-    parent_id?: number | null;
-    source?: string | null;
-}
-
-// Intermediate type for processing: Component types + temp DB fields
-type ProcessingNode =
-    | (ComponentBookmarkURL & {
-          _db_parent_id?: number | null;
-          _db_source?: string | null;
-      })
-    | (ComponentBookmarkFolder & {
-          _db_parent_id?: number | null;
-          _db_source?: string | null;
-      });
-
-async function getChromeBookmarksFromSupabase(): Promise<{
-    roots: BookmarkData["roots"];
-    lastUpdatedAt: string | null;
-}> {
-    if (!supabase) {
-        console.error("Supabase client not initialized.");
-        const defaultGuid = "error-guid-empty-client";
-        return {
-            roots: {
-                bookmark_bar: {
-                    id: "empty_bar",
-                    name: "Bookmarks bar (Error)",
-                    type: "folder",
-                    children: [],
-                    date_added: "0",
-                    guid: defaultGuid,
-                    date_modified: undefined,
-                },
-                other: {
-                    id: "empty_other",
-                    name: "Other bookmarks (Error)",
-                    type: "folder",
-                    children: [],
-                    date_added: "0",
-                    guid: defaultGuid,
-                    date_modified: undefined,
-                },
-            },
-            lastUpdatedAt: null,
-        };
-    }
-
-    const CHUNK_SIZE = 1000; // Supabase default max limit
-    let allRawData: SupabaseBookmark[] = [];
-    let offset = 0;
-    let keepFetching = true;
-    let totalCountFromQuery: number | null = null;
-
-    console.log(
-        "Starting to fetch chrome bookmarks from Supabase with chunking...",
-    );
-
-    let lastUpdatedAt: string | null = null;
-    try {
-        const { data, error } = await supabase
-            .from("chrome_bookmarks")
-            .select("created_at")
-            .order("created_at", { ascending: false })
-            .limit(1);
-
-        if (error) {
-            console.error("Error fetching last updated timestamp:", error);
-        } else if (data && data.length > 0) {
-            const date = new Date(data[0].created_at);
-            lastUpdatedAt = date.toLocaleDateString("en-GB", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-            });
-        }
-    } catch (error) {
-        console.error("Exception fetching last updated timestamp:", error);
-    }
-
-    while (keepFetching) {
-        const {
-            data: chunkData,
-            error,
-            count,
-        } = await supabase
-            .from("chrome_bookmarks")
-            .select("id, name, type, url, date_added, parent_id, source", {
-                count: "exact",
-            }) // Request exact count
-            .range(offset, offset + CHUNK_SIZE - 1);
-
-        if (error) {
-            console.error(
-                "Error fetching bookmarks from Supabase (chunk):",
-                error,
-            );
-            const defaultGuid = "error-guid-fetch-chunk";
-            // Depending on desired behavior, you might throw, or return partial/error state.
-            // For now, returning an error state similar to other errors.
-            return {
-                roots: {
-                    bookmark_bar: {
-                        id: "error_bar_chunk",
-                        name: "Bookmarks bar (Fetch Error)",
-                        type: "folder",
-                        children: [],
-                        date_added: "0",
-                        guid: defaultGuid,
-                        date_modified: undefined,
-                    },
-                    other: {
-                        id: "error_other_chunk",
-                        name: "Other bookmarks (Fetch Error)",
-                        type: "folder",
-                        children: [],
-                        date_added: "0",
-                        guid: defaultGuid,
-                        date_modified: undefined,
-                    },
-                },
-                lastUpdatedAt: null,
-            };
-        }
-
-        if (chunkData) {
-            allRawData = allRawData.concat(chunkData);
-            if (totalCountFromQuery === null && count !== null) {
-                totalCountFromQuery = count; // Store the total count
-            }
-        }
-
-        if (chunkData && chunkData.length < CHUNK_SIZE) {
-            keepFetching = false; // Last chunk fetched
-        } else if (!chunkData || chunkData.length === 0) {
-            keepFetching = false; // No more data or unexpected empty chunk
-        } else {
-            offset += CHUNK_SIZE;
-        }
-
-        // Safety break if exact count is available and we've fetched enough
-        if (
-            totalCountFromQuery !== null &&
-            allRawData.length >= totalCountFromQuery
-        ) {
-            keepFetching = false;
-        }
-    }
-    console.log(
-        `Fetched a total of ${allRawData.length} bookmarks from Supabase. Exact count from query: ${totalCountFromQuery ?? "N/A"}`,
-    );
-
-    if (allRawData.length === 0) {
-        // Changed from !data to !allRawData.length after fetching
-        const defaultGuid = "no-data-guid-fetch";
-        console.warn("No bookmark data returned from Supabase after fetching.");
-        return {
-            roots: {
-                bookmark_bar: {
-                    id: "no_data_bar",
-                    name: "Bookmarks bar (No Data)",
-                    type: "folder",
-                    children: [],
-                    date_added: "0",
-                    guid: defaultGuid,
-                    date_modified: undefined,
-                },
-                other: {
-                    id: "no_data_other",
-                    name: "Other bookmarks (No Data)",
-                    type: "folder",
-                    children: [],
-                    date_added: "0",
-                    guid: defaultGuid,
-                    date_modified: undefined,
-                },
-            },
-            lastUpdatedAt: null,
-        };
-    }
-
-    const nodesMap: Map<string, ProcessingNode> = new Map();
-    // Use allRawData instead of data for mapping
-    const allNodes: ProcessingNode[] = allRawData.map(
-        (dbNode: SupabaseBookmark) => {
-            const baseProps = {
-                id: String(dbNode.id),
-                name: dbNode.name,
-                date_added: String(dbNode.date_added),
-                date_modified: undefined, // Not in DB, ComponentBookmarkNodeBase allows optional
-                _db_parent_id: dbNode.parent_id,
-                _db_source: dbNode.source,
-            };
-
-            if (dbNode.type === "folder") {
-                return {
-                    ...baseProps,
-                    type: "folder",
-                    children: [],
-                    guid: `folder_guid_${dbNode.id}`, // Folders require a guid
-                } as ProcessingNode; // Cast to ProcessingNode (Folder variant)
-            } else {
-                return {
-                    ...baseProps,
-                    type: "url",
-                    url: dbNode.url || "#", // URLs require a url and guid
-                    guid: `url_guid_${dbNode.id}`,
-                } as ProcessingNode; // Cast to ProcessingNode (URL variant)
-            }
-        },
-    );
-
-    allNodes.forEach((node: ProcessingNode) => nodesMap.set(node.id, node));
-
-    const supabaseRoots: BookmarkData["roots"] = {
-        bookmark_bar: {
-            id: "root_bar_default",
-            name: "Bookmarks bar",
-            type: "folder",
-            children: [],
-            date_added: "0",
-            guid: "guid_bookmark_bar_root",
-            date_modified: undefined,
-        },
-        other: {
-            id: "root_other_default",
-            name: "Other bookmarks",
-            type: "folder",
-            children: [],
-            date_added: "0",
-            guid: "guid_other_root",
-            date_modified: undefined,
-        },
-    };
-
-    // Find root nodes (those without a parent_id) and assign them.
-    const rootDbNodes = allNodes.filter((node) => !node._db_parent_id);
-
-    rootDbNodes.forEach((node) => {
-        if (node.type === "folder") {
-            if (node._db_source === "bookmark_bar") {
-                supabaseRoots.bookmark_bar = {
-                    ...node,
-                    children: node.children || [],
-                };
-                nodesMap.set(
-                    node.id,
-                    supabaseRoots.bookmark_bar as ProcessingNode,
-                );
-            } else if (node._db_source === "other") {
-                supabaseRoots.other = {
-                    ...node,
-                    children: node.children || [],
-                };
-                nodesMap.set(node.id, supabaseRoots.other as ProcessingNode);
-            } else if (node._db_source === "synced" && supabaseRoots.synced) {
-                supabaseRoots.synced = {
-                    ...node,
-                    children: node.children || [],
-                };
-                nodesMap.set(node.id, supabaseRoots.synced as ProcessingNode);
-            }
-        }
-    });
-
-    allNodes.forEach((node: ProcessingNode) => {
-        const parentId = node._db_parent_id ? String(node._db_parent_id) : null;
-        if (parentId) {
-            const parentNodeFromMap = nodesMap.get(parentId);
-            if (parentNodeFromMap && parentNodeFromMap.type === "folder") {
-                // Construct a clean ComponentBookmarkNode for the children array
-                let childNodeForTree: ComponentBookmarkNode;
-                if (node.type === "url") {
-                    childNodeForTree = {
-                        id: node.id,
-                        name: node.name,
-                        type: "url",
-                        date_added: node.date_added,
-                        guid: node.guid,
-                        url: node.url,
-                        date_modified: node.date_modified,
-                        meta_info: node.meta_info,
-                    };
-                } else {
-                    // type === 'folder'
-                    childNodeForTree = {
-                        id: node.id,
-                        name: node.name,
-                        type: "folder",
-                        date_added: node.date_added,
-                        guid: node.guid,
-                        children: node.children || [],
-                        date_modified: node.date_modified,
-                    };
-                }
-                parentNodeFromMap.children.push(childNodeForTree);
-            }
-        }
-    });
-
-    // The supabaseRoots object now holds BookmarkFolder types which are compatible
-    // with ComponentBookmarkFolder. Children have been populated with ComponentBookmarkNode types.
-    return {
-        roots: supabaseRoots,
-        lastUpdatedAt,
-    };
-}
-
-// Use ComponentBookmarkNode for type safety with the component
-const { roots: bookmarkRoots, lastUpdatedAt } =
-    await getChromeBookmarksFromSupabase();
-
-let lastUpdateDate = lastUpdatedAt || "Unknown";
-
-const title = "al Harkan's Bookmarks";
-const description =
-    "Bookmarks on AI Research, Business, Software, and Digital Media";
-const permalink = Astro.site?.href
-    ? `${Astro.site.href}bookmarks`
-    : "/bookmarks";
-
-// Define the list of allowed top-level folder names
+// The folders published on this page, in display order.
 const allowedFolderNames = [
     "AI",
     "Tech & Engineering",
@@ -384,78 +26,43 @@ const allowedFolderNames = [
     "Journalism",
 ];
 
-// Prepare the roots to iterate over (handle potential undefined)
-// Cast to ComponentBookmarkFolder as this is what BookmarkNodeComponent expects for folders
-const rootsToRender = [bookmarkRoots.bookmark_bar, bookmarkRoots.other].filter(
-    Boolean,
-) as ComponentBookmarkFolder[];
-
-// --- Add URL Counting Logic ---
-const countUrls = (node: ComponentBookmarkNode): number => {
-    // Use ComponentBookmarkNode
-    if (!node) return 0;
-    if (node.type === "url") {
-        return 1;
-    } else if (node.type === "folder") {
-        return (node.children || []).reduce(
-            // Add null check for children
-            (sum: number, child: ComponentBookmarkNode) =>
-                sum + countUrls(child),
-            0,
-        );
-    }
-    return 0;
+const filters = {
+    search: readParam(Astro.url, "search"),
+    folder: readParam(Astro.url, "folder"),
+    page: readParam(Astro.url, "page"),
 };
 
-// Calculate total count only across the *allowed* folders that will be rendered
-let totalUrlCount = 0;
-rootsToRender.forEach((root: ComponentBookmarkFolder) => {
-    // Use ComponentBookmarkFolder
-    if (root.children) {
-        root.children
-            .filter(
-                (
-                    node: ComponentBookmarkNode, // Use ComponentBookmarkNode
-                ) =>
-                    node.type === "folder" &&
-                    allowedFolderNames.includes(node.name),
-            )
-            .forEach((allowedFolder: ComponentBookmarkNode) => {
-                // Use ComponentBookmarkNode
-                totalUrlCount += countUrls(allowedFolder);
-            });
-    }
-});
-// --- End URL Counting Logic ---
+let data: Awaited<ReturnType<typeof getBookmarks>> | undefined;
+try {
+    data = await getBookmarks(filters, allowedFolderNames);
+    Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+} catch (error) {
+    console.error("Bookmarks query failed", error instanceof Error ? error.message : "Unknown error");
+    Astro.response.status = 503;
+}
 
-// Remove the old renderBookmarkNode function
-// Prepare items for structured data (use category names)
-const structuredDataItems = allowedFolderNames.map((folderName) => ({
-  name: folderName,
-}));
+const current = data?.trail.at(-1);
 
+// Chrome timestamps count microseconds from 1601.
+const shortDate = (value: string | null) => {
+    if (!value) return "";
+    const date = new Date(Number(value) / 1000 - 11644473600000);
+    return `${date.getDate()}/${date.getMonth() + 1}/${String(date.getFullYear()).slice(-2)}`;
+};
 ---
 
 <BaseLayout
-    title={title}
-    description={description}
-    permalink={permalink ?? "/"}
+    title="al Harkan's Bookmarks"
+    description="Bookmarks on AI Research, Business, Software, and Digital Media"
+    permalink={Astro.site?.href ? `${Astro.site.href}bookmarks` : "/bookmarks"}
     current="bookmarks"
     type="collection"
-    items={structuredDataItems}
+    items={allowedFolderNames.map((name) => ({ name }))}
 >
+    <LibraryHeader collection="bookmarks" />
     <div class="container">
-        <h1>
-            My <span id="bookmarks-heading-count">{totalUrlCount}</span> Bookmarks
-        </h1>
-        <p>On AI Research, Business, Software, and Digital Media</p>
-        <hr />
-
-        <div
-            class="bookmarks-search-toolbar group bookmarks-search-field relative my-4 w-full min-w-0"
-            role="search"
-            aria-label="Search bookmarks"
-        >
+        <form id="collection-form" data-collection-form action="/bookmarks" class="bookmarks-toolbar group relative my-4 w-full min-w-0" role="search" aria-label="Search bookmarks">
+            {current && <input type="hidden" name="folder" value={current.id} />}
             <span
                 class="pointer-events-none absolute left-2.5 top-1/2 z-[1] -translate-y-1/2 text-[color:var(--text-secondary)] transition-colors group-focus-within:text-[color:var(--primary-color)] [&_svg]:block"
                 aria-hidden="true"
@@ -464,100 +71,89 @@ const structuredDataItems = allowedFolderNames.map((folderName) => ({
             </span>
             <input
                 type="search"
-                id="bookmarks-search"
-                name="bookmarks-search"
+                name="search"
+                value={filters.search}
+                maxlength="160"
                 class="w-full rounded border border-gray-300 bg-[var(--background-body)] py-1.5 pl-9 pr-2 text-sm text-[var(--text-main)] outline-none transition-[border-color,box-shadow] focus:border-[color:var(--primary-color)] dark:border-gray-600"
-                placeholder="Search title or URL…"
+                placeholder={current ? `Search in ${current.name}…` : "Search title or URL…"}
                 aria-label="Search bookmarks by title or URL"
                 autocomplete="off"
                 spellcheck="false"
             />
-        </div>
+        </form>
 
-        <div id="bookmark-list-root" data-total-url-count={totalUrlCount}>
-            {
-                rootsToRender.map(
-                    (
-                        root: ComponentBookmarkFolder, // Use ComponentBookmarkFolder
-                    ) =>
-                        root.children &&
-                        root.children
-                            .filter(
-                                (
-                                    node: ComponentBookmarkNode, // Use ComponentBookmarkNode
-                                ) =>
-                                    node.type === "folder" &&
-                                    allowedFolderNames.includes(node.name),
-                            )
-                            .sort(
-                                (
-                                    a: ComponentBookmarkNode,
-                                    b: ComponentBookmarkNode,
-                                ) => {
-                                    // Ensure names are valid and in allowedFolderNames for robust sorting
-                                    const indexA = allowedFolderNames.indexOf(
-                                        a.name,
-                                    );
-                                    const indexB = allowedFolderNames.indexOf(
-                                        b.name,
-                                    );
-                                    // If a name isn't in allowedFolderNames (shouldn't happen due to filter),
-                                    // it can be pushed to the end or handled as an error.
-                                    // Here, we assume filter ensures presence.
-                                    return indexA - indexB;
-                                },
-                            )
-                            .map(
-                                (
-                                    node: ComponentBookmarkNode, // Use ComponentBookmarkNode
-                                ) => (
-                                    <BookmarkNodeComponent
-                                        node={node}
-                                        allowedFolderNames={allowedFolderNames}
-                                    />
-                                ),
-                            ),
-                )
-            }
+        <div data-results class="bookmarks">
+            {!data ? (
+                <p role="alert">The bookmarks are temporarily unavailable.</p>
+            ) : (
+                <>
+                    {current && (
+                        <nav class="trail" aria-label="Folder">
+                            <a href="/bookmarks" data-stay>All folders</a>
+                            {data.trail.map((folder) => (
+                                <>
+                                    <ChevronRight size={14} aria-hidden="true" />
+                                    <a href={`/bookmarks?folder=${folder.id}`} data-stay aria-current={folder.id === current.id ? "page" : undefined}>{folder.name}</a>
+                                </>
+                            ))}
+                        </nav>
+                    )}
+                    {filters.search ? (
+                        <p class="count" role="status">{data.total.toLocaleString("en-US")} matching bookmarks</p>
+                    ) : (
+                        <ul class={current ? "folders nested" : "folders"}>
+                            {data.folders.map((folder) => (
+                                <li>
+                                    <a href={`/bookmarks?folder=${folder.id}`} data-stay>
+                                        <span>{folder.name} <small>({folder.count.toLocaleString("en-US")})</small></span>
+                                        <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" />
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <ul class="links">
+                        {data.rows.map((bookmark) => (
+                            <li>
+                                <Bookmark size={20} strokeWidth={2} aria-hidden="true" />
+                                <a href={safeLink(bookmark.url) ?? "#"} target="_blank" rel="noopener noreferrer">{bookmark.name || bookmark.url}</a>
+                                <span>{shortDate(bookmark.date_added)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                    <Pager page={data.page} pages={data.pages} />
+                </>
+            )}
         </div>
-        <p>
-            This bookmarks list is automatically updated daily (latest bookmark: {
-                lastUpdateDate
-            }) and synced with my Chrome browser.
+        <p class="footnote">
+            This bookmarks list is automatically updated daily (latest bookmark: {formatDay(data?.latest)}) and synced with my Chrome browser.
         </p>
     </div>
 </BaseLayout>
 
 <script>
-    import { initBookmarksPage } from "../utils/bookmarks-page-client";
-    initBookmarksPage();
+    import "../utils/collection-filters";
 </script>
 
 <style>
-    .container h1 {
-        margin-block-start: 1em; /* Keep some top margin */
-        margin-block-end: 0.5em; /* Reduce bottom margin */
-        /* You could use padding-top/padding-bottom instead if needed */
-    }
-
-    /* Bookmark list container */
-    #bookmark-list-root {
-        margin-block-start: 1.5em;
-        margin-block-end: 3em;
-    }
-
-    :global(#bookmark-list-root .bookmark-search-hidden) {
-        display: none !important;
-    }
-
-    :global(#bookmark-list-root details.bookmark-folder.bookmark-folder-search-hidden) {
-        display: none !important;
-    }
-
-    /* Style the last paragraph as a footnote */
-    .container p:last-of-type {
-        font-size: 0.85em; /* Smaller font size */
-        color: var(--text-secondary, grey); /* Muted color */
-        margin-top: 2em; /* Add some space above it */
-    }
+    .bookmarks-toolbar { scroll-margin-top: 6rem; }
+    .bookmarks { margin-block: 1.5em 3em; }
+    .bookmarks ul { margin: 0; padding: 0; }
+    .bookmarks li { list-style: none; margin-bottom: .5em; }
+    .trail { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-bottom: 1em; font-size: .9em; }
+    .trail a { text-decoration: none; box-shadow: none; }
+    .trail a[aria-current] { font-weight: 700; }
+    .folders a { display: flex; justify-content: space-between; align-items: center; gap: .5em; color: inherit; font-size: 1.5em; font-weight: bold; text-decoration: none; box-shadow: none; }
+    .folders a:hover { color: var(--primary-color); }
+    .folders.nested a { font-size: 1.15em; }
+    .folders.nested { margin-bottom: 1em; }
+    .folders small { color: var(--text-secondary); font-weight: 300; }
+    .count { color: var(--text-secondary); font-size: .9em; }
+    .links li { display: flex; align-items: center; gap: .5em; }
+    .links li :global(svg) { flex-shrink: 0; }
+    .links a { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-decoration: none; box-shadow: none; }
+    .links a:hover { font-weight: bold; }
+    .links li:hover :global(svg) { fill: var(--primary-color); stroke: var(--primary-color); }
+    .links span { flex-shrink: 0; color: var(--text-secondary); font-size: .8em; }
+    .footnote { font-size: .85em; color: var(--text-secondary); margin-top: 2em; }
 </style>
