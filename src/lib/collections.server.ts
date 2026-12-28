@@ -89,6 +89,28 @@ export async function getStars(filters: { search: string; category: string; page
   return { ...paged, rows: [...rows], categories: categories.map((row) => row.name), latest };
 }
 
+export interface Reading {
+  url: string;
+  title: string | null;
+  added: Date | null;
+}
+
+export async function getReadings(filters: { search: string; page: string; limit: number }) {
+  const sql = getDatabase();
+  const { search } = filters;
+  const where = search ? sql`strpos(lower(concat_ws(' ', title, url)), lower(${search})) > 0` : sql`TRUE`;
+  const [[{ total }], [{ latest }]] = await Promise.all([
+    sql<{ total: number }[]>`SELECT count(*)::int AS total FROM public.reading_list WHERE ${where}`,
+    sql<{ latest: Date | null }[]>`SELECT max(created_at) AS latest FROM public.reading_list`,
+  ]);
+  const { offset, ...paged } = paging(total, filters.page, filters.limit);
+  // Chrome stores the time an article was saved in milliseconds.
+  const rows = await sql<Reading[]>`
+    SELECT url, title, to_timestamp(creation_time / 1000.0) AS added FROM public.reading_list WHERE ${where}
+    ORDER BY creation_time DESC NULLS LAST, id DESC LIMIT ${filters.limit} OFFSET ${offset}`;
+  return { ...paged, rows: [...rows], latest };
+}
+
 export interface Folder {
   id: number;
   name: string;
