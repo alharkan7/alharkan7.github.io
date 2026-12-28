@@ -30,6 +30,8 @@ export const POST: APIRoute = async ({ request }) => {
     const allowed = input.sources.length > 0 ? input.sources : sourceIds;
     const response = await queryLibraryAi("chat/completions", {
       model: answerModel,
+      // Longer reasoning took most of the response time. The checks at the end of the instructions keep answers cited without it.
+      reasoning_effort: "low",
       messages: [
         { role: "system", content: answerInstructions },
         ...input.history.map(({ role, content }: { role: string; content: string }) => ({ role, content })),
@@ -38,7 +40,7 @@ export const POST: APIRoute = async ({ request }) => {
       ai_search_options: {
         cache: { enabled: false },
         query_rewrite: { enabled: input.history.length > 0 },
-        retrieval: { max_num_results: 15, filters: { collection: { $in: allowed } } },
+        retrieval: { max_num_results: 10, filters: { collection: { $in: allowed } } },
       },
     }, AbortSignal.timeout(45000));
     const chunks = response.chunks;

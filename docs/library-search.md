@@ -93,7 +93,9 @@ Keyword search reads Supabase directly. It covers full READMEs, but only the cat
 
 ### Ask
 
-[`/api/library/ask`](../src/pages/api/library/ask.ts) sends the question to Cloudflare, which retrieves up to 15 passages and answers with `gpt-oss-120b`. An answer usually takes 10 to 20 seconds.
+[`/api/library/ask`](../src/pages/api/library/ask.ts) sends the question to Cloudflare, which retrieves up to 10 passages and answers with `gpt-oss-120b`. An answer usually takes 3 to 10 seconds.
+
+The model runs with low reasoning effort, because longer reasoning took most of the response time. Low effort alone dropped citations and overran the list limit, so the instructions end with a short list of checks. Keep those checks if you edit the instructions.
 
 - The tone, length, and citation rules are in [library-answer.ts](../src/lib/library-answer.ts). The same file turns cited file names into numbers that jump to the source cards.
 - Up to six earlier messages are sent with a follow-up. Changing the collection filter starts a new conversation.

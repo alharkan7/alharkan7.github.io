@@ -69,7 +69,7 @@ export default function LibraryAsk() {
           : <CollectionNav />}
       </div>
       <section className="library-results" aria-busy={busy} aria-label="Answer">
-        {busy && <p className="library-state" role="status">Reading your library and writing an answer. This can take up to 20 seconds…</p>}
+        {busy && <p className="library-state" role="status">Reading your library and writing an answer. This usually takes about 10 seconds…</p>}
         {error && <p className="library-state" role="alert">{error}</p>}
         {result?.answerHtml && <div className="library-state library-answer" dangerouslySetInnerHTML={{ __html: result.answerHtml }} />}
         {result && result.results.length > 0 && (
