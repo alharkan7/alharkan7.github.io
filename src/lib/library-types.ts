@@ -29,7 +29,6 @@ export interface Book {
   id: string;
   title: string;
   authors: string[];
-  subjects: string[];
   year: number | null;
   url: string | null;
 }

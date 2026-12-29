@@ -1,0 +1,24 @@
+---
+import type { Post } from "../../lib/posts";
+
+interface Props {
+  posts: Post[];
+  /** Leaves out the descriptions. */
+  brief?: boolean;
+}
+
+const { posts, brief = false } = Astro.props;
+const month = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
+---
+
+<ul class="post-rows">
+  {posts.map(({ title, description, date, url }) => (
+    <li>
+      <a href={url}>
+        <h3>{title}</h3>
+        <time datetime={date.toISOString().slice(0, 10)}>{month.format(date)}</time>
+        {!brief && description && <p>{description}</p>}
+      </a>
+    </li>
+  ))}
+</ul>

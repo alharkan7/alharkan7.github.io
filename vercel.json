@@ -7,6 +7,11 @@
             "permanent": true
         },
         {
+            "source": "/bio",
+            "destination": "/contact",
+            "permanent": true
+        },
+        {
             "permanent": true,
             "destination": "https://twitter.com/alhrkn/status/1526933166597935105",
             "source": "/menara-gading"

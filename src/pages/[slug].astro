@@ -2,6 +2,8 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Bio from "../components/Bio.astro";
 import HeadingsMap from "../components/HeadingsMap.svelte";
+import PostRows from "../components/blog/PostRows.astro";
+import { catalogs, catalogUrl, getPosts, type Category, type Post } from "../lib/posts";
 import getPostData from "../utils/getPostData";
 import { findRedirect } from "../utils/redirectHandler";
 
@@ -91,7 +93,7 @@ let publishDate: string = "";
 let image: string = "";
 let permalink: string = "";
 let category: string = "";
-let recommendedPosts: any[] = [];
+let recommendedPosts: Post[] = [];
 
 if (type === "post") {
   // Check if post exists in props
@@ -131,49 +133,15 @@ if (type === "post") {
     type = "scrolly";
   }
 
-  // Get recommended posts from the same category
-  const getRecommendedPosts = async () => {
-    if (isScrolly) return [];
-    let categoryPosts: any[] = [];
-    if (category === "blog") {
-      const glob = import.meta.glob("../posts/blog/*.{md,mdx}", {
-        eager: true,
-      });
-      categoryPosts = Object.values(glob);
-    } else if (category === "stories") {
-      const glob = import.meta.glob("../posts/stories/*.{md,mdx}", {
-        eager: true,
-      });
-      categoryPosts = Object.values(glob);
-    } else if (category === "misc") {
-      const glob = import.meta.glob("../posts/misc/*.{md,mdx}", {
-        eager: true,
-      });
-      categoryPosts = Object.values(glob);
-    } else if (category === "ptm") {
-      const glob = import.meta.glob("../posts/ptm/*.{md,mdx}", {
-        eager: true,
-      });
-      categoryPosts = Object.values(glob);
-    } else {
-      const glob = import.meta.glob("../posts/uncategorized/*.{md,mdx}", {
-        eager: true,
-      });
-      categoryPosts = Object.values(glob);
-    }
-
-    return categoryPosts
-      .filter((p: any) => p.file !== post.file)
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 2)
-      .map((p: any) => ({
-        title: p.frontmatter.title,
-        slug: p.file.split("/").pop().split(".").shift(),
-      }));
-  };
-
-  recommendedPosts = await getRecommendedPosts();
+  // The posts that came before this one, starting over at the newest
+  if (!isScrolly) {
+    const others = getPosts(category as Category);
+    const here = others.findIndex(({ url }) => url === `/${slug}`);
+    recommendedPosts = [...others.slice(here + 1), ...others.slice(0, here)].slice(0, 3);
+  }
 }
+
+const list = category in catalogs ? (category as Category) : undefined;
 ---
 
 {type === 'html' ? (
@@ -191,114 +159,30 @@ if (type === "post") {
     publishDate={publishDate}
     image={image}
   >
-    <!-- Headings Map Component -->
     <HeadingsMap client:load />
 
-    <header>
-      <!-- <p>{publishDate} ~ {readingTime}</p> -->
-      <p>
-        <a href={category === "blog" ? "/" : `/${category}`}>
-          {category === "blog" ? "#featured" : `#${category}`}
-        </a>
-        ~ {publishDate}
-      </p>
-      <h1>{title}</h1>
-      <hr />
-    </header>
-    <div class="container">
+    <div class="post-column">
+      <header class="ui post-header">
+        <p>
+          {list && <a class="ui-quiet" href={catalogUrl(list)}>{catalogs[list].label}</a>}
+          <time>{publishDate}</time>
+        </p>
+        <h1>{title}</h1>
+      </header>
+
       <article class="content">
         <Content />
       </article>
 
-      {
-        recommendedPosts.length > 0 && (
-          <div class="recommended-posts">
-            <h3>
-              Read more posts in{" "}
-              <a href={category === "blog" ? "/" : `/${category}`}>
-                {category === "blog" ? "#featured" : `#${category}`}
-              </a>
-            </h3>
-            <div class="recommended-grid">
-              {recommendedPosts.map((post: any) => (
-                <a href={`/${post.slug}`} class="recommended-post">
-                  {post.title}
-                </a>
-              ))}
-            </div>
-          </div>
-        )
-      }
-
-      <hr />
-      <Bio />
+      <div class="ui post-end">
+        <Bio />
+        {list && recommendedPosts.length > 0 && (
+          <section>
+            <h2 class="ui-title"><a href={catalogUrl(list)}>More in {catalogs[list].label}</a></h2>
+            <PostRows posts={recommendedPosts} brief />
+          </section>
+        )}
+      </div>
     </div>
   </BaseLayout>
 )}
-
-<style>
-  header {
-    text-align: center;
-  }
-
-  header h1 {
-    margin-bottom: 0.7em;
-  }
-
-  header p {
-    color: var(--text-secondary);
-    font-family: var(--font-family-sans);
-    font-weight: 500;
-  }
-
-  header hr {
-    min-width: 100px;
-    width: 30%;
-  }
-
-  .recommended-posts {
-    margin-top: 2rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--text-secondary);
-  }
-
-  .recommended-posts h3 {
-    text-align: center;
-    margin-bottom: 1.5rem;
-    color: var(--text-secondary);
-    font-size: 1.2rem;
-  }
-
-  .recommended-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 1rem;
-  }
-
-  .recommended-post {
-    padding: 1rem;
-    border: 1px solid var(--text-secondary);
-    border-radius: 0.5rem;
-    text-decoration: none;
-    color: var(--text-regular);
-    transition: all 0.2s ease;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    font-weight: 700;
-  }
-
-  .recommended-post:hover {
-    /* background: var(--text-secondary);*/
-    text-decoration: none;
-    color: var(--primary-color);
-    box-shadow: inset 0 -0.12em 0 var(--primary-color);
-    -webkit-transition:
-      box-shadow 0.2s ease-in-out,
-      color 0.2s ease-in-out;
-    transition:
-      box-shadow 0.2s ease-in-out,
-      color 0.2s ease-in-out;
-  }
-</style>

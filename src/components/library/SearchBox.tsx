@@ -1,5 +1,5 @@
 import { ArrowRight, ListFilter, Search, MessageCircleQuestionMark } from "lucide-react";
-import { useEffect, useRef, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { librarySources, type LibrarySource } from "../../lib/library-types";
 import { sourceIcons } from "./LibraryCard";
 
@@ -10,17 +10,23 @@ interface Props {
   value?: string;
   onChange?: (value: string) => void;
   onSubmit?: (event: SubmitEvent<HTMLFormElement>) => void;
+  /** The collection whose page this is on. The search starts out limited to it. */
+  collection?: LibrarySource;
   scope?: LibrarySource[];
   onScopeChange?: (scope: LibrarySource[]) => void;
   busy?: boolean;
 }
 
-export default function SearchBox({ mode = "search", askAvailable, value, onChange, onSubmit, scope, onScopeChange, busy }: Props) {
+export default function SearchBox({ mode = "search", askAvailable, value, onChange, onSubmit, collection, scope: givenScope, onScopeChange, busy }: Props) {
+  const [ownScope, setOwnScope] = useState<LibrarySource[]>(collection ? [collection] : []);
+  const scope = givenScope ?? ownScope;
+  const changeScope = onScopeChange ?? setOwnScope;
   const filter = useRef<HTMLDetailsElement>(null);
   const ask = mode === "ask";
   // An empty scope means every collection, so all boxes start ticked.
   const all = librarySources.map(({ id }) => id);
-  const ticked = scope?.length ? scope : all;
+  const ticked = scope.length ? scope : all;
+  const single = scope.length === 1 ? librarySources.find(({ id }) => id === scope[0])?.label : undefined;
 
   useEffect(() => {
     const close = (event: Event) => {
@@ -43,9 +49,9 @@ export default function SearchBox({ mode = "search", askAvailable, value, onChan
   return (
     <form className="library-form" role="search" action="/library" onSubmit={onSubmit}>
       <details className="library-scope" ref={filter}>
-        <summary aria-label={`Choose collections to search${scope?.length ? `, ${scope.length} selected` : ""}`} title="Filter collections">
-          <ListFilter size={21} aria-hidden="true" />
-          {!!scope?.length && <span className="library-scope-count">{scope.length}</span>}
+        <summary aria-label={`Choose collections to search${scope.length ? `, ${scope.length} selected` : ""}`} title="Filter collections">
+          <ListFilter size={17} aria-hidden="true" />
+          {!!scope.length && <span className="library-scope-count">{scope.length}</span>}
         </summary>
         <fieldset>
           <legend>Search in</legend>
@@ -59,23 +65,21 @@ export default function SearchBox({ mode = "search", askAvailable, value, onChan
             const Icon = sourceIcons[id];
             return <label key={id}>
               <input type="checkbox" name="type" value={id}
-                checked={scope ? ticked.includes(id) : undefined} defaultChecked={scope ? undefined : true}
-                onChange={scope && ((event) => {
+                checked={ticked.includes(id)}
+                onChange={(event) => {
                   const next = all.filter((source) => source === id ? event.target.checked : ticked.includes(source));
-                  onScopeChange?.(next.length === all.length ? [] : next);
-                })} />
+                  changeScope(next.length === all.length ? [] : next);
+                }} />
               <Icon size={15} aria-hidden="true" />{label}
             </label>;
           })}
         </fieldset>
       </details>
-      <input type="search" name="q" aria-label={ask ? "Ask the library" : "Search the library"}
-        placeholder={ask ? "Ask about the collection…" : "Search the library…"} maxLength={ask ? 800 : 160}
+      <input type="search" name="q" aria-label={ask ? "Ask the library" : `Search ${single ?? "the library"}`}
+        placeholder={ask ? "Ask about the collection…" : `Search ${single ?? "the library"}…`} maxLength={ask ? 800 : 160}
         value={value} onChange={onChange && ((event) => onChange(event.target.value))} />
       <button disabled={busy} type="submit" aria-label={ask ? "Ask" : "Search"}>
-        <span>{ask ? "Ask" : "Search"}</span>
         <ArrowRight size={17} aria-hidden="true" />
-        {!ask && <Search className="library-submit-icon" size={19} aria-hidden="true" />}
       </button>
     </form>
   );

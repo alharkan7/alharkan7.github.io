@@ -1,0 +1,20 @@
+---
+import { Icon } from "astro-icon/components";
+import { allApps, apps } from "../../content/profile";
+---
+
+<section id="apps" class="ui-col home-apps">
+  <h2 class="ui-title">Apps</h2>
+  <div class="ui-list">
+    {apps.map(({ name, about, url, icon }) => (
+      <a class="ui-row home-app" href={url} target="_blank" rel="noopener noreferrer">
+        <Icon name={icon} width={icon === "beeblio" ? 22 : 20} height={icon === "beeblio" ? 22 : 20} aria-hidden="true" />
+        <span>{name}</span>
+        <span class="home-app-about">{about}</span>
+      </a>
+    ))}
+  </div>
+  <div class="ui-more">
+    <a class="ui-quiet" href={allApps.url} target="_blank" rel="noopener noreferrer" aria-label={`All ${allApps.count} apps`}>All {allApps.count}<Icon name="lucide:arrow-right" width={15} height={15} aria-hidden="true" /></a>
+  </div>
+</section>

@@ -1,0 +1,46 @@
+---
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  posts: { title: string; description: string; date: Date; url: string }[];
+}
+
+const { posts } = Astro.props;
+const groups = [posts.slice(0, 5), posts.slice(5, 9)];
+const month = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
+---
+
+<section id="blog" class="ui-band home-blog">
+  <div class="ui-col">
+    <h2 class="ui-title">Blog</h2>
+    <div class="ui-list">
+      {groups.map((group, index) => {
+        const rows = group.map(({ title, description, date, url }) => {
+          const id = `post${url.replaceAll("/", "-")}`;
+          return (
+            <article>
+              <h3>
+                <button class="ui-row" type="button" id={`${id}-title`} aria-expanded="false" aria-controls={id} data-group="posts">
+                  <span>{title}</span>
+                  <time datetime={date.toISOString().slice(0, 10)}>{month.format(date)}</time>
+                  <Icon class="ui-chevron" name="lucide:chevron-down" width={16} height={16} aria-hidden="true" />
+                </button>
+              </h3>
+              <div class="ui-slide" id={id} role="region" aria-labelledby={`${id}-title`}>
+                <div>
+                  <p class="home-excerpt">{description}</p>
+                  <a class="ui-link" href={url} aria-label={`Read ${title}`}>Read<Icon name="lucide:arrow-right" width={16} height={16} aria-hidden="true" /></a>
+                </div>
+              </div>
+            </article>
+          );
+        });
+        return index === 0 ? rows : <div class="ui-slide" id="more-posts"><div>{rows}</div></div>;
+      })}
+    </div>
+    <div class="ui-more">
+      <button class="ui-quiet" type="button" aria-expanded="false" aria-controls="more-posts" data-less="Show less">Show more</button>
+      <a class="ui-quiet" href="/1" aria-label={`All ${posts.length} posts`}>All {posts.length}<Icon name="lucide:arrow-right" width={15} height={15} aria-hidden="true" /></a>
+    </div>
+  </div>
+</section>

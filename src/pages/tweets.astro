@@ -1,19 +1,20 @@
 ---
 export const prerender = false;
 
+import { movedSearch } from "../lib/collections.server";
 import { resolveTweetsPage } from "../lib/tweets-query";
 import TweetsPage from "../components/tweets/TweetsPage.astro";
+
+const moved = movedSearch(Astro.url, "tweets");
+if (moved) return Astro.redirect(moved);
 
 const resolved = await resolveTweetsPage(Astro.url, Astro.site, 1);
 if ("redirectTo" in resolved) return Astro.redirect(resolved.redirectTo);
 
-const searchRaw = Astro.url.searchParams.get("search") ?? "";
-if (!searchRaw) {
-  Astro.response.headers.set(
-    "Cache-Control",
-    "s-maxage=300, stale-while-revalidate=3600",
-  );
-}
+Astro.response.headers.set(
+  "Cache-Control",
+  "s-maxage=300, stale-while-revalidate=3600",
+);
 ---
 
 <TweetsPage view={resolved.view} />

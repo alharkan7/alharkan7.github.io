@@ -14,24 +14,20 @@ const href = (target: number) => {
 ---
 
 {pages > 1 && (
-  <nav class="pager" aria-label="Pages">
+  <nav class="ui-pages" aria-label="Pages">
     {page > 1 ? <a href={href(page - 1)} rel="prev" data-stay>Prev</a> : <span aria-disabled="true">Prev</span>}
-    <label>
-      Page
+    <label class="whitespace-nowrap">
+      Page&nbsp;
       <select name="page" form="collection-form">
         {Array.from({ length: pages }, (_, index) => <option value={index + 1} selected={index + 1 === page}>{index + 1}</option>)}
       </select>
-      of {pages}
+      &nbsp;of {pages}
     </label>
     {page < pages ? <a href={href(page + 1)} rel="next" data-stay>Next</a> : <span aria-disabled="true">Next</span>}
   </nav>
 )}
 
 <style>
-  .pager { display: flex; justify-content: center; align-items: center; gap: 1rem; margin: 2em 0; font-family: var(--font-family-sans); font-size: .9em; }
-  .pager a, .pager span { color: var(--text-secondary); font-weight: bold; text-decoration: none; box-shadow: inset 0 -.12em 0 var(--primary-color); padding: .2em .1em; }
-  .pager a:hover { color: #fff; box-shadow: inset 0 -1.5em 0 var(--primary-color); }
-  .pager span { opacity: .5; }
-  .pager label { white-space: nowrap; }
-  .pager select { margin-inline: .25em; padding: .25rem; border: 0; border-radius: 4px; background: var(--background-body); color: var(--text-main); }
+  .ui-pages > span { opacity: .5; }
+  .ui-pages select { margin-inline: .25em; padding: .25rem; border: 0; border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
 </style>

@@ -4,14 +4,14 @@ export const prerender = false;
 import BaseLayout from "../layouts/BaseLayout.astro";
 import LibraryHeader from "../components/library/LibraryHeader.astro";
 import Pager from "../components/library/Pager.astro";
-import { formatDay, getReadings, readParam } from "../lib/collections.server";
+import { formatDay, getReadings, movedSearch, readParam } from "../lib/collections.server";
 import { safeLink } from "../lib/collection-db.server";
-import { Calendar, Search } from "lucide-react";
+
+const moved = movedSearch(Astro.url, "readings");
+if (moved) return Astro.redirect(moved);
 
 const validLimits = [30, 60, 90];
 const filters = {
-    // Links to the earlier version of this page used "q".
-    search: readParam(Astro.url, "search") || readParam(Astro.url, "q"),
     page: readParam(Astro.url, "page"),
     limit: validLimits.find((limit) => limit === Number(Astro.url.searchParams.get("limit"))) ?? validLimits[0],
 };
@@ -41,268 +41,45 @@ const readings = data?.rows.map((item) => {
     items={readings?.map((item) => ({ name: item.title, url: item.url ?? undefined }))}
 >
     <LibraryHeader collection="readings" />
-    <div class="container">
-        <form id="collection-form" data-collection-form action="/readings" class="filter-controls" role="search" aria-label="Search the reading list">
-            <div class="filter-group">
-                <span class="filter-search-icon" aria-hidden="true">
-                    <Search size={18} strokeWidth={2} />
-                </span>
-                <input
-                    type="search"
-                    name="search"
-                    value={filters.search}
-                    maxlength="160"
-                    class="search-input"
-                    placeholder="Search title or URL…"
-                    aria-label="Search by title or URL"
-                    autocomplete="off"
-                    spellcheck="false"
-                />
-            </div>
-            <div class="pagination-limit">
-                <select name="limit" aria-label="Articles per page" data-default="30" class="filter-select">
-                    {validLimits.map((limit) => <option value={limit} selected={limit === filters.limit}>{limit}</option>)}
-                </select>
-                <span class="limit-label">per Page</span>
-            </div>
-        </form>
+  <div class="container ui">
+    <form id="collection-form" data-collection-form action="/readings" class="ui-filters" aria-label="Reading list options">
+      <select class="ui-select" name="limit" aria-label="Articles per page" data-default="30">
+        {validLimits.map((limit) => <option value={limit} selected={limit === filters.limit}>{limit} per page</option>)}
+      </select>
+    </form>
 
-        <div data-results>
-            {!data || !readings ? (
-                <p class="empty-state" role="alert">The reading list is temporarily unavailable.</p>
-            ) : (
-                <>
-                    {filters.search && (
-                        <p class="count" role="status">
-                            {data.total.toLocaleString("en-US")} matching articles. <a href="/readings" data-stay>Clear search</a>
-                        </p>
-                    )}
-                    <div class="reading-list-grid">
-                        {readings.map((item) => (
-                            <a href={item.url ?? "#"} target="_blank" rel="noopener noreferrer" class="reading-item" title={item.title}>
-                                <h3 class="reading-item-title">{item.title}</h3>
-                                <div class="reading-item-source">
-                                    <span class="icon-wrapper">
-                                        {item.host && (
-                                            <img src={`https://www.google.com/s2/favicons?domain=${item.host}&sz=32`} alt="" class="favicon" width="16" height="16" loading="lazy" />
-                                        )}
-                                    </span>
-                                    <span class="domain">{item.host.replace(/^www\./, "")}</span>
-                                </div>
-                                <div class="reading-item-footer">
-                                    <span class="date-added">
-                                        <span class="icon-wrapper">
-                                            <Calendar size={14} strokeWidth={2} aria-hidden="true" />
-                                        </span>
-                                        {formatDay(item.added)}
-                                    </span>
-                                </div>
-                            </a>
-                        ))}
-                    </div>
-                    <Pager page={data.page} pages={data.pages} />
-                </>
-            )}
-        </div>
-        <hr />
-        <p class="footnote">
-            This reading list is automatically synced (latest addition: {formatDay(data?.latest)}) from my Chrome Reading List.
-        </p>
+    <div data-results>
+      {!data || !readings ? (
+        <p class="ui-note" role="alert">The reading list is temporarily unavailable.</p>
+      ) : (
+        <>
+          <div class="ui-grid">
+            {readings.map((item) => (
+              <a class="ui-card" href={item.url ?? "#"} target="_blank" rel="noopener noreferrer">
+                <h3>{item.title}</h3>
+                <footer>
+                  <span>
+                    {item.host && <img src={`https://www.google.com/s2/favicons?domain=${item.host}&sz=32`} alt="" width="16" height="16" loading="lazy" />}
+                    {item.host.replace(/^www\./, "")}
+                  </span>
+                  <span class="added">{formatDay(item.added)}</span>
+                </footer>
+              </a>
+            ))}
+          </div>
+          <Pager page={data.page} pages={data.pages} />
+        </>
+      )}
     </div>
+    <p class="ui-note">Synced from my Chrome Reading List (latest addition: {formatDay(data?.latest)}).</p>
+  </div>
 </BaseLayout>
 
 <script>
-    import "../utils/collection-filters";
+  import "../utils/collection-filters";
 </script>
 
 <style>
-    .filter-controls {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 1rem;
-        margin: 1.5rem 0;
-        scroll-margin-top: 6rem;
-    }
-
-    .filter-group {
-        position: relative;
-        display: flex;
-        flex: 0 1 24rem;
-        align-items: center;
-    }
-
-    .filter-search-icon {
-        position: absolute;
-        left: 0.7rem;
-        display: flex;
-        color: var(--text-secondary);
-        pointer-events: none;
-    }
-
-    .filter-group:focus-within .filter-search-icon {
-        color: var(--primary-color);
-    }
-
-    .filter-select {
-        padding: 0.5rem 0.75rem;
-        border: 1px solid var(--border-color);
-        border-radius: 6px;
-        background-color: var(--background-body);
-        color: var(--text-main);
-        font-size: 0.9rem;
-        cursor: pointer;
-    }
-
-    .search-input {
-        width: 100%;
-        padding: 0.5rem 0.75rem 0.5rem 2.35rem;
-        border: 1px solid var(--border-color);
-        border-radius: 6px;
-        background-color: var(--background-body);
-        color: var(--text-main);
-        font-size: 0.9rem;
-    }
-
-    .search-input:focus {
-        outline: none;
-        border-color: var(--primary-color);
-    }
-
-    .pagination-limit {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin-left: auto;
-    }
-
-    .limit-label {
-        font-size: 0.9rem;
-        color: var(--text-secondary);
-        white-space: nowrap;
-    }
-
-    .count {
-        color: var(--text-secondary);
-        font-size: 0.9rem;
-    }
-
-    .reading-list-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 1.25rem;
-        margin: 2rem 0;
-    }
-
-    .empty-state {
-        grid-column: 1 / -1;
-        text-align: center;
-        padding: 3rem;
-        color: var(--text-secondary);
-    }
-
-    .reading-item {
-        display: flex;
-        flex-direction: column;
-        padding: 1rem;
-        border: 1px solid var(--border-color);
-        border-radius: 10px;
-        background-color: var(--background-alt);
-        text-decoration: none;
-        color: inherit;
-        transition:
-            transform 0.2s ease,
-            box-shadow 0.2s ease,
-            border-color 0.2s ease;
-    }
-
-    .reading-item:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-        border-color: var(--primary-color);
-    }
-
-    .reading-item-source {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        margin-top: 0.75rem;
-    }
-
-    .icon-wrapper {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        flex-shrink: 0;
-    }
-
-    .favicon {
-        width: 16px;
-        height: 16px;
-        border-radius: 2px;
-        flex-shrink: 0;
-    }
-
-    .domain {
-        font-size: 0.8rem;
-        color: var(--text-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        flex-grow: 1;
-    }
-
-    .reading-item-title {
-        font-size: 0.95rem;
-        font-weight: 600;
-        line-height: 1.4;
-        margin: 0;
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        flex-grow: 1;
-    }
-
-    .reading-item-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-top: auto;
-    }
-
-    .date-added {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        font-size: 0.75rem;
-        color: var(--text-secondary);
-    }
-
-    .footnote {
-        font-size: 0.85rem;
-        color: var(--text-secondary);
-        margin-top: 2rem;
-    }
-
-    /* Responsive adjustments */
-    @media (max-width: 640px) {
-        .filter-controls {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .filter-group {
-            flex-basis: auto;
-        }
-
-        .pagination-limit {
-            justify-content: flex-end;
-        }
-
-        .reading-list-grid {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
+  img { border-radius: 3px; }
+  .added { margin-left: auto; }
 </style>

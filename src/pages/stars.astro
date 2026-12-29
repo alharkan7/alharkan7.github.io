@@ -4,12 +4,14 @@ export const prerender = false;
 import BaseLayout from "../layouts/BaseLayout.astro";
 import LibraryHeader from "../components/library/LibraryHeader.astro";
 import Pager from "../components/library/Pager.astro";
-import { formatDay, getStars, readParam } from "../lib/collections.server";
+import { formatDay, getStars, movedSearch, readParam } from "../lib/collections.server";
 import { safeLink } from "../lib/collection-db.server";
-import { Code, Star, GitFork, Search } from "lucide-react";
+import { Code, Star, GitFork } from "lucide-react";
+
+const moved = movedSearch(Astro.url, "stars");
+if (moved) return Astro.redirect(moved);
 
 const filters = {
-    search: readParam(Astro.url, "search"),
     category: readParam(Astro.url, "category"),
     page: readParam(Astro.url, "page"),
 };
@@ -35,371 +37,66 @@ const description = "A curated list of starred GitHub repositories.";
     items={data?.rows.map((repo) => ({ name: repo.full_name ?? repo.html_url, url: repo.html_url, description: repo.description ?? undefined }))}
 >
     <LibraryHeader collection="stars" />
-    <div class="container">
-        <form id="collection-form" data-collection-form action="/stars" class="stars-toolbar" role="search" aria-label="Filter starred repositories">
-            <div class="stars-toolbar-field stars-search-wrap">
-                <span class="stars-search-icon" aria-hidden="true">
-                    <Search size={18} strokeWidth={2} />
-                </span>
-                <input
-                    type="search"
-                    name="search"
-                    value={filters.search}
-                    maxlength="160"
-                    class="stars-input stars-input--with-icon"
-                    placeholder="Search title or description…"
-                    aria-label="Search by title or description"
-                    autocomplete="off"
-                    spellcheck="false"
-                />
-            </div>
-            <div class="stars-toolbar-field">
-                <select name="category" class="stars-select" aria-label="Filter by category">
-                    <option value="">All categories</option>
-                    {data?.categories.map((name) => <option value={name} selected={name === filters.category}>{name}</option>)}
-                </select>
-            </div>
-        </form>
+  <div class="container ui">
+    <form id="collection-form" data-collection-form action="/stars" class="ui-filters" aria-label="Filter starred repositories">
+      <select name="category" class="ui-select" aria-label="Category">
+        <option value="">All categories</option>
+        {data?.categories.map((name) => <option value={name} selected={name === filters.category}>{name}</option>)}
+      </select>
+    </form>
 
-        <div data-results>
-            {!data && <p role="alert">The repositories are temporarily unavailable.</p>}
-            {(filters.search || filters.category) && data && (
-                <p class="text-sm" role="status">{data.total.toLocaleString("en-US")} matching repositories. <a href="/stars" data-stay>Clear filters</a></p>
-            )}
-            <div class="repo-grid">
-                {data?.rows.map((repo) => (
-                    <a href={safeLink(repo.html_url) ?? "#"} target="_blank" rel="noopener noreferrer" class="repo-card">
-                        <div class="repo-card-header">
-                            <span class="repo-full-name">{repo.full_name}</span>
-                        </div>
-                        {!!repo.star_list_names?.length && (
-                            <div class="repo-categories" aria-label="Star list categories">
-                                {repo.star_list_names.map((name) => <span class="repo-category-tag">{name}</span>)}
-                            </div>
-                        )}
-                        <div class="repo-description-container">
-                            <p class="repo-description" id={`desc-${repo.id}`}>{repo.description || "No description provided."}</p>
-                        </div>
-                        <div class="repo-meta">
-                            <span class="repo-language">
-                                <Code size={16} aria-hidden="true" />
-                                <span>{repo.language}</span>
-                            </span>
-                            <span class="repo-stars">
-                                <Star size={16} aria-hidden="true" />
-                                {repo.stargazers_count ?? 0}
-                            </span>
-                            <span class="repo-forks">
-                                <GitFork size={16} aria-hidden="true" />
-                                {repo.forks_count ?? 0}
-                            </span>
-                        </div>
-                    </a>
-                ))}
-            </div>
-            {data && <Pager page={data.page} pages={data.pages} />}
-        </div>
-
-        <hr class="mt-8" />
-
-        <p class="footnote text-sm">
-            This list is automatically updated daily (latest star: {formatDay(data?.latest)}) based on my GitHub <a
-                href="https://github.com/alharkan7?tab=stars"
-                target="_blank"
-                rel="noopener noreferrer">stars</a
-            >.
-        </p>
+    <div data-results>
+      {!data && <p class="ui-note" role="alert">The repositories are temporarily unavailable.</p>}
+      {filters.category && data && (
+        <p class="ui-note" role="status">{data.total.toLocaleString("en-US")} matching repositories. <a href="/stars" data-stay>Clear filters</a></p>
+      )}
+      <div class="ui-grid">
+        {data?.rows.map((repo) => (
+          <article class="ui-card repo">
+            <h3><a href={safeLink(repo.html_url) ?? "#"} target="_blank" rel="noopener noreferrer">{repo.full_name}</a></h3>
+            <p class="repo-description" id={`desc-${repo.id}`}>{repo.description || "No description provided."}</p>
+            <button class="ui-quiet repo-more" type="button" aria-expanded="false" aria-controls={`desc-${repo.id}`} data-less="Show less" hidden>Show more</button>
+            <footer>
+              {!!repo.star_list_names?.length && <div class="repo-tags">{repo.star_list_names.map((name) => <span>{name}</span>)}</div>}
+              {repo.language && <span><Code size={14} aria-hidden="true" />{repo.language}</span>}
+              <span><Star size={14} aria-hidden="true" /><span class="ui-sr">Stars:</span>{(repo.stargazers_count ?? 0).toLocaleString("en-US")}</span>
+              <span><GitFork size={14} aria-hidden="true" /><span class="ui-sr">Forks:</span>{(repo.forks_count ?? 0).toLocaleString("en-US")}</span>
+            </footer>
+          </article>
+        ))}
+      </div>
+      {data && <Pager page={data.page} pages={data.pages} />}
     </div>
+
+    <p class="ui-note">
+      Updated daily from my <a href="https://github.com/alharkan7?tab=stars" target="_blank" rel="noopener noreferrer">GitHub stars</a> (latest star: {formatDay(data?.latest)}).
+    </p>
+  </div>
 </BaseLayout>
 
-<style>
-    .stars-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 1rem 1.5rem;
-        margin-block: 1.25rem 0.5rem;
-        scroll-margin-top: 6rem;
-    }
-
-    .stars-toolbar-field {
-        min-width: min(100%, 220px);
-        flex: 1 1 200px;
-    }
-
-    .stars-search-wrap {
-        position: relative;
-        display: block;
-    }
-
-    .stars-search-icon {
-        position: absolute;
-        left: 0.65rem;
-        top: 50%;
-        transform: translateY(-50%);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--text-secondary);
-        pointer-events: none;
-    }
-
-    .stars-search-icon :global(svg) {
-        display: block;
-    }
-
-    .stars-input,
-    .stars-select {
-        width: 100%;
-        padding: 0.5rem 0.65rem;
-        font-size: 0.95rem;
-        font-family: var(--font-family-sans);
-        color: var(--text-main);
-        background-color: var(--background-body);
-        border: 1px solid var(--border-color);
-        border-radius: 6px;
-        outline: none;
-        transition: border-color 0.15s ease;
-    }
-
-    .stars-input--with-icon {
-        padding-left: 2.35rem;
-    }
-
-    .stars-input:focus,
-    .stars-select:focus {
-        border-color: var(--primary-color);
-    }
-
-    .stars-search-wrap:focus-within .stars-search-icon {
-        color: var(--primary-color);
-    }
-
-    .repo-categories {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35rem;
-        margin: 0.35rem 0 0.5rem;
-    }
-
-    .repo-category-tag {
-        font-size: 0.72rem;
-        font-weight: 600;
-        line-height: 1.2;
-        padding: 0.2rem 0.45rem;
-        border-radius: 4px;
-        background: color-mix(in srgb, var(--primary-color) 18%, transparent);
-        color: var(--text-main);
-        border: 1px solid color-mix(in srgb, var(--primary-color) 35%, var(--border-color));
-    }
-
-    .repo-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 1.5rem;
-        margin-block: 2em;
-    }
-
-    .repo-card {
-        display: flex;
-        flex-direction: column;
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        padding: 1rem;
-        text-decoration: none;
-        color: inherit;
-        background-color: var(--background-alt);
-        transition:
-            transform 0.2s ease-in-out,
-            box-shadow 0.2s ease-in-out;
-        height: 100%; /* Make cards in a row equal height */
-    }
-
-    .repo-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        border-color: var(--primary-color);
-    }
-
-    .repo-card-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .repo-full-name {
-        font-weight: 600;
-        font-size: 1.1em;
-        word-break: break-all; /* Prevent long names from overflowing */
-    }
-
-    .repo-description {
-        font-size: 0.9em;
-        color: var(--text-secondary);
-        margin-bottom: 1rem; /* Keep margin for spacing when expanded */
-        line-height: 1.4;
-        word-break: break-word; /* Allow long words to break and wrap */
-        /* --- Line Clamping --- */
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3; /* Limit to 3 lines */
-    }
-
-    /* Remove line clamp when expanded */
-    :global(.repo-description.expanded) {
-        -webkit-line-clamp: unset;
-        display: block; /* Or initial, depending on original display */
-    }
-
-    .repo-description-container {
-        flex-grow: 1; /* Allows container to push meta down */
-        margin-bottom: 0;
-        display: flex;
-        flex-direction: column;
-    }
-
-    :global(.show-more-button) {
-        background: none;
-        border: none;
-        padding: 0; /* Reset padding */
-        margin: 0;
-        cursor: pointer;
-        color: var(--text-secondary); /* Match meta text color */
-        line-height: 1; /* Prevent extra space */
-        /* display: inline-flex; Alignment handled by flex container */
-        align-items: center;
-        /* gap: 0.2rem; No gap needed for icon only */
-        /* align-self: flex-start; Remove specific alignment */
-        flex-shrink: 0; /* Prevent shrinking */
-    }
-
-    :global(.show-more-button svg) {
-        width: 16px; /* Consistent size with other icons */
-        height: 16px;
-    }
-
-    :global(.show-more-button:hover) {
-        color: var(--primary-color); /* Highlight on hover */
-    }
-
-    .repo-meta {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        font-size: 0.85em;
-        color: var(--text-secondary);
-        margin-top: auto; /* Pushes meta to the bottom */
-        flex-wrap: wrap; /* Allow wrapping on small cards */
-        padding-top: 0.5rem; /* Add some top padding if description was long */
-        justify-content: space-between; /* Distribute items evenly */
-    }
-
-    .repo-language,
-    .repo-stars,
-    .repo-forks {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-    }
-
-    .repo-updated {
-        /* Optional: Add specific styling for the date */
-        white-space: nowrap; /* Prevent date from wrapping */
-    }
-
-    .footnote {
-        font-size: 0.85em;
-        color: var(--text-secondary);
-        margin-top: 2em;
-        text-align: left;
-    }
-</style>
-
 <script>
-    import "../utils/collection-filters";
+  import "../utils/collection-filters";
 
-    function initializeDescriptionToggles() {
-        // Define SVG icons
-        const chevronDownIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>`;
-        const chevronUpIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-up"><path d="m18 15-6-6-6 6"/></svg>`;
+  // Only a description that is cut off needs a button. Opening it is handled in components/ui.ts.
+  function offerFullDescriptions() {
+    document.querySelectorAll<HTMLElement>(".repo-description").forEach((text) => {
+      const button = text.nextElementSibling as HTMLButtonElement;
+      button.hidden = text.scrollHeight <= text.clientHeight + 1;
+    });
+  }
 
-                const repoCards = document.querySelectorAll(".repo-card");
-
-        repoCards.forEach((card) => {
-            const descriptionElement = card.querySelector(
-                ".repo-description",
-            ) as HTMLElement | null;
-            const metaElement = card.querySelector(
-                ".repo-meta",
-            ) as HTMLElement | null;
-            const descriptionContainer = card.querySelector(
-                ".repo-description-container",
-            ) as HTMLElement | null;
-
-            if (!descriptionElement || !metaElement || !descriptionContainer) {
-                console.warn(
-                    "Missing elements in a repo card, skipping toggle setup.",
-                    card,
-                );
-                return;
-            }
-
-            // Check if the content is overflowing the clamped height
-            const isOverflowing =
-                descriptionElement.scrollHeight >
-                descriptionElement.clientHeight;
-
-            // Clean up any existing button from the meta element first
-            const existingButton =
-                metaElement.querySelector(".show-more-button");
-            if (existingButton) {
-                existingButton.remove();
-            }
-            // Reset potential padding added previously
-            metaElement.style.paddingTop = "";
-
-            if (isOverflowing) {
-                // Add padding to meta only if overflowing
-                metaElement.style.paddingTop = "0.5rem";
-
-                // Create the button
-                const button = document.createElement("button");
-                button.type = "button"; // Good practice for buttons not submitting forms
-                button.classList.add("show-more-button");
-                button.setAttribute("aria-expanded", "false");
-                button.setAttribute("aria-controls", descriptionElement.id);
-                button.setAttribute("aria-label", "Show full description"); // Accessibility
-                button.innerHTML = chevronDownIcon; // Initial state: chevron down
-
-                // Add event listener to toggle expansion
-                button.addEventListener("click", (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    const isExpanded =
-                        descriptionElement.classList.toggle("expanded");
-                    button.setAttribute("aria-expanded", String(isExpanded));
-                    if (isExpanded) {
-                        button.innerHTML = chevronUpIcon; // Expanded state: chevron up
-                        button.setAttribute(
-                            "aria-label",
-                            "Show less description",
-                        );
-                    } else {
-                        button.innerHTML = chevronDownIcon; // Collapsed state: chevron down
-                        button.setAttribute(
-                            "aria-label",
-                            "Show full description",
-                        );
-                    }
-                });
-
-                // Append the button to the meta element
-                metaElement.appendChild(button);
-            }
-        });
-    }
-
-    document.addEventListener("astro:page-load", initializeDescriptionToggles);
-    document.addEventListener("collection:updated", initializeDescriptionToggles);
+  document.addEventListener("astro:page-load", offerFullDescriptions);
 </script>
+
+<style>
+  .repo { position: relative; }
+  /* The link covers the card, below the button. */
+  .repo h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+  .repo:has(h3 a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .repo h3 a:focus-visible { outline: 0; }
+  .repo-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 6px !important; }
+  .repo-description.is-open { display: block; }
+  .repo-more { position: relative; z-index: 1; align-self: flex-start; margin-block: 2px -6px !important; padding: 6px 0 !important; font-size: 13px !important; }
+  .repo-tags { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin-bottom: 6px; }
+  .repo-tags span { padding: 0 9px; border: 1px solid var(--line); border-radius: 99px; line-height: 22px; }
+</style>

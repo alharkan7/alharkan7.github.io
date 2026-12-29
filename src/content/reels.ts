@@ -1,3 +1,5 @@
+export const reelsPageSize = 6;
+
 export const reelsUrls: string[] = [
   "https://www.instagram.com/reel/Daz9kbDS-Oo/", // Auto PhD pt.2
   "https://www.instagram.com/reel/DaAX8G-yDXa/", // Auto PhD pt. 1

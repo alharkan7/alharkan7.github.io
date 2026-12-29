@@ -4,9 +4,12 @@ export const prerender = false;
 import BaseLayout from "../layouts/BaseLayout.astro";
 import LibraryHeader from "../components/library/LibraryHeader.astro";
 import Pager from "../components/library/Pager.astro";
-import { formatDay, getBookmarks, readParam } from "../lib/collections.server";
+import { formatDay, getBookmarks, movedSearch, readParam } from "../lib/collections.server";
 import { safeLink } from "../lib/collection-db.server";
-import { Bookmark, ChevronRight, Search } from "lucide-react";
+import { Bookmark, ChevronRight, Folder } from "lucide-react";
+
+const moved = movedSearch(Astro.url, "bookmarks");
+if (moved) return Astro.redirect(moved);
 
 // The folders published on this page, in display order.
 const allowedFolderNames = [
@@ -27,7 +30,6 @@ const allowedFolderNames = [
 ];
 
 const filters = {
-    search: readParam(Astro.url, "search"),
     folder: readParam(Astro.url, "folder"),
     page: readParam(Astro.url, "page"),
 };
@@ -60,100 +62,73 @@ const shortDate = (value: string | null) => {
     items={allowedFolderNames.map((name) => ({ name }))}
 >
     <LibraryHeader collection="bookmarks" />
-    <div class="container">
-        <form id="collection-form" data-collection-form action="/bookmarks" class="bookmarks-toolbar group relative my-4 w-full min-w-0" role="search" aria-label="Search bookmarks">
-            {current && <input type="hidden" name="folder" value={current.id} />}
-            <span
-                class="pointer-events-none absolute left-2.5 top-1/2 z-[1] -translate-y-1/2 text-[color:var(--text-secondary)] transition-colors group-focus-within:text-[color:var(--primary-color)] [&_svg]:block"
-                aria-hidden="true"
-            >
-                <Search size={18} strokeWidth={2} />
-            </span>
-            <input
-                type="search"
-                name="search"
-                value={filters.search}
-                maxlength="160"
-                class="w-full rounded border border-gray-300 bg-[var(--background-body)] py-1.5 pl-9 pr-2 text-sm text-[var(--text-main)] outline-none transition-[border-color,box-shadow] focus:border-[color:var(--primary-color)] dark:border-gray-600"
-                placeholder={current ? `Search in ${current.name}…` : "Search title or URL…"}
-                aria-label="Search bookmarks by title or URL"
-                autocomplete="off"
-                spellcheck="false"
-            />
-        </form>
+  <div class="container ui">
+    {/* The pager's page menu belongs to this form. */}
+    <form id="collection-form" data-collection-form action="/bookmarks" class="ui-filters">
+      {current && <input type="hidden" name="folder" value={current.id} />}
+    </form>
 
-        <div data-results class="bookmarks">
-            {!data ? (
-                <p role="alert">The bookmarks are temporarily unavailable.</p>
-            ) : (
+    <div data-results class="bookmarks">
+      {!data ? (
+        <p class="ui-note" role="alert">The bookmarks are temporarily unavailable.</p>
+      ) : (
+        <>
+          {current && (
+            <nav class="trail" aria-label="Folder">
+              <a class="ui-quiet" href="/bookmarks" data-stay>All folders</a>
+              {data.trail.map((folder) => (
                 <>
-                    {current && (
-                        <nav class="trail" aria-label="Folder">
-                            <a href="/bookmarks" data-stay>All folders</a>
-                            {data.trail.map((folder) => (
-                                <>
-                                    <ChevronRight size={14} aria-hidden="true" />
-                                    <a href={`/bookmarks?folder=${folder.id}`} data-stay aria-current={folder.id === current.id ? "page" : undefined}>{folder.name}</a>
-                                </>
-                            ))}
-                        </nav>
-                    )}
-                    {filters.search ? (
-                        <p class="count" role="status">{data.total.toLocaleString("en-US")} matching bookmarks</p>
-                    ) : (
-                        <ul class={current ? "folders nested" : "folders"}>
-                            {data.folders.map((folder) => (
-                                <li>
-                                    <a href={`/bookmarks?folder=${folder.id}`} data-stay>
-                                        <span>{folder.name} <small>({folder.count.toLocaleString("en-US")})</small></span>
-                                        <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" />
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    <ul class="links">
-                        {data.rows.map((bookmark) => (
-                            <li>
-                                <Bookmark size={20} strokeWidth={2} aria-hidden="true" />
-                                <a href={safeLink(bookmark.url) ?? "#"} target="_blank" rel="noopener noreferrer">{bookmark.name || bookmark.url}</a>
-                                <span>{shortDate(bookmark.date_added)}</span>
-                            </li>
-                        ))}
-                    </ul>
-                    <Pager page={data.page} pages={data.pages} />
+                  <ChevronRight size={14} aria-hidden="true" />
+                  <a class="ui-quiet" href={`/bookmarks?folder=${folder.id}`} data-stay aria-current={folder.id === current.id ? "page" : undefined}>{folder.name}</a>
                 </>
-            )}
-        </div>
-        <p class="footnote">
-            This bookmarks list is automatically updated daily (latest bookmark: {formatDay(data?.latest)}) and synced with my Chrome browser.
-        </p>
+              ))}
+            </nav>
+          )}
+          {data.folders.length > 0 && (
+            <ul class="ui-list folders">
+              {data.folders.map((folder) => (
+                <li>
+                  <a class="ui-row" href={`/bookmarks?folder=${folder.id}`} data-stay>
+                    <Folder size={17} aria-hidden="true" />
+                    <span>{folder.name}</span>
+                    <small>{folder.count.toLocaleString("en-US")}</small>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ul class="ui-list links">
+            {data.rows.map((bookmark) => (
+              <li>
+                <a class="ui-row" href={safeLink(bookmark.url) ?? "#"} target="_blank" rel="noopener noreferrer">
+                  <Bookmark size={16} aria-hidden="true" />
+                  <span>{bookmark.name || bookmark.url}</span>
+                  <small>{shortDate(bookmark.date_added)}</small>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <Pager page={data.page} pages={data.pages} />
+        </>
+      )}
     </div>
+    <p class="ui-note">Updated daily from my Chrome browser (latest bookmark: {formatDay(data?.latest)}).</p>
+  </div>
 </BaseLayout>
 
 <script>
-    import "../utils/collection-filters";
+  import "../utils/collection-filters";
 </script>
 
 <style>
-    .bookmarks-toolbar { scroll-margin-top: 6rem; }
-    .bookmarks { margin-block: 1.5em 3em; }
-    .bookmarks ul { margin: 0; padding: 0; }
-    .bookmarks li { list-style: none; margin-bottom: .5em; }
-    .trail { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-bottom: 1em; font-size: .9em; }
-    .trail a { text-decoration: none; box-shadow: none; }
-    .trail a[aria-current] { font-weight: 700; }
-    .folders a { display: flex; justify-content: space-between; align-items: center; gap: .5em; color: inherit; font-size: 1.5em; font-weight: bold; text-decoration: none; box-shadow: none; }
-    .folders a:hover { color: var(--primary-color); }
-    .folders.nested a { font-size: 1.15em; }
-    .folders.nested { margin-bottom: 1em; }
-    .folders small { color: var(--text-secondary); font-weight: 300; }
-    .count { color: var(--text-secondary); font-size: .9em; }
-    .links li { display: flex; align-items: center; gap: .5em; }
-    .links li :global(svg) { flex-shrink: 0; }
-    .links a { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-decoration: none; box-shadow: none; }
-    .links a:hover { font-weight: bold; }
-    .links li:hover :global(svg) { fill: var(--primary-color); stroke: var(--primary-color); }
-    .links span { flex-shrink: 0; color: var(--text-secondary); font-size: .8em; }
-    .footnote { font-size: .85em; color: var(--text-secondary); margin-top: 2em; }
+  .bookmarks .ui-row { align-items: center; justify-content: flex-start; gap: 12px; min-height: 44px; }
+  .bookmarks .ui-row :global(svg) { color: var(--mute); }
+  .bookmarks .ui-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bookmarks small { flex: none; color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .folders { margin-bottom: 20px; }
+  .folders span { font-weight: 500; }
+  .trail { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-bottom: 8px; color: var(--mute); font-size: 15px; }
+  .trail a { display: inline-flex; align-items: center; min-height: 44px; }
+  .trail [aria-current] { color: var(--ink); font-weight: 500; }
 </style>

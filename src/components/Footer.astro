@@ -1,35 +1,49 @@
 ---
-const { current = "" } = Astro.props;
+import { Icon } from "astro-icon/components";
+import ContactMenu from "./ContactMenu.astro";
+import SocialLinks from "./home/SocialLinks.astro";
+import { allApps, profile } from "../content/profile";
+
+interface Props {
+  /** On the landing page, contacts are shown in full instead of in a menu. */
+  landing?: boolean;
+}
+
+const { landing = false } = Astro.props;
+const archive = [
+  ["Threads", "/threads"],
+  ["Reels", "/reels"],
+  ["Theories", "/ptm"],
+  ["Stories", "/stories"],
+  ["Misc.", "/misc"],
+];
 ---
 
-<footer>
-  <span>
-    &copy; {new Date().getFullYear()} al Harkan
-    <span class="separator">|</span>
-    <a href="/bio" class="underline hover:font-bold">Contact</a>
-    <span class="separator">|</span>
-    <a
-      href="https://github.com/alharkan7/alharkan7.github.io"
-      target="_blank"
-      rel="noopener"
-      class="underline hover:font-bold">Source Code</a
-    >
-  </span>
-</footer>
-
-<style>
-  footer {
-    color: var(--text-secondary);
-    font-size: 0.9em;
-    margin: 1em auto;
-    max-width: 1400px;
-    padding: 1em 2em;
-    text-align: center;
-    width: 100%;
-  }
-
-  .separator {
-    margin: 0 0.8em;
-    opacity: 0.6;
-  }
-</style>
+<div class="ui">
+  <footer class="ui-col site-footer">
+    {landing && (
+      <div class="site-footer-contact">
+        <SocialLinks />
+        <a class="ui-link" href={profile.calendar} target="_blank" rel="noopener noreferrer">
+          Schedule a call<Icon name="lucide:arrow-up-right" width={16} height={16} aria-hidden="true" />
+        </a>
+      </div>
+    )}
+    <div class="site-footer-links">
+      <nav class="site-nav" aria-label="Footer">
+        <a class="ui-quiet" href="/library">Library</a>
+        <a class="ui-quiet" href="/1">Blog</a>
+        <a class="ui-quiet" href="/data">Visual Pages</a>
+        <a class="ui-quiet" href={allApps.url} target="_blank" rel="noopener noreferrer">Apps</a>
+        {!landing && <ContactMenu />}
+        <details class="ui-menu site-menu" data-menu>
+          <summary class="ui-quiet">Archive<Icon name="lucide:chevron-down" width={14} height={14} aria-hidden="true" /></summary>
+          <div class="ui-popover">
+            {archive.map(([label, url]) => <a class="ui-quiet" href={url}>{label}</a>)}
+          </div>
+        </details>
+      </nav>
+      <span>© {new Date().getFullYear()}</span>
+    </div>
+  </footer>
+</div>

@@ -1,7 +1,8 @@
 /* ═══════════════════════════════════════════════
    DESIGN TOKENS
 ═══════════════════════════════════════════════ */
-:root {
+/* The build can put this file on other pages, so page-wide rules only apply when a scroll story is open. */
+html:has(> body.scrollytelling-theme) {
   --paper: #070A12;
   --paper-dark: #0E1428;
   --ink: #F3F6FF;
@@ -46,15 +47,16 @@ body.light-theme {
 /* ═══════════════════════════════════════════════
    RESET & BASE
 ═══════════════════════════════════════════════ */
-*,
-*::before,
-*::after {
+html:has(> body.scrollytelling-theme),
+:where(body.scrollytelling-theme, body.scrollytelling-theme *),
+:where(body.scrollytelling-theme, body.scrollytelling-theme *)::before,
+:where(body.scrollytelling-theme, body.scrollytelling-theme *)::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-html {
+html:has(> body.scrollytelling-theme) {
   scroll-behavior: smooth;
   font-size: 16px;
 }
@@ -195,7 +197,7 @@ body.scrollytelling-theme.light-theme {
   color: var(--paper);
 }
 
-::selection {
+.scrollytelling-theme ::selection {
   background: var(--accent-blue);
   color: var(--paper);
 }

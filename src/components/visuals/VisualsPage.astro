@@ -1,0 +1,116 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SearchField from "../SearchField.astro";
+import { featuredProjects, visualsPageSize as pageSize } from "../../content/featured";
+
+interface Props {
+  page?: number;
+}
+
+const { page = 1 } = Astro.props;
+const pages = Math.ceil(featuredProjects.length / pageSize);
+const url = (number: number) => (number === 1 ? "/data" : `/data/${number}`);
+const types = [...new Set(featuredProjects.map(({ type }) => type).filter(Boolean))].sort();
+const onPage = (index: number) => Math.floor(index / pageSize) + 1 === page;
+const day = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
+const cover = (image: string) => (image.includes("ik.imagekit.io") ? `${image}${image.includes("?") ? "&" : "?"}tr=w-800` : image);
+---
+
+<BaseLayout
+  title="Al's Research Pages"
+  description="This is a list of special pages showcasing some research projects that don't fit the blog formatting."
+  permalink={new URL(url(page), Astro.site).href}
+  current="data"
+>
+  <div class="container ui">
+    <h1 class="ui-title">Visual Pages</h1>
+
+    <form class="ui-filters" id="visuals-form" role="search" aria-label="Filter visual pages">
+      <SearchField label="Search visual pages" name="search" placeholder="Search all pages…" />
+      <select class="ui-select" name="type" aria-label="Type">
+        <option value="">All types</option>
+        {types.map((type) => <option value={type}>{type.charAt(0).toUpperCase() + type.slice(1)}</option>)}
+      </select>
+      <select class="ui-select" name="sort" aria-label="Order">
+        <option value="">Featured</option>
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="az">Title A–Z</option>
+        <option value="za">Title Z–A</option>
+      </select>
+    </form>
+
+    <p class="ui-note" id="visuals-status" role="status"></p>
+
+    {/* Every page is here, so filters can search all of them. Only this page's part shows until one is used. */}
+    <ul class="ui-grid visuals" id="visuals-grid">
+      {featuredProjects.map(({ title, subtitle, type, date, url, coverImage }, index) => (
+        <li hidden={!onPage(index)} data-home={onPage(index) ? "" : undefined} data-type={type} data-date={date} data-title={title} data-text={`${title} ${subtitle}`.toLowerCase()}>
+          <a class="ui-tile" href={url} {...(url.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}>
+            <img src={cover(coverImage)} alt="" loading="lazy" decoding="async" />
+            <h2>{title}</h2>
+            <p class="visual-about"><span>{type}</span>{date && <time datetime={date}>{day.format(new Date(date))}</time>}</p>
+            {subtitle && <p>{subtitle}</p>}
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    {pages > 1 && (
+      <nav class="ui-pages" id="visuals-pages" aria-label="Pages">
+        {page > 1 ? <a href={url(page - 1)} rel="prev">Prev</a> : <span />}
+        <span>{page} of {pages}</span>
+        {page < pages ? <a href={url(page + 1)} rel="next">Next</a> : <span />}
+      </nav>
+    )}
+  </div>
+</BaseLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const form = document.querySelector<HTMLFormElement>("#visuals-form");
+    const grid = document.getElementById("visuals-grid");
+    const status = document.getElementById("visuals-status");
+    const pages = document.getElementById("visuals-pages");
+    if (!form || !grid || !status) return;
+    const items = [...grid.children] as HTMLElement[];
+
+    const byDate = (a: HTMLElement, b: HTMLElement) => (a.dataset.date ?? "").localeCompare(b.dataset.date ?? "");
+    const byTitle = (a: HTMLElement, b: HTMLElement) => (a.dataset.title ?? "").localeCompare(b.dataset.title ?? "");
+    const orders: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      newest: (a, b) => byDate(b, a),
+      oldest: byDate,
+      az: byTitle,
+      za: (a, b) => byTitle(b, a),
+    };
+
+    const update = () => {
+      const values = new FormData(form);
+      const search = String(values.get("search") ?? "").trim().toLowerCase();
+      const type = String(values.get("type") ?? "");
+      const order = orders[String(values.get("sort") ?? "")];
+      const active = Boolean(search || type || order);
+      let shown = 0;
+      for (const item of items) {
+        item.hidden = active
+          ? Boolean((type && item.dataset.type !== type) || !item.dataset.text?.includes(search))
+          : item.dataset.home === undefined;
+        if (!item.hidden) shown++;
+      }
+      grid.append(...(order ? [...items].sort(order) : items));
+      status.textContent = !search && !type ? "" : shown ? `${shown} page${shown === 1 ? "" : "s"}` : "Nothing found.";
+      if (pages) pages.hidden = active;
+    };
+
+    form.addEventListener("input", update);
+    form.addEventListener("submit", (event) => event.preventDefault());
+    // The browser may bring back earlier choices after going back.
+    update();
+  });
+</script>
+
+<style>
+  .visuals { --column: 320px; gap: 40px 24px; }
+  .visual-about { display: flex; justify-content: space-between; gap: 16px; }
+  .visual-about span::first-letter { text-transform: uppercase; }
+</style>

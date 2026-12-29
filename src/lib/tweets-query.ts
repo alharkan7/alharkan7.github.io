@@ -52,10 +52,6 @@ export function parseTweetFilters(searchParams: URLSearchParams): TweetFilters {
   };
 }
 
-function escapeIlike(q: string): string {
-  return q.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
-}
-
 function applyTypeFilter(q: any, f: TweetFilters) {
   const cols: string[] = [];
   if (f.showBookmarks) cols.push("is_bookmark");
@@ -74,11 +70,10 @@ function applyTypeFilter(q: any, f: TweetFilters) {
   return q.or("is_like.eq.true,is_bookmark.eq.true,is_retweet.eq.true");
 }
 
-/** Base query for x_tweets with nav filters + search + hidden-text exclusion. */
+/** Base query for x_tweets with nav filters + hidden-text exclusion. */
 function filteredTweetsQuery(
   supabase: SupabaseClient,
   filters: TweetFilters,
-  searchRaw: string,
   select: string,
   options?: { count?: "exact"; head?: boolean },
 ) {
@@ -87,8 +82,6 @@ function filteredTweetsQuery(
     .select(select, options ?? {})
     .not("text", "ilike", `%${HIDDEN_SUBSTR}%`);
   q = applyTypeFilter(q, filters);
-  const search = searchRaw.trim();
-  if (search) q = q.ilike("text", `%${escapeIlike(search)}%`);
   return q;
 }
 
@@ -96,7 +89,6 @@ function filteredTweetsQuery(
 export async function getTweetsPage(
   supabase: SupabaseClient,
   filters: TweetFilters,
-  searchRaw: string,
   page: number,
 ): Promise<{
   rows: TweetRow[];
@@ -108,14 +100,13 @@ export async function getTweetsPage(
   const to = from + TWEETS_PAGE_SIZE - 1;
 
   const [countResult, rowsResult] = await Promise.all([
-    filteredTweetsQuery(supabase, filters, searchRaw, "*", {
+    filteredTweetsQuery(supabase, filters, "*", {
       count: "exact",
       head: true,
     }),
     filteredTweetsQuery(
       supabase,
       filters,
-      searchRaw,
       "id, text, created_at, is_like, is_bookmark, is_retweet",
     )
       .order("id_num", { ascending: false })
@@ -202,7 +193,6 @@ export function flipTweetFilter(
 export function tweetsListUrl(
   page: number,
   filters: TweetFilters,
-  search: string,
 ): string {
   const sp = new URLSearchParams();
   const isDefault =
@@ -214,8 +204,6 @@ export function tweetsListUrl(
     sp.set("likes", String(filters.showLikes));
     sp.set("retweets", String(filters.showRetweets));
   }
-  const q = search.trim();
-  if (q) sp.set("search", q);
 
   const safePage = Math.max(1, page);
   const query = sp.toString();
@@ -232,7 +220,6 @@ export interface TweetsViewModel {
   totalPages: number;
   loadError: string | null;
   filters: TweetFilters;
-  searchRaw: string;
   structuredDataItems: Array<{ name: string; url: string }>;
   lastUpdateDate: string;
   headingLabel: string;
@@ -242,7 +229,6 @@ export interface TweetsViewModel {
   hrefRetweets: string;
   hrefPrev: string | null;
   hrefNext: string | null;
-  filterNonDefault: boolean;
 }
 
 export type TweetsResolveResult =
@@ -256,7 +242,6 @@ export async function resolveTweetsPage(
 ): Promise<TweetsResolveResult> {
   const currentPage = Math.max(1, currentPageInput);
   const filters = parseTweetFilters(requestUrl.searchParams);
-  const searchRaw = requestUrl.searchParams.get("search") ?? "";
 
   const supabase = createTweetsSupabase();
   let loadError: string | null = null;
@@ -270,7 +255,7 @@ export async function resolveTweetsPage(
     loadError = "Supabase URL or anon key is not configured.";
   } else {
     const [result, structuredItems, latest] = await Promise.all([
-      getTweetsPage(supabase, filters, searchRaw, currentPage),
+      getTweetsPage(supabase, filters, currentPage),
       getStructuredTweetItems(supabase),
       getLatestTweetDate(supabase),
     ]);
@@ -292,10 +277,10 @@ export async function resolveTweetsPage(
   const totalPages = Math.ceil(totalCount / TWEETS_PAGE_SIZE) || 1;
 
   if (totalCount > 0 && currentPage > totalPages) {
-    return { redirectTo: tweetsListUrl(totalPages, filters, searchRaw) };
+    return { redirectTo: tweetsListUrl(totalPages, filters) };
   }
   if (totalCount === 0 && currentPage > 1) {
-    return { redirectTo: tweetsListUrl(1, filters, searchRaw) };
+    return { redirectTo: tweetsListUrl(1, filters) };
   }
 
   const headingLabel = tweetHeadingLabel(filters);
@@ -307,30 +292,24 @@ export async function resolveTweetsPage(
   const hrefBookmarks = tweetsListUrl(
     1,
     flipTweetFilter(filters, "showBookmarks"),
-    searchRaw,
   );
   const hrefLikes = tweetsListUrl(
     1,
     flipTweetFilter(filters, "showLikes"),
-    searchRaw,
   );
   const hrefRetweets = tweetsListUrl(
     1,
     flipTweetFilter(filters, "showRetweets"),
-    searchRaw,
   );
 
   const hrefPrev =
     currentPage > 1
-      ? tweetsListUrl(currentPage - 1, filters, searchRaw)
+      ? tweetsListUrl(currentPage - 1, filters)
       : null;
   const hrefNext =
     currentPage < totalPages
-      ? tweetsListUrl(currentPage + 1, filters, searchRaw)
+      ? tweetsListUrl(currentPage + 1, filters)
       : null;
-
-  const filterNonDefault =
-    filters.showBookmarks || filters.showLikes || !filters.showRetweets;
 
   return {
     view: {
@@ -340,7 +319,6 @@ export async function resolveTweetsPage(
       totalPages,
       loadError,
       filters,
-      searchRaw,
       structuredDataItems,
       lastUpdateDate,
       headingLabel,
@@ -350,7 +328,6 @@ export async function resolveTweetsPage(
       hrefRetweets,
       hrefPrev,
       hrefNext,
-      filterNonDefault,
     },
   };
 }

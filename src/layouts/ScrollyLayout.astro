@@ -71,7 +71,7 @@ const styleString = Object.entries(themeOverrides)
 // Generate dynamic OG image URL
 // Use current request origin to handle both www and non-www
 const currentSite = Astro.url?.origin || Astro.site?.href || "https://raihankalla.id";
-const canonicalURL = Astro.url?.href || "";
+const canonicalURL = new URL(Astro.url.pathname.replace(/\/$/, ""), Astro.site).href;
 const encodeText = (text: string) => encodeURIComponent(text);
 
 // Resolve OG subtitle: fall back to description (same logic as BaseHead)

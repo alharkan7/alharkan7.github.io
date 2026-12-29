@@ -27,7 +27,7 @@ const count = await getLibraryCount();
   </header>
   {collection ? (
     <div class="library-controls">
-      <SearchBox client:load askAvailable={isLibraryAiAvailable()} />
+      <SearchBox client:load collection={collection} askAvailable={isLibraryAiAvailable()} />
       <CollectionNav current={collection} />
     </div>
   ) : <slot />}

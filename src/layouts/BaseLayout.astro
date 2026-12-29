@@ -2,8 +2,9 @@
 import BaseHead from "../components/BaseHead.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/react";
+import Analytics from "@vercel/analytics/astro";
+import SpeedInsights from "@vercel/speed-insights/astro";
+import { isUnderRoute, parseProtectedRoutes } from "../lib/protected-routes.mjs";
 
 export interface Props {
   title: string;
@@ -16,6 +17,8 @@ export interface Props {
   publishDate?: string;
   requireSignIn?: boolean;
   items?: Array<{ name: string; url?: string; description?: string }>;
+  /** The landing page: full width, with in-page navigation and contacts in the footer. */
+  landing?: boolean;
 }
 const {
   title,
@@ -28,6 +31,7 @@ const {
   publishDate,
   requireSignIn = false,
   items,
+  landing = false,
 } = Astro.props;
 
 // Protected Routes Logic
@@ -35,13 +39,9 @@ const currentPath = Astro.url.pathname;
 // Remove trailing slash for consistent matching
 const normalizedPath = currentPath.endsWith('/') && currentPath.length > 1 ? currentPath.slice(0, -1) : currentPath;
 
-const protectedRoutesStr = import.meta.env.NEXT_PUBLIC_PROTECTED_ROUTES || import.meta.env.PUBLIC_PROTECTED_ROUTES || "";
-const protectedRoutes = protectedRoutesStr.split(',').map((r: string) => r.trim()).filter(Boolean);
+const protectedRoutes = parseProtectedRoutes(import.meta.env.NEXT_PUBLIC_PROTECTED_ROUTES || import.meta.env.PUBLIC_PROTECTED_ROUTES);
 
-const isProtected = requireSignIn || protectedRoutes.some((route: string) => {
-  const normalizedRoute = route.endsWith('/') && route.length > 1 ? route.slice(0, -1) : route;
-  return normalizedPath === normalizedRoute || normalizedPath.startsWith(normalizedRoute + '/');
-});
+const isProtected = requireSignIn || isUnderRoute(normalizedPath, protectedRoutes);
 ---
 
 <html lang="en">
@@ -56,11 +56,10 @@ const isProtected = requireSignIn || protectedRoutes.some((route: string) => {
       publishDate={publishDate}
       items={items}
     />
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    {isProtected && <script is:inline src="https://accounts.google.com/gsi/client" async defer></script>}
+    <slot name="head" />
   </head>
   <body>
-    <SpeedInsights client:only="react" />
-    
     {isProtected && (
       <div id="auth-guard-loading" style="position: fixed; inset: 0; z-index: 9999; display: flex; overflow-y: auto; background-color: var(--background-body, #ffffff);">
         <div style="text-align: center; background-color: var(--background-alt, #f9fafb); padding: 2rem; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); max-width: 24rem; width: 100%; margin: auto; border: 1px solid var(--color-border, #f3f4f6);">
@@ -104,20 +103,19 @@ const isProtected = requireSignIn || protectedRoutes.some((route: string) => {
       </div>
     )}
     <div class="layout" style={isProtected ? "visibility: hidden;" : ""}>
-      <Header current={current} />
-
-      <main>
+      <Header current={current} landing={landing} />
+      <main class:list={[!landing && "page"]}>
         <slot />
       </main>
-
-      <Footer />
+      <Footer landing={landing} />
     </div>
-    <Analytics client:only="react" />
-    <SpeedInsights client:only="react" />
+    <script>
+      import "../components/ui";
+    </script>
+    <Analytics />
+    <SpeedInsights />
 
     <script>
-      import { supabase } from '../lib/supabase';
-      
       const checkAuth = async () => {
         const loadingScreen = document.getElementById('auth-guard-loading');
         const layout = document.querySelector('.layout') as HTMLElement;
@@ -131,7 +129,8 @@ const isProtected = requireSignIn || protectedRoutes.some((route: string) => {
         (window as any).__FIRST_LOAD_DONE = true;
 
         if (loadingScreen) {
-          // Verify session via Supabase
+          // Verify session via Supabase, which only protected pages need
+          const { supabase } = await import('../lib/supabase');
           const { data: { session }, error } = await supabase.auth.getSession();
           if (error) console.error("Session check error:", error);
           
@@ -426,30 +425,14 @@ const isProtected = requireSignIn || protectedRoutes.some((route: string) => {
     min-height: 100vh;
   }
 
-  /* Style the header to be sticky */
-  .layout > :global(header) {
-    /* Target header rendered by Header component */
-    position: sticky;
-    top: 0;
-    z-index: 10; /* Ensure it stays on top */
-    /* Add a background color to prevent content showing through */
-    /* You might want to adjust this color to match your theme */
-    background-color: var(--background-header);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    /* Optional: Add a border or shadow for visual separation */
-    /* border-bottom: 1px solid var(--color-border, #e0e0e0); */
-  }
-
   main {
     flex: 1;
-    position: relative;
-    margin: 0 auto;
-    max-width: 1400px;
-    padding: 1em 2em;
-    box-sizing: border-box;
     width: 100%;
-    display: flex;
-    flex-direction: column;
+  }
+
+  .page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: clamp(40px, 7vw, 80px) 24px 0;
   }
 </style>

@@ -1,0 +1,135 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getReelEmbed, reelsPageSize as pageSize, reelsUrls } from "../../content/reels";
+
+interface Props {
+  page?: number;
+}
+
+const { page = 1 } = Astro.props;
+const pages = Math.ceil(reelsUrls.length / pageSize);
+const shown = reelsUrls.slice((page - 1) * pageSize, page * pageSize);
+const url = (number: number) => (number === 1 ? "/reels" : `/reels/${number}`);
+---
+
+<BaseLayout
+  title="al Harkan's Reels"
+  description="Collection of Instagram Reels by al Harkan"
+  permalink={new URL("/reels", Astro.site).href}
+  current="reels"
+>
+  <div class="container">
+    <header class="ui">
+      <h1 class="ui-title">Reels</h1>
+      <p class="ui-about">Trying to fit into our schedule to produce these videos; doing a small part for science communication.</p>
+    </header>
+
+    <div class="reels">
+      {shown.map((reel) => <div class="reel" set:html={getReelEmbed(reel)} />)}
+    </div>
+
+    {pages > 1 && (
+      <nav class="ui-pages" aria-label="Pages">
+        {page > 1 ? <a href={url(page - 1)} rel="prev">Prev</a> : <span />}
+        <span>{page} of {pages}</span>
+        {page < pages ? <a href={url(page + 1)} rel="next">Next</a> : <span />}
+      </nav>
+    )}
+  </div>
+</BaseLayout>
+
+<script>
+  function initInstagramLazyLoad() {
+    // Observer to watch for elements entering viewport
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          observer.unobserve(el);
+          
+          // Switch class to allow processing
+          el.classList.remove('instagram-media-placeholder');
+          el.classList.add('instagram-media');
+          
+          // If script is not loaded, load it now
+          if (!(window as any).instgrm) {
+             if (!document.querySelector('#instgrm-embed-script')) {
+                const script = document.createElement('script');
+                script.id = 'instgrm-embed-script';
+                script.src = "//www.instagram.com/embed.js";
+                script.async = true;
+                script.defer = true;
+                document.body.appendChild(script);
+             }
+          } else {
+             // If script already loaded, process the new element
+             (window as any).instgrm.Embeds.process();
+          }
+        }
+      });
+    }, { rootMargin: '200px' });
+
+    // Find all placeholders
+    const placeholders = document.querySelectorAll('.instagram-media-placeholder');
+    placeholders.forEach(el => observer.observe(el));
+  }
+
+  function initTikTokLazyLoad() {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          observer.unobserve(el);
+          
+          el.classList.remove('tiktok-embed-placeholder');
+          el.classList.add('tiktok-embed');
+          
+          if (!document.querySelector('#tiktok-embed-script')) {
+            const script = document.createElement('script');
+            script.id = 'tiktok-embed-script';
+            script.src = "https://www.tiktok.com/embed.js";
+            script.async = true;
+            document.body.appendChild(script);
+          }
+        }
+      });
+    }, { rootMargin: '200px' });
+
+    const placeholders = document.querySelectorAll('.tiktok-embed-placeholder');
+    placeholders.forEach(el => observer.observe(el));
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    initInstagramLazyLoad();
+    initTikTokLazyLoad();
+  });
+</script>
+
+<style>
+  .reels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 326px), 1fr));
+    align-items: start;
+    gap: 24px;
+    margin: 32px 0;
+  }
+
+  /* Holds the space, so the page doesn't jump while a video loads. */
+  .reel {
+    min-height: 560px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--pop);
+  }
+
+  .reel :global(:is(iframe, blockquote)) {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+</style>

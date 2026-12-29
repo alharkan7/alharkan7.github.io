@@ -1,3 +1,5 @@
+export const threadsPageSize = 5;
+
 type TweetEmbed = string;
 
 export const tweetEmbeds: TweetEmbed[] = [
