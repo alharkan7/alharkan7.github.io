@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en" data-color-scheme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>al Harkan's Blog — Redesign Showcase (4 Styles)</title>
+
+  <!-- Google Fonts for all 4 style directions -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/theme-editorial.css" />
+  <link rel="stylesheet" href="./styles/theme-lab.css" />
+  <link rel="stylesheet" href="./styles/theme-atelier.css" />
+  <link rel="stylesheet" href="./styles/theme-fieldguide.css" />
+</head>
+
+<body data-theme="editorial" data-page="home" data-post="scrolly">
+  <!-- ====================================================================
+       DESIGN STUDIO SWITCHER BAR
+       ==================================================================== -->
+  <aside class="studio-bar" id="studio-bar" aria-label="Redesign switcher">
+    <div class="studio-bar-inner">
+      <div class="studio-brand">
+        <span class="studio-brand-dot" aria-hidden="true"></span>
+        <span>raihankalla.id — Redesign Studio</span>
+      </div>
+
+      <!-- 4 Style Directions -->
+      <div class="studio-group" role="tablist" aria-label="Style direction">
+        <button class="studio-btn is-active" role="tab" aria-selected="true" data-set-theme="editorial">
+          <span class="studio-swatch" style="background:#b8432e"></span>
+          01 Editorial
+        </button>
+        <button class="studio-btn" role="tab" aria-selected="false" data-set-theme="lab">
+          <span class="studio-swatch" style="background:#0d9488"></span>
+          02 Research Lab
+        </button>
+        <button class="studio-btn" role="tab" aria-selected="false" data-set-theme="atelier">
+          <span class="studio-swatch" style="background:#a1a1aa"></span>
+          03 Atelier
+        </button>
+        <button class="studio-btn" role="tab" aria-selected="false" data-set-theme="fieldguide">
+          <span class="studio-swatch" style="background:#d95d39"></span>
+          04 Field Guide
+        </button>
+      </div>
+
+      <!-- Page Switcher -->
+      <div class="studio-group" role="tablist" aria-label="Page preview">
+        <button class="studio-btn is-active" role="tab" aria-selected="true" data-set-page="home">
+          Landing (/)
+        </button>
+        <button class="studio-btn" role="tab" aria-selected="false" data-set-page="post">
+          Blog Post (/[slug])
+        </button>
+      </div>
+
+      <!-- Controls: Mode, Viewport, Notes, Hide -->
+      <div class="studio-controls-right">
+        <button class="studio-icon-btn" id="studio-scheme-btn" type="button" title="Toggle Light / Dark mode">
+          <span id="studio-scheme-label">☀ Light</span>
+        </button>
+        <button class="studio-icon-btn" id="studio-viewport-btn" type="button" title="Toggle Mobile 393px frame">
+          <span id="studio-viewport-label">Mobile</span>
+        </button>
+        <button class="studio-icon-btn" id="studio-notes-btn" type="button" aria-expanded="false">
+          Specs
+        </button>
+        <button class="studio-icon-btn" id="studio-hide-btn" type="button" title="Hide toolbar for full preview">
+          Hide
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Design Spec Drawer -->
+    <div class="studio-notes-bar" id="studio-notes-bar">
+      <div class="studio-notes-inner">
+        <div>
+          <div class="studio-note-label">Concept &amp; Personality</div>
+          <div class="studio-note-val" id="spec-concept"></div>
+        </div>
+        <div>
+          <div class="studio-note-label">Typography Pairing</div>
+          <div class="studio-note-val" id="spec-type"></div>
+        </div>
+        <div>
+          <div class="studio-note-label">Landing Architecture</div>
+          <div class="studio-note-val" id="spec-landing"></div>
+        </div>
+        <div>
+          <div class="studio-note-label">Post &amp; TOC Ergonomics</div>
+          <div class="studio-note-val" id="spec-post"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <button class="studio-restore-pill" id="studio-restore-btn" type="button">
+    <span class="studio-brand-dot" aria-hidden="true"></span>
+    Show Switcher
+  </button>
+
+  <!-- Reading Progress Bar (Active on Blog Post page) -->
+  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+
+  <!-- ====================================================================
+       DEMO STAGE & LIVE BLOG PREVIEW
+       ==================================================================== -->
+  <div class="demo-stage">
+    <div class="demo-canvas" id="demo-canvas">
+
+      <!-- SHARED SITE HEADER (Streamlined IA: 4 top links + Popover overflow) -->
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a href="#top" class="site-brand" data-nav-home>
+            <span class="site-brand-name">al Harkan</span>
+            <span class="site-brand-sub">raihankalla.id</span>
+          </a>
+
+          <nav class="site-nav desktop-only" aria-label="Primary">
+            <a href="#home" class="site-nav-link" data-nav-home aria-current="page">Home</a>
+            <a href="#visual-pages" class="site-nav-link" data-nav-home>Visuals</a>
+            <a href="#writing" class="site-nav-link" data-nav-home>Writing</a>
+            <a href="#apps" class="site-nav-link" data-nav-home>Apps</a>
+            <button
+              type="button"
+              class="site-nav-trigger"
+              id="archive-menu-trigger"
+              popovertarget="archive-popover"
+              aria-controls="archive-popover"
+            >
+              Archive
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </nav>
+
+          <div class="site-header-actions">
+            <button type="button" class="site-icon-btn" aria-label="Search blog" title="Search (⌘K)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+            </button>
+            <button type="button" class="site-icon-btn" id="site-theme-toggle" aria-label="Toggle color scheme" title="Toggle theme">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="site-icon-btn mobile-only"
+              id="mobile-menu-trigger"
+              popovertarget="mobile-popover"
+              aria-label="Open menu"
+              aria-controls="mobile-popover"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Native Popover: Archive / Curated (Replaces 4 cluttered dropdowns) -->
+      <div id="archive-popover" class="site-nav-popover" popover="auto" role="region" aria-label="Archive and Curated links">
+        <div class="popover-section-label">Writing Collections</div>
+        <a href="#ptm" data-nav-post="hoax">Media Theories (PTM) <span>12</span></a>
+        <a href="#stories" data-nav-home>Stories &amp; Essays <span>9</span></a>
+        <a href="#misc" data-nav-home>Misc Archive <span>8</span></a>
+        <div class="popover-divider"></div>
+        <div class="popover-section-label">Curated</div>
+        <a href="#readings" data-nav-home>Readings &amp; Bookmarks</a>
+        <a href="#videos" data-nav-home>Videos, Reels &amp; Threads</a>
+        <a href="#stars" data-nav-home>Starred Repos</a>
+        <div class="popover-divider"></div>
+        <a href="#bio" data-nav-home>About &amp; Contact →</a>
+      </div>
+
+      <!-- Native Popover: Mobile Navigation -->
+      <div id="mobile-popover" class="site-nav-popover" popover="auto" role="region" aria-label="Mobile menu">
+        <a href="#home" data-nav-home>Home</a>
+        <a href="#visual-pages" data-nav-home>Visual Pages (21)</a>
+        <a href="#writing" data-nav-home>Writing &amp; Essays</a>
+        <a href="#apps" data-nav-home>Apps (Beeblio, Papermap…)</a>
+        <div class="popover-divider"></div>
+        <a href="#post-demo" data-nav-post="scrolly">Preview: Scrollytelling Post</a>
+        <a href="#post-demo-2" data-nav-post="hoax">Preview: Hoax Analysis Post</a>
+      </div>
+
+      <!-- ================================================================
+           VIEW 1: LANDING PAGE (/)
+           ================================================================ -->
+      <main class="page-view" data-view="home" id="top">
+        <div class="home-shell">
+
+          <!-- HERO / AUTHOR POSITIONING -->
+          <section class="home-hero">
+            <div class="hero-main">
+              <img
+                src="https://ik.imagekit.io/raihankalla/assets/profile-pic.webp"
+                alt="Portrait of al Harkan"
+                class="hero-avatar"
+                loading="eager"
+              />
+              <div class="hero-eyebrow">
+                <span>On Media, Technology &amp; Everything in Between</span>
+              </div>
+              <h1 class="hero-title">
+                Building AI systems, studying <em>media</em>, and turning research into visual stories.
+              </h1>
+              <p class="hero-lead">
+                I'm <strong>al Harkan</strong> — a Full-Stack AI Engineer, Media Researcher, and Lecturer pursuing a Doctorate in Computational Communication at the University of Indonesia.
+              </p>
+            </div>
+
+            <div class="hero-aside">
+              <div class="hero-meta-grid">
+                <div class="hero-meta-item">
+                  <div class="hero-meta-label">Focus</div>
+                  <div class="hero-meta-value">AI Engineering · Computational Comm</div>
+                </div>
+                <div class="hero-meta-item">
+                  <div class="hero-meta-label">Published</div>
+                  <div class="hero-meta-value">21 Visual Pages · 92 Essays · 4 Apps</div>
+                </div>
+                <div class="hero-meta-item">
+                  <div class="hero-meta-label">Current Project</div>
+                  <div class="hero-meta-value">Beeblio &amp; PhD Dissertation</div>
+                </div>
+              </div>
+
+              <div class="hero-tags" aria-label="Core disciplines">
+                <span class="hero-tag">AI Engineering</span>
+                <span class="hero-tag">Media Research</span>
+                <span class="hero-tag">Data Storytelling</span>
+                <span class="hero-tag">Bilingual Essays</span>
+              </div>
+
+              <div class="hero-links">
+                <a href="https://beeblio.org" target="_blank" rel="noopener">Beeblio ↗</a>
+                <a href="#bio" data-nav-post="scrolly">Read Latest Post</a>
+                <a href="https://github.com/alharkan7" target="_blank" rel="noopener">GitHub</a>
+                <a href="https://x.com/alhrkn" target="_blank" rel="noopener">X / Twitter</a>
+              </div>
+            </div>
+          </section>
+
+          <!-- VISUAL PAGES SHOWCASE (Top Differentiator!) -->
+          <section class="section-block visual-section" id="visual-pages">
+            <div class="section-head">
+              <div class="section-heading-group">
+                <div class="section-kicker">Interactive Data &amp; Scrollytelling · 21 Works</div>
+                <h2 class="section-heading">Visual Pages</h2>
+              </div>
+              <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                <div class="visual-filters" role="group" aria-label="Filter visual pages">
+                  <button type="button" class="filter-pill is-active" data-filter="all">All (6)</button>
+                  <button type="button" class="filter-pill" data-filter="visualization">Visualization</button>
+                  <button type="button" class="filter-pill" data-filter="research">Research</button>
+                  <button type="button" class="filter-pill" data-filter="analysis">Analysis</button>
+                </div>
+                <a href="#all-visuals" class="section-more-link">All 21 →</a>
+              </div>
+            </div>
+
+            <div class="visual-grid" id="visual-grid">
+              <a href="#youtube-galaxy" class="visual-card is-lead" data-type="visualization" data-nav-post="scrolly">
+                <div class="visual-thumb-wrap">
+                  <img
+                    src="https://ik.imagekit.io/raihankalla/research_section_cover/youtube-galaxy.png"
+                    alt="My YouTube Galaxy visualization"
+                    class="visual-thumb"
+                    loading="lazy"
+                  />
+                  <span class="visual-badge">Visualization</span>
+                </div>
+                <div class="visual-body">
+                  <div class="visual-meta">
+                    <span class="visual-index">V-01</span>
+                    <span>Jul 2026</span>
+                  </div>
+                  <h3 class="visual-title">My YouTube Galaxy</h3>
+                  <p class="visual-dek">An interactive 3D constellation mapping years of curated science, media, and technology documentaries into navigable topic clusters.</p>
+                </div>
+              </a>
+
+              <a href="#vast-timeline" class="visual-card is-secondary" data-type="visualization" data-nav-post="scrolly">
+                <div class="visual-thumb-wrap">
+                  <img
+                    src="https://ik.imagekit.io/raihankalla/research_section_cover/linimasa-nusantara.png"
+                    alt="1.600.000 Tahun Sejarah Nusantara"
+                    class="visual-thumb"
+                    loading="lazy"
+                  />
+                  <span class="visual-badge">Visualization</span>
+                </div>
+                <div class="visual-body">
+                  <div class="visual-meta">
+                    <span class="visual-index">V-02</span>
+                    <span>Jan 2026</span>
+                  </div>
+                  <h3 class="visual-title">1.600.000 Tahun Sejarah Nusantara</h3>
+                  <p class="visual-dek">A zoomable logarithmic timeline stretching from early archipelago prehistory to modern Indonesia.</p>
+                </div>
+              </a>
+
+              <a href="#bahasa-nusantara" class="visual-card" data-type="visualization" data-nav-post="scrolly">
+                <div class="visual-thumb-wrap">
+                  <img
+                    src="https://ik.imagekit.io/raihankalla/research_section_cover/bahasa-nusantara.png?updatedAt=1771319978903"
+                    alt="Kekayaan Bahasa Nusantara"
+                    class="visual-thumb"
+                    loading="lazy"
+                  />
+                  <span class="visual-badge">Visualization</span>
+                </div>
+                <div class="visual-body">
+                  <div class="visual-meta">
+                    <span class="visual-index">V-03</span>
+                    <span>Feb 2026</span>
+                  </div>
+                  <h3 class="visual-title">Kekayaan Bahasa Nusantara</h3>
+                  <p class="visual-dek">Exploring Indonesia's linguistic diversity across hundreds of regional languages and vitality tiers.</p>
+                </div>
+              </a>
+
+              <a href="#media-effects" class="visual-card" data-type="research" data-nav-post="scrolly">
+                <div class="visual-thumb-wrap">
+                  <img
+                    src="https://ik.imagekit.io/raihankalla/research_section_cover/media-election-2019.png"
+                    alt="Media Effects on Election"
+                    class="visual-thumb"
+                    loading="lazy"
+                  />
+                  <span class="visual-badge">Research</span>
+                </div>
+                <div class="visual-body">
+                  <div class="visual-meta">
+                    <span class="visual-index">V-04</span>
+                    <span>Feb 2026</span>
+                  </div>
+                  <h3 class="visual-title">Media Effects on Election</h3>
+                  <p class="visual-dek">Scrollytelling adaptation of my M.Si. thesis on voter turnout and vote direction in Indonesia's 2019 election.</p>
+                </div>
+              </a>
+
+              <a href="#goodnews-garden" class="visual-card" data-type="visualization" data-nav-post="hoax">
+                <div class="visual-thumb-wrap">
+                  <img
+                    src="https://ik.imagekit.io/raihankalla/research_section_cover/goodnews-garden.png"
+                    alt="Good News Garden 3D Network"
+                    class="visual-thumb"
+                    loading="lazy"
+                  />
+                  <span class="visual-badge">Visualization</span>
+                </div>
+                <div class="visual-body">
+                  <div class="visual-meta">
+                    <span class="visual-index">V-05</span>
+                    <span>Feb 2026</span>
+                  </div>
+                  <h3 class="visual-title">Good News Garden — 3D Narrative Network</h3>
+                  <p class="visual-dek">A playful force-directed 3D botanical graph of constructive journalism narratives.</p>
+                </div>
+              </a>
+
+              <a href="#sebaran-sppg" class="visual-card" data-type="analysis" data-nav-post="hoax">
+                <div class="visual-thumb-wrap">
+                  <img
+                    src="https://ik.imagekit.io/raihankalla/research_section_cover/sebaran-lokasi-sppg.png"
+                    alt="Sebaran SPPG se-Indonesia"
+                    class="visual-thumb"
+                    loading="lazy"
+                  />
+                  <span class="visual-badge">Analysis</span>
+                </div>
+                <div class="visual-body">
+                  <div class="visual-meta">
+                    <span class="visual-index">V-06</span>
+                    <span>Jun 2026</span>
+                  </div>
+                  <h3 class="visual-title">Sebaran SPPG se-Indonesia (Peta 3D)</h3>
+                  <p class="visual-dek">3D spatial distribution map examining national coverage and regional gaps across Indonesia.</p>
+                </div>
+              </a>
+            </div>
+          </section>
+
+          <!-- WRITING + APPS SECTION -->
+          <section class="section-block" id="writing">
+            <div class="writing-layout">
+              <div class="writing-primary">
+                <div class="section-head">
+                  <div class="section-heading-group">
+                    <div class="section-kicker">Essays, Guides &amp; Field Notes</div>
+                    <h2 class="section-heading">Writing</h2>
+                  </div>
+                  <a href="#post" class="section-more-link" data-nav-post="scrolly">Click any post to preview →</a>
+                </div>
+
+                <div class="writing-list">
+                  <!-- 2026 -->
+                  <div class="writing-year-group">
+                    <div class="writing-year-label">2026</div>
+                    <div class="writing-year-items">
+                      <a href="#scrollytelling-prompt" class="post-row is-featured" data-nav-post="scrolly">
+                        <div class="post-row-top">
+                          <h3 class="post-row-title">Turn Any Science Paper into a Stunning Web Page</h3>
+                        </div>
+                        <p class="post-row-dek">Turning my technical Astro &amp; D3 scrollytelling tutorial into a single, ready-to-use prompt tested on "Attention Is All You Need."</p>
+                        <div class="post-row-meta">
+                          <span class="post-tag">Guide</span>
+                          <span class="post-readtime">5 min</span>
+                          <span class="post-date">14 Jun 2026</span>
+                        </div>
+                      </a>
+
+                      <a href="#create-scrollytelling" class="post-row is-featured" data-nav-post="scrolly">
+                        <div class="post-row-top">
+                          <h3 class="post-row-title">Creating Interactive Scrollytelling</h3>
+                        </div>
+                        <p class="post-row-dek">A practical guide to building responsive, data-driven scrollytelling pages to present research findings using Astro, MDX, and D3.js.</p>
+                        <div class="post-row-meta">
+                          <span class="post-tag">Engineering</span>
+                          <span class="post-readtime">6 min</span>
+                          <span class="post-date">10 Mar 2026</span>
+                        </div>
+                      </a>
+                    </div>
+                  </div>
+
+                  <!-- 2025 -->
+                  <div class="writing-year-group">
+                    <div class="writing-year-label">2025</div>
+                    <div class="writing-year-items">
+                      <a href="#hoax-analysis-2024" class="post-row is-featured" data-nav-post="hoax">
+                        <div class="post-row-top">
+                          <h3 class="post-row-title">Indonesian Hoaxes: 2024 Wrapped</h3>
+                        </div>
+                        <p class="post-row-dek">Topic modeling, text networks, and sentiment analysis across 3,760 debunked hoax articles during Indonesia's 2024 election year.</p>
+                        <div class="post-row-meta">
+                          <span class="post-tag">Data Essay</span>
+                          <span class="post-readtime">9 min</span>
+                          <span class="post-date">30 Dec 2025</span>
+                        </div>
+                      </a>
+
+                      <a href="#how-university-lost-its-way" class="post-row" data-nav-post="hoax">
+                        <div class="post-row-top">
+                          <h3 class="post-row-title">How the University Lost Its Way</h3>
+                        </div>
+                        <p class="post-row-dek">A deep longform examination of institutional incentives, knowledge production, and what higher education needs to reclaim.</p>
+                        <div class="post-row-meta">
+                          <span class="post-tag">Longform</span>
+                          <span class="post-readtime">25 min</span>
+                          <span class="post-date">04 Sep 2025</span>
+                        </div>
+                      </a>
+
+                      <a href="#outliner-app" class="post-row" data-nav-post="scrolly">
+                        <div class="post-row-top">
+                          <h3 class="post-row-title">Draft a Research Paper in One Minute</h3>
+                        </div>
+                        <p class="post-row-dek">Building Outliner — a lightweight structured drafting assistant for academic writing workflows.</p>
+                        <div class="post-row-meta">
+                          <span class="post-tag">Build</span>
+                          <span class="post-readtime">2 min</span>
+                          <span class="post-date">23 Aug 2025</span>
+                        </div>
+                      </a>
+
+                      <a href="#papermap-app" class="post-row" data-nav-post="scrolly">
+                        <div class="post-row-top">
+                          <h3 class="post-row-title">One Mindmap to Learn Anything</h3>
+                        </div>
+                        <p class="post-row-dek">How Papermap transforms dense research PDFs into interactive visual knowledge trees.</p>
+                        <div class="post-row-meta">
+                          <span class="post-tag">Build</span>
+                          <span class="post-readtime">3 min</span>
+                          <span class="post-date">06 Apr 2025</span>
+                        </div>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- APPS & TOOLS SHELF -->
+              <aside class="apps-shelf" id="apps" aria-label="Built apps">
+                <div class="section-head">
+                  <div class="section-heading-group">
+                    <div class="section-kicker">Side Projects &amp; Tools</div>
+                    <h2 class="section-heading">Apps</h2>
+                  </div>
+                  <a href="https://alhrkn.vercel.app" target="_blank" rel="noopener" class="section-more-link">All Apps ↗</a>
+                </div>
+
+                <div class="apps-grid">
+                  <a href="https://beeblio.org" target="_blank" rel="noopener" class="app-card">
+                    <span class="app-icon">BB</span>
+                    <div>
+                      <h3 class="app-name">Beeblio</h3>
+                      <p class="app-desc">AI-powered literature discovery and research reading workspace.</p>
+                    </div>
+                    <span class="app-arrow" aria-hidden="true">↗</span>
+                  </a>
+
+                  <a href="https://alhrkn.vercel.app/papermap" target="_blank" rel="noopener" class="app-card">
+                    <span class="app-icon">PM</span>
+                    <div>
+                      <h3 class="app-name">Papermap</h3>
+                      <p class="app-desc">Turn any academic paper into an interactive concept mindmap.</p>
+                    </div>
+                    <span class="app-arrow" aria-hidden="true">↗</span>
+                  </a>
+
+                  <a href="https://alhrkn.vercel.app/outliner" target="_blank" rel="noopener" class="app-card">
+                    <span class="app-icon">OL</span>
+                    <div>
+                      <h3 class="app-name">Outliner</h3>
+                      <p class="app-desc">Draft structured research paper outlines in under a minute.</p>
+                    </div>
+                    <span class="app-arrow" aria-hidden="true">↗</span>
+                  </a>
+
+                  <a href="https://alhrkn.vercel.app/inztagram" target="_blank" rel="noopener" class="app-card">
+                    <span class="app-icon">IZ</span>
+                    <div>
+                      <h3 class="app-name">Inztagram</h3>
+                      <p class="app-desc">Visual storytelling utility for crisp social carousel publishing.</p>
+                    </div>
+                    <span class="app-arrow" aria-hidden="true">↗</span>
+                  </a>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+        </div>
+      </main>
+
+      <!-- ================================================================
+           VIEW 2: BLOG POST PAGE (/[slug])
+           Includes 2 real posts: Technical Guide & Data Journalism Essay
+           ================================================================ -->
+      <main class="page-view" data-view="post">
+        <div class="post-shell">
+
+          <div class="post-topbar">
+            <a href="#home" class="post-back-link" data-nav-home>← Back to all writing</a>
+
+            <!-- Quick switch between 2 real content archetypes -->
+            <div class="post-switcher-inline" role="group" aria-label="Sample post content">
+              <button type="button" class="post-switcher-btn is-active" data-set-post="scrolly">Guide (Code + Diagram)</button>
+              <button type="button" class="post-switcher-btn" data-set-post="hoax">Data Essay (Tables + Stats)</button>
+            </div>
+          </div>
+
+          <!-- ==================== POST VARIANT A: SCROLLYTELLING GUIDE ==================== -->
+          <div class="post-variant" data-post-id="scrolly">
+            <header class="post-header">
+              <div class="post-kicker-row">
+                <span class="post-category-badge">Engineering Guide</span>
+                <span>·</span>
+                <span>Astro · MDX · D3.js</span>
+              </div>
+              <h1 class="post-title">Creating Interactive Scrollytelling</h1>
+              <p class="post-dek">
+                A simple guide on creating interactive scrollytelling pages to present research findings using Astro, MDX, and D3.js.
+              </p>
+              <div class="post-meta-bar">
+                <span class="post-meta-item">10 Mar 2026</span>
+                <span>·</span>
+                <span class="post-meta-item">6 min read</span>
+                <span>·</span>
+                <span class="post-meta-item">By al Harkan</span>
+              </div>
+            </header>
+
+            <!-- Mobile Collapsible TOC -->
+            <details class="mobile-toc">
+              <summary>
+                <span>On this page</span>
+                <span>▾</span>
+              </summary>
+              <ul>
+                <li><a href="#s-arch">The Architecture</a></li>
+                <li><a href="#s-mdx">Writing the Narrative in MDX</a></li>
+                <li><a href="#s-ts">Isolating Data in TypeScript</a></li>
+                <li><a href="#s-layout">The ScrollyLayout Orchestrator</a></li>
+              </ul>
+            </details>
+
+            <div class="post-body-grid">
+              <!-- Sidebar / Margin TOC / Floating Ruler -->
+              <aside class="post-sidebar-rail" aria-label="Article outline">
+                <div class="post-rail-meta">
+                  <div class="rail-kv"><span class="rail-k">Published</span><span class="rail-v">10 Mar 2026</span></div>
+                  <div class="rail-kv"><span class="rail-k">Reading</span><span class="rail-v">6 min (1,180w)</span></div>
+                  <div class="rail-kv"><span class="rail-k">Stack</span><span class="rail-v">Astro · D3.js</span></div>
+                  <div class="rail-kv"><span class="rail-k">Source</span><span class="rail-v">GitHub ↗</span></div>
+                </div>
+
+                <nav class="post-toc" aria-label="Table of contents">
+                  <div class="post-toc-title">On this page</div>
+                  <ul class="post-toc-list">
+                    <li><a href="#s-arch" class="post-toc-link is-active">The Architecture</a></li>
+                    <li><a href="#s-mdx" class="post-toc-link">Writing the Narrative in MDX</a></li>
+                    <li><a href="#s-ts" class="post-toc-link">Isolating Data in TypeScript</a></li>
+                    <li><a href="#s-layout" class="post-toc-link">The ScrollyLayout Orchestrator</a></li>
+                  </ul>
+                </nav>
+
+                <!-- Atelier Style: Upgraded Minimalist Floating Ruler (Modernized HeadingsMap) -->
+                <div class="atelier-ruler" tabindex="0" aria-label="Interactive headings ruler">
+                  <a href="#s-arch" class="ruler-tick is-active" title="The Architecture"><span class="ruler-bar"></span></a>
+                  <a href="#s-mdx" class="ruler-tick" title="Writing the Narrative in MDX"><span class="ruler-bar"></span></a>
+                  <a href="#s-ts" class="ruler-tick" title="Isolating Data in TypeScript"><span class="ruler-bar"></span></a>
+                  <a href="#s-layout" class="ruler-tick" title="The ScrollyLayout Orchestrator"><span class="ruler-bar"></span></a>
+                  <div class="ruler-panel">
+                    <div class="ruler-panel-title">On this page</div>
+                    <a href="#s-arch" class="is-active">The Architecture</a>
+                    <a href="#s-mdx">Writing the Narrative in MDX</a>
+                    <a href="#s-ts">Isolating Data in TypeScript</a>
+                    <a href="#s-layout">The ScrollyLayout Orchestrator</a>
+                  </div>
+                </div>
+              </aside>
+
+              <!-- Article Prose -->
+              <article class="post-article prose">
+                <p>
+                  When disseminating research, a standard article or rigid PDF report often falls short. Readers can easily get lost in dense paragraphs or detached visualizations that sit far away from the context they are meant to explain.
+                </p>
+                <p>
+                  This was the challenge I faced when deciding how to present my 2019 thesis. The solution I turned to was scrollytelling, a technique that synchronizes scrolling text with dynamic, sticky visualizations. You can see the result in action in <a href="#media-effects">Beyond the Screen: Media Effects on Voter Turnout &amp; Vote Direction</a>.
+                </p>
+
+                <h2 id="s-arch">The Architecture</h2>
+                <p>
+                  At its core, the mechanism is designed around a clean separation of concerns. The goal is to keep the writing process simple while allowing the presentation layer to handle the complex choreography of updating visualizations.
+                </p>
+
+                <blockquote>
+                  <strong>Source Code Shortcut:</strong> If you prefer to dig straight into the code rather than reading the breakdown, you can explore the primary source file directly on GitHub: <code>media-effects-election.mdx</code>.
+                </blockquote>
+
+                <p>Rather than cramming everything into a single file, the architecture relies on four distinct supporting pillars:</p>
+                <ol>
+                  <li><strong>The Content Component (MDX):</strong> Holds the written narrative and section triggers.</li>
+                  <li><strong>The Data Configuration (TypeScript):</strong> Stores the raw numbers, themes, and visualization settings.</li>
+                  <li><strong>The Scrolly Layout (Astro):</strong> Assembles the two-column grid and dynamically links the data to the layout.</li>
+                  <li><strong>The Client Script (TypeScript / D3.js):</strong> Observes the user's scroll position and animates the charts.</li>
+                </ol>
+
+                <!-- Clean Diagram Card (Replaces raw Mermaid box) -->
+                <figure class="demo-diagram-card">
+                  <div class="demo-diagram-caption">
+                    <span>Figure 01 · System Architecture</span>
+                    <span>4-Layer Pipeline</span>
+                  </div>
+                  <svg class="demo-diagram-svg" viewBox="0 0 680 170" role="img" aria-label="Diagram showing MDX Content and TypeScript Config flowing into ScrollyLayout which mounts the D3 scroll runtime">
+                    <defs>
+                      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" opacity="0.55" />
+                      </marker>
+                    </defs>
+                    <g fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5">
+                      <path d="M 190 48 L 265 78" marker-end="url(#arrow)" />
+                      <path d="M 190 124 L 265 96" marker-end="url(#arrow)" />
+                      <path d="M 435 86 L 495 86" marker-end="url(#arrow)" />
+                    </g>
+                    <!-- Nodes -->
+                    <rect x="14" y="20" width="174" height="54" rx="8" fill="var(--bg)" stroke="var(--border)" stroke-width="1.5" />
+                    <text x="101" y="43" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-mono)">narrative.mdx</text>
+                    <text x="101" y="61" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--font-sans)">Prose &amp; Section IDs</text>
+
+                    <rect x="14" y="96" width="174" height="54" rx="8" fill="var(--bg)" stroke="var(--border)" stroke-width="1.5" />
+                    <text x="101" y="119" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-mono)">story-config.ts</text>
+                    <text x="101" y="137" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--font-sans)">Datasets &amp; Themes</text>
+
+                    <rect x="268" y="54" width="166" height="64" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5" />
+                    <text x="351" y="81" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700" font-family="var(--font-mono)">ScrollyLayout.astro</text>
+                    <text x="351" y="100" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--font-sans)">Two-Column Grid</text>
+
+                    <rect x="498" y="54" width="168" height="64" rx="8" fill="var(--bg)" stroke="var(--border)" stroke-width="1.5" />
+                    <text x="582" y="81" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="600" font-family="var(--font-mono)">scrolly-runtime.ts</text>
+                    <text x="582" y="100" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="var(--font-sans)">Observer + D3 Charts</text>
+                  </svg>
+                </figure>
+
+                <h2 id="s-mdx">Writing the Narrative in MDX</h2>
+                <p>
+                  The journey begins with the content. We use an MDX file as the entry point, interweaving standard Markdown prose with a lightweight structural wrapper called <code>&lt;ScrollySection&gt;</code>.
+                </p>
+
+                <div class="demo-code-block">
+                  <div class="demo-code-header">
+                    <span>src/posts/scrolly/media-effects-election.mdx</span>
+                    <span>MDX</span>
+                  </div>
+<pre><code><span class="tok-k">import</span> ScrollySection <span class="tok-k">from</span> <span class="tok-s">'../../components/scrolly/ScrollySection.astro'</span>;
+
+&lt;<span class="tok-t">ScrollySection</span> id=<span class="tok-s">"context"</span>&gt;
+  &lt;<span class="tok-t">div</span> class=<span class="tok-s">"section-label"</span>&gt;Section 01&lt;/<span class="tok-t">div</span>&gt;
+  ## The New Democratic Landscape
+
+  Since the 1998 *Reformasi*, Indonesia's media landscape has undergone a radical transformation.
+&lt;/<span class="tok-t">ScrollySection</span>&gt;</code></pre>
+                </div>
+
+                <p>
+                  The <code>id="context"</code> acts as a crucial anchor. When the reader scrolls down and this text block enters the viewport, it dispatches a signal to trigger the corresponding visualization linked to that identifier.
+                </p>
+
+                <h2 id="s-ts">Isolating Data in TypeScript</h2>
+                <p>
+                  To preserve the readability of the MDX file, all chart configurations and datasets live in a dedicated TypeScript file matched via the frontmatter's <code>configId</code>.
+                </p>
+
+                <div class="demo-code-block">
+                  <div class="demo-code-header">
+                    <span>src/scrolly/data/media-effects-election.ts</span>
+                    <span>TypeScript</span>
+                  </div>
+<pre><code><span class="tok-k">export const</span> config = {
+  sections: [
+    {
+      id: <span class="tok-s">"context"</span>,          <span class="tok-c">// Maps to &lt;ScrollySection id="context"&gt;</span>
+      navLabel: <span class="tok-s">"Context"</span>,
+      viz: {
+        key: <span class="tok-s">"bubbles"</span>,
+        title: <span class="tok-s">"Indonesia's Media Growth, 2000–2019"</span>,
+        props: { series: [<span class="tok-s">"internet"</span>, <span class="tok-s">"tv"</span>, <span class="tok-s">"radio"</span>] }
+      }
+    }
+  ]
+};</code></pre>
+                </div>
+
+                <h2 id="s-layout">The ScrollyLayout Orchestrator</h2>
+                <p>
+                  Finally, <code>ScrollyLayout.astro</code> resolves the configuration at build time using Vite's <code>import.meta.glob</code> and renders the classic two-column split: a scrolling narrative column paired with a sticky D3 visualization stage that transitions smoothly as you read.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <!-- ==================== POST VARIANT B: DATA JOURNALISM ESSAY ==================== -->
+          <div class="post-variant" data-post-id="hoax">
+            <header class="post-header">
+              <div class="post-kicker-row">
+                <span class="post-category-badge">Data Essay</span>
+                <span>·</span>
+                <span>Disinformation · NLP · Election 2024</span>
+              </div>
+              <h1 class="post-title">Indonesian Hoaxes: 2024 Wrapped</h1>
+              <p class="post-dek">
+                In 2024, Indonesia held the world's largest single-day election. Alongside the democratic process, we analyzed 3,760 debunked hoax articles to map what really happened.
+              </p>
+              <div class="post-meta-bar">
+                <span class="post-meta-item">30 Dec 2025</span>
+                <span>·</span>
+                <span class="post-meta-item">9 min read</span>
+                <span>·</span>
+                <span class="post-meta-item">3,760 Articles Analyzed</span>
+              </div>
+            </header>
+
+            <details class="mobile-toc">
+              <summary>
+                <span>On this page</span>
+                <span>▾</span>
+              </summary>
+              <ul>
+                <li><a href="#h-research">The Research: What We Did</a></li>
+                <li><a href="#h-types">Three Types of Hoaxes</a></li>
+                <li><a href="#h-topics">The 10 Topics in Political Hoaxes</a></li>
+                <li><a href="#h-imbalance">The Striking 3:1 Imbalance</a></li>
+              </ul>
+            </details>
+
+            <div class="post-body-grid">
+              <aside class="post-sidebar-rail" aria-label="Article outline">
+                <div class="post-rail-meta">
+                  <div class="rail-kv"><span class="rail-k">Published</span><span class="rail-v">30 Dec 2025</span></div>
+                  <div class="rail-kv"><span class="rail-k">Dataset</span><span class="rail-v">3,760 articles</span></div>
+                  <div class="rail-kv"><span class="rail-k">Methods</span><span class="rail-v">LDA · Networks</span></div>
+                  <div class="rail-kv"><span class="rail-k">Source</span><span class="rail-v">MAFINDO</span></div>
+                </div>
+
+                <nav class="post-toc" aria-label="Table of contents">
+                  <div class="post-toc-title">On this page</div>
+                  <ul class="post-toc-list">
+                    <li><a href="#h-research" class="post-toc-link is-active">The Research: What We Did</a></li>
+                    <li><a href="#h-types" class="post-toc-link">Three Types of Hoaxes</a></li>
+                    <li><a href="#h-topics" class="post-toc-link">The 10 Topics in Political Hoaxes</a></li>
+                    <li><a href="#h-imbalance" class="post-toc-link">The Striking 3:1 Imbalance</a></li>
+                  </ul>
+                </nav>
+
+                <div class="atelier-ruler" tabindex="0" aria-label="Interactive headings ruler">
+                  <a href="#h-research" class="ruler-tick is-active"><span class="ruler-bar"></span></a>
+                  <a href="#h-types" class="ruler-tick"><span class="ruler-bar"></span></a>
+                  <a href="#h-topics" class="ruler-tick"><span class="ruler-bar"></span></a>
+                  <a href="#h-imbalance" class="ruler-tick"><span class="ruler-bar"></span></a>
+                  <div class="ruler-panel">
+                    <div class="ruler-panel-title">On this page</div>
+                    <a href="#h-research" class="is-active">The Research: What We Did</a>
+                    <a href="#h-types">Three Types of Hoaxes</a>
+                    <a href="#h-topics">The 10 Topics in Political Hoaxes</a>
+                    <a href="#h-imbalance">The Striking 3:1 Imbalance</a>
+                  </div>
+                </div>
+              </aside>
+
+              <article class="post-article prose">
+                <p>
+                  With 185.3 million Indonesians online (66.5% of the population) and 46% getting their news from social media, fake news spread like wildfire during the 2024 election cycle. We gathered every debunked report from <strong>turnbackhoax.id</strong> across all twelve months to understand the anatomy of modern misinformation.
+                </p>
+
+                <div class="stat-strip">
+                  <div class="stat-card">
+                    <div class="stat-num">3,760</div>
+                    <div class="stat-label">Hoax Articles (2024)</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-num">36.2%</div>
+                    <div class="stat-label">Political Misinformation</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-num">3 : 1</div>
+                    <div class="stat-label">Attack Imbalance Ratio</div>
+                  </div>
+                </div>
+
+                <blockquote>
+                  <strong>Interactive Companion Pages:</strong> Explore the <a href="#visual-pages" data-nav-home>Topic Modeling Explorer</a>, <a href="#visual-pages" data-nav-home>3D Text Network</a>, and <a href="#visual-pages" data-nav-home>Sentiment Analysis</a> built from this dataset.
+                </blockquote>
+
+                <h2 id="h-research">The Research: What We Did</h2>
+                <p>
+                  Run by MAFINDO (Masyarakat Antifitnah Indonesia), <code>turnbackhoax.id</code> serves as Indonesia's most comprehensive fact-checking archive. We applied three complementary computational methods: Latent Dirichlet Allocation (LDA) topic modeling, entity co-occurrence text networks, and sentiment classification.
+                </p>
+
+                <h2 id="h-types">Three Types of Hoaxes</h2>
+                <p>
+                  Sorting the entire corpus revealed that political hoaxes formed the largest single thematic block — more than a third of all verified fake news in 2024.
+                </p>
+
+                <div class="demo-table-wrap">
+                  <table class="demo-table">
+                    <thead>
+                      <tr>
+                        <th>Category</th>
+                        <th>Count</th>
+                        <th>Share</th>
+                        <th>What It Covers</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><strong>Politics</strong></td>
+                        <td class="num">1,358</td>
+                        <td class="num">36.2%</td>
+                        <td>Election candidates, parties, political institutions</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Others</strong></td>
+                        <td class="num">1,449</td>
+                        <td class="num">38.7%</td>
+                        <td>Health, disasters, religion, international news</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Scam</strong></td>
+                        <td class="num">939</td>
+                        <td class="num">25.1%</td>
+                        <td>Financial fraud, fake job offers, investment schemes</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <h2 id="h-topics">The 10 Topics in Political Hoaxes</h2>
+                <p>
+                  Running LDA over the 1,358 political hoaxes uncovered ten distinct thematic clusters. Remarkably, just two clusters accounted for nearly half of the political corpus: attacks on Anies Baswedan (449 documents, 33.1%) and narratives around the Jokowi–Prabowo–Gibran coalition (146 documents, 10.8%).
+                </p>
+
+                <h2 id="h-imbalance">The Striking 3:1 Imbalance</h2>
+                <p>
+                  The asymmetry wasn't random noise — it reflects coordinated narrative campaigns alongside smaller, persistent institutional hoaxes targeting the election commission (KPU), anti-corruption agencies, and manipulated social screenshots that steadily erode public trust across the entire system.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <!-- RELATED READS (Upgraded from plain random boxes) -->
+          <section class="related-section" aria-label="Continue reading">
+            <h2 class="related-heading">Continue Reading</h2>
+            <div class="related-grid">
+              <a href="#post-a" class="related-card" data-nav-post="hoax">
+                <span class="related-card-meta">Data Essay · 9 min · 30 Dec 2025</span>
+                <h3 class="related-card-title">Indonesian Hoaxes: 2024 Wrapped</h3>
+              </a>
+              <a href="#post-b" class="related-card" data-nav-post="scrolly">
+                <span class="related-card-meta">Guide · 5 min · 14 Jun 2026</span>
+                <h3 class="related-card-title">Turn Any Science Paper into a Stunning Web Page</h3>
+              </a>
+            </div>
+          </section>
+
+          <!-- REDESIGNED AUTHOR BIO CARD -->
+          <section class="author-card" aria-label="About the author">
+            <img
+              src="https://ik.imagekit.io/raihankalla/assets/profile-pic.webp"
+              alt="Headshot of al Harkan"
+              class="author-avatar"
+              loading="lazy"
+            />
+            <div class="author-info">
+              <h3 class="author-name">al Harkan</h3>
+              <p class="author-bio">
+                Sr. AI Engineer, Media Researcher &amp; Lecturer — currently pursuing a Doctorate in Computational Communication at the University of Indonesia.
+              </p>
+              <div class="author-socials">
+                <a href="https://x.com/alhrkn" target="_blank" rel="noopener">Twitter / X</a>
+                <a href="https://linkedin.com/in/alharkan" target="_blank" rel="noopener">LinkedIn</a>
+                <a href="https://github.com/alharkan7" target="_blank" rel="noopener">GitHub</a>
+                <a href="https://beeblio.org" target="_blank" rel="noopener">Beeblio ↗</a>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+
+      <!-- SITE FOOTER -->
+      <footer class="site-footer">
+        <div class="site-footer-inner">
+          <span>© 2026 al Harkan · raihan + kalla anagram</span>
+          <div style="display:flex; gap:16px;">
+            <a href="#bio" data-nav-home>About</a>
+            <a href="#rss" data-nav-home>RSS</a>
+            <a href="https://github.com/alharkan7/alharkan7.github.io" target="_blank" rel="noopener">Source Code</a>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
