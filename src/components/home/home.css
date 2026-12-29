@@ -13,7 +13,10 @@ html:has(.home) { scroll-behavior: smooth; }
 /* Sits at the end of the text, and home.ts moves it as the text opens. The padding only makes it easier to tap. */
 .ui .home-more-bio { display: inline-block; margin: -11px; padding: 11px; vertical-align: -0.16em; }
 .ui .home-more-bio .ui-chevron { margin: 0; color: var(--ink); transition: color 0.2s; }
-.ui .home-more-bio:hover .ui-chevron { color: var(--mute); }
+/* The button is only in the introduction while the text is closed, and then the whole paragraph opens it. */
+.ui .home-intro > p:has(> .home-more-bio) { cursor: pointer; }
+.ui .home-more-bio:hover .ui-chevron,
+.ui .home-intro > p:hover > .home-more-bio .ui-chevron { color: var(--mute); }
 /* Visible at once when opening, so the button can keep the focus as it moves in. */
 .ui #more-bio.is-open { transition: grid-template-rows 0.45s var(--ease), opacity 0.35s; }
 .ui .home-intro > .ui-social { margin-top: 16px; }
