@@ -47,10 +47,10 @@ importers:
       '@astrojs/vercel':
         specifier: ^12.0.3
         version: 12.0.3(astro@7.5.3(@astrojs/markdown-remark@7.4.0)(@types/node@25.9.13)(@vercel/functions@2.2.13)(jiti@1.21.7)(yaml@2.9.1))(react@19.3.1)(svelte@5.63.0)
-      '@fontsource/noto-sans':
+      '@fontsource/hanken-grotesk':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/playfair-display':
+      '@fontsource/noto-sans':
         specifier: ^5.3.1
         version: 5.3.1
       '@iconify-json/heroicons':
@@ -493,11 +493,11 @@ packages:
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
 
+  '@fontsource/hanken-grotesk@5.3.1':
+    resolution: {integrity: sha512-y52alRCQgLPrl7ugQZd7COvLfp4oSzgKJtKE/7Gry3gGQa2dsK1yrsHPGQvI3n2aFS83AZSg/kLyhfg/TTZyhQ==}
+
   '@fontsource/noto-sans@5.3.1':
     resolution: {integrity: sha512-jCGTbYXOPiAZJXQdxQU9DXhjBxLyfd4htSC8rcy0S7KQg0jsHQ7XfCasA4Uoth4ehDe4r+dhSpFb+Jy7ZRoohA==}
-
-  '@fontsource/playfair-display@5.3.1':
-    resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
 
   '@iconify-json/heroicons@1.2.3':
     resolution: {integrity: sha512-n+vmCEgTesRsOpp5AB5ILB6srsgsYK+bieoQBNlafvoEhjVXLq8nIGN4B0v/s4DUfa0dOrjwE/cKJgIKdJXOEg==}
@@ -4222,9 +4222,9 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@fontsource/noto-sans@5.3.1': {}
+  '@fontsource/hanken-grotesk@5.3.1': {}
 
-  '@fontsource/playfair-display@5.3.1': {}
+  '@fontsource/noto-sans@5.3.1': {}
 
   '@iconify-json/heroicons@1.2.3':
     dependencies:
