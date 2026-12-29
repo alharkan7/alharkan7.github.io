@@ -81,6 +81,10 @@
 .ui .ui-field { width: 100%; height: 48px; padding: 0 20px; border: 1px solid var(--line); border-radius: 99px; outline: 0; background: var(--pop); color: var(--ink); font: inherit; transition: border-color 0.2s; }
 .ui .ui-field:focus { border-color: var(--mute); outline: 0; border-radius: 99px; }
 .ui .ui-field::placeholder { color: var(--mute); opacity: 1; }
+.ui .ui-button { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px; border-radius: 99px; background: var(--ink); color: var(--bg); font-weight: 500; transition: opacity 0.2s; }
+.ui .ui-button:hover { opacity: 0.85; }
+.ui .ui-button:disabled { opacity: 0.5; cursor: default; }
+.ui .ui-button:focus-visible { border-radius: 99px; }
 
 /* Lists of posts */
 .post-column { max-width: 640px; margin-inline: auto; }

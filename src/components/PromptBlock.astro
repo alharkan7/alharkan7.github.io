@@ -1,38 +1,22 @@
 ---
-// src/components/PromptBlock.astro
+import { Icon } from "astro-icon/components";
 ---
 
-<div class="prompt-component-container my-6 border border-[var(--text-secondary)] rounded-lg overflow-hidden flex flex-col group">
-  <div class="flex justify-between items-center bg-[var(--background-header)] px-4 py-2 border-b border-[var(--text-secondary)]">
-    <span class="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">Prompt</span>
-    <button
-      class="copy-btn flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--primary-color)] transition-colors p-1"
-      aria-label="Copy prompt to clipboard"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="copy-icon" style="display: block;">
-        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-      </svg>
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="check-icon text-green-500" style="display: none;">
-        <polyline points="20 6 9 17 4 12"></polyline>
-      </svg>
+<div class="ui prompt-component-container">
+  <div class="prompt-bar">
+    <span>Prompt</span>
+    <button class="ui-quiet copy-btn" type="button" aria-label="Copy prompt to clipboard">
+      <Icon class="copy-icon" name="lucide:copy" width={15} height={15} aria-hidden="true" />
+      <Icon class="check-icon" name="lucide:check" width={15} height={15} aria-hidden="true" style="display: none;" />
       <span class="copy-text">Copy</span>
     </button>
   </div>
-  
-  <div class="prompt-wrapper relative bg-[var(--background-color)]">
-    <!-- max-h-[12rem] is roughly 2 paragraphs. Will be toggled by JS -->
-    <div class="prompt-content p-4 text-[var(--text-secondary)] font-sans text-[13px] leading-relaxed overflow-hidden transition-all duration-300 max-h-[12rem]">
-      <slot />
-    </div>
-    
-    <!-- Gradient fade for collapsed state -->
-    <div class="prompt-fade absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-[var(--background-color)] to-transparent pointer-events-none transition-opacity duration-300"></div>
+  <div class="prompt-wrapper">
+    <!-- Roughly two paragraphs. The script opens and closes it. -->
+    <div class="prompt-content"><slot /></div>
+    <div class="prompt-fade"></div>
   </div>
-
-  <button class="expand-btn hidden w-full py-2 bg-[var(--background-header)] text-[var(--text-secondary)] text-xs font-semibold hover:text-[var(--primary-color)] border-t border-[var(--text-secondary)] transition-colors text-center">
-    Show more
-  </button>
+  <button class="ui-quiet expand-btn" type="button">Show more</button>
 </div>
 
 <script>
@@ -209,31 +193,18 @@
   document.addEventListener('astro:page-load', setupPromptBlocks);
 </script>
 
-<style>
-  .prompt-content :global(p) {
-    margin-top: 0.5em;
-    margin-bottom: 0.5em;
-  }
-  .prompt-content :global(p:first-child) {
-    margin-top: 0;
-  }
-  .prompt-content :global(p:last-child) {
-    margin-bottom: 0;
-  }
-  .prompt-content :global(ul), 
-  .prompt-content :global(ol) {
-    margin-top: 0.25em;
-    margin-bottom: 0.25em;
-    padding-left: 1.5em;
-  }
-  .prompt-content :global(ul) {
-    list-style-type: disc;
-  }
-  .prompt-content :global(ol) {
-    list-style-type: decimal;
-  }
-  .prompt-content :global(li) {
-    margin-top: 0.1em;
-    margin-bottom: 0.1em;
-  }
+<style is:global>
+  .prompt-component-container { margin: 28px 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--pop); }
+  .prompt-bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 18px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+  .ui .copy-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+  .prompt-wrapper { position: relative; }
+  .prompt-content { max-height: 12rem; padding: 16px 18px; overflow: hidden; color: var(--mute); font-size: 15px; line-height: 1.6; transition: max-height 0.3s var(--ease); }
+  .ui .prompt-content > * + * { margin-top: 0.7em; }
+  .ui .prompt-content :is(ul, ol) { padding-left: 1.4em; }
+  .ui .prompt-content ul { list-style: disc; }
+  .ui .prompt-content ol { list-style: decimal; }
+  .ui .prompt-content li + li { margin-top: 0.25em; }
+  .prompt-fade { position: absolute; inset: auto 0 0; height: 56px; background: linear-gradient(transparent, var(--pop)); pointer-events: none; transition: opacity 0.3s; }
+  .ui .expand-btn { display: none; width: 100%; min-height: 44px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 500; }
+  .ui :is(.copy-btn, .expand-btn):focus-visible { outline-offset: -4px; }
 </style>

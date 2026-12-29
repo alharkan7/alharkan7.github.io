@@ -47,8 +47,7 @@ src/
 │   └── uncategorized/  # Uncategorized content
 ├── layouts/            # Layout templates
 │   ├── BaseLayout.astro      # Main layout wrapper
-│   ├── ScrollyLayout.astro   # Scrollytelling layout engine
-│   └── RedirectLayout.astro  # Template for redirect pages
+│   └── ScrollyLayout.astro   # Scrollytelling layout engine
 ├── lib/                # Utilities and configurations
 │   ├── auth.js         # Client-side Firebase Auth utilities
 │   ├── firebase.ts     # Firebase initialization
@@ -219,7 +218,6 @@ Content Security Policy configured in `astro.config.mjs` for:
 The project uses a custom redirect system:
 - Vercel redirects configured in `vercel.json` (18+ permanent redirects)
 - Post-build script enhances redirect pages with animated templates
-- Custom `RedirectLayout` used for redirect pages
 
 ## Environment Variables
 

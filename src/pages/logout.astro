@@ -12,33 +12,11 @@ Astro.cookies.delete('session', {
   description="Logging out from al Harkan's Blog"
   permalink={`${Astro.site}logout`}
 >
-  <div class="container">
-    <div class="min-h-[80vh] flex flex-col items-center justify-center">
-      <div class="text-center">
-        <h1 class="text-2xl font-bold mb-4">Logging Out...</h1>
-        <div class="loading-spinner mb-4"></div>
-        <p>Please wait while we sign you out.</p>
-      </div>
-    </div>
+  <div class="ui post-column">
+    <h1 class="ui-title">Signing out…</h1>
+    <p class="ui-about">You’ll be back on the home page in a moment.</p>
   </div>
 </BaseLayout>
-
-<style>
-  .loading-spinner {
-    width: 40px;
-    height: 40px;
-    margin: 0 auto;
-    border: 3px solid #f3f3f3;
-    border-top: 3px solid var(--primary-color);
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-  }
-
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-</style>
 
 <script>
   import { supabase } from '../lib/supabase';

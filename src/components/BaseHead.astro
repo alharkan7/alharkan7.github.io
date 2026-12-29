@@ -192,7 +192,10 @@ const logoURL = new URL("/assets/logo.png", currentSite).href;
   }
   applyTheme();
   // Moving to another page replaces the classes on <html>.
-  document.addEventListener("astro:after-swap", applyTheme);
+  document.addEventListener("astro:after-swap", () => {
+    applyTheme();
+    window.softNavigation = true; // for lib/sign-in.ts
+  });
 </script>
 
 <!-- Twitter Widget Script, loaded once a page has a tweet to show -->
