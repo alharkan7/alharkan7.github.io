@@ -1,46 +1,25 @@
----
-import LoadingScreen from './LoadingScreen.astro';
----
-
-<div id="protected-route-container">
-  <div class="fixed inset-0 flex items-center justify-center bg-white">
-    <div class="text-center">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gray-900 mb-4"></div>
-      <h2 class="text-xl font-semibold text-gray-800">Checking authentication...</h2>
-      <p class="text-gray-600 mt-2">Please wait while we redirect you</p>
-    </div>
-  </div>
+<div class="ui session-check" id="protected-route-container">
+  <p role="status">Checking your session…</p>
 </div>
 
 <script>
-  import { supabase } from '../lib/supabase';
+  import { supabase } from "../lib/supabase";
 
-  // Check authentication status on component load
-  document.addEventListener('DOMContentLoaded', async () => {
-    try {
-      const { data: { session }, error } = await supabase.auth.getSession();
+  // Covers the page until the session is known, and sends visitors without one to sign in.
+  async function checkSession() {
+    const cover = document.getElementById("protected-route-container");
+    if (!cover || cover.dataset.ready) return;
+    cover.dataset.ready = "true";
+    const { data, error } = await supabase.auth.getSession().catch((error) => ({ data: { session: null }, error }));
+    if (error) console.error("Session check error:", error);
+    if (data.session) cover.remove();
+    else window.location.replace("/login");
+  }
 
-      if (!session || error) {
-        // Redirect to login page if not authenticated
-        window.location.href = '/login';
-      } else {
-        // Remove loading screen if authenticated
-        const container = document.getElementById('protected-route-container');
-        if (container) {
-          container.style.display = 'none';
-        }
-      }
-    } catch (error) {
-      console.error('Authentication check failed:', error);
-      // Redirect to login on error
-      window.location.href = '/login';
-    }
-  });
+  checkSession();
+  document.addEventListener("astro:page-load", checkSession);
 </script>
 
-<style>
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
+<style is:global>
+  .session-check { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); color: var(--mute); }
 </style>
