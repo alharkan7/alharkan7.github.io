@@ -28,4 +28,4 @@ export const apps = [
   { name: "Inztagram", about: "Any concept as a diagram", url: "https://alhrkn.vercel.app/inztagram", icon: "lucide:square-kanban" },
 ];
 
-export const allApps = { url: "https://apps.raihankalla.id", count: 13 };
+export const allApps = { url: "https://apps.raihankalla.id" };

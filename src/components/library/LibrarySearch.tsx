@@ -1,8 +1,9 @@
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { navigate } from "astro:transitions/client";
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import LibraryCard from "./LibraryCard";
 import SearchBox from "./SearchBox";
+import { scrollToResults } from "./scroll";
 import { CollectionNav, ResultChips } from "./CollectionChips";
 import { readScope, scopePath, type LibraryResponse, type LibrarySource } from "../../lib/library-types";
 
@@ -23,6 +24,9 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const section = useRef<HTMLElement>(null);
+  // Set by a new search or another page. Switching chips stays put, so the chips don't scroll away.
+  const scrollWhenReady = useRef(Boolean(initial.query));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,6 +59,12 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
     return () => controller.abort();
   }, [query, sources, offset, retry]);
 
+  useEffect(() => {
+    if (!data || !scrollWhenReady.current) return;
+    scrollWhenReady.current = false;
+    scrollToResults(section.current);
+  }, [data]);
+
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = input.trim();
@@ -64,13 +74,21 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
       if (query || home !== "/library") navigate(home);
       return;
     }
+    if (data && next === query && offset === 0) return scrollToResults(section.current);
+    scrollWhenReady.current = true;
     setQuery(next);
     setOffset(0);
   }
 
   function changeScope(scope: LibrarySource[]) {
+    scrollWhenReady.current = false;
     setSources(scope);
     setOffset(0);
+  }
+
+  function turnPage(step: number) {
+    scrollWhenReady.current = true;
+    setOffset((current) => Math.max(0, current + step));
   }
 
   const results = data?.results ?? [];
@@ -78,12 +96,12 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
   return (
     <>
       <div className="library-controls">
-        <SearchBox askAvailable={askAvailable} value={input} onChange={setInput} onSubmit={submit} scope={sources} onScopeChange={changeScope} />
+        <SearchBox askAvailable={askAvailable} value={input} onChange={setInput} onSubmit={submit} scope={sources} onScopeChange={changeScope} busy={loading} />
         {query
           ? <ResultChips active={sources} onSelect={(source) => changeScope(source ? [source] : [])} />
           : <CollectionNav />}
       </div>
-      <section className="library-results" aria-busy={loading} aria-label="Search results">
+      <section ref={section} className="library-results" aria-busy={loading} aria-label="Search results">
         {query && <header className="library-results-heading">
           <div>
             <h2 id="library-results-title">Search Results</h2>
@@ -107,10 +125,10 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
               {results.map((result) => <LibraryCard key={`${result.source}:${result.id}`} item={result} />)}
             </ul>
             {(offset > 0 || data?.hasNext) && <nav className="library-pagination" aria-label="Search results pages">
-              <button type="button" disabled={offset === 0} onClick={() => setOffset((current) => Math.max(0, current - pageSize))}>
+              <button type="button" disabled={offset === 0} onClick={() => turnPage(-pageSize)}>
                 <ArrowLeft size={16} aria-hidden="true" /> Prev
               </button>
-              <button type="button" disabled={!data?.hasNext} onClick={() => setOffset((current) => current + pageSize)}>
+              <button type="button" disabled={!data?.hasNext} onClick={() => turnPage(pageSize)}>
                 Next <ArrowRight size={16} aria-hidden="true" />
               </button>
             </nav>}
