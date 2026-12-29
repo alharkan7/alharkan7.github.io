@@ -21,8 +21,15 @@ function startHome(home: HTMLElement, signal: AbortSignal) {
   window.addEventListener("click", ({ target }) => {
     if (!moreBio?.contains(target as Node)) return;
     const open = moreBio.getAttribute("aria-expanded") === "true";
+    const focused = document.activeElement === moreBio;
     (open ? home.querySelector("#more-bio p:last-child") : intro)?.append(moreBio);
-    moreBio.focus({ preventScroll: true });
+    if (focused) moreBio.focus({ preventScroll: true });
+  }, { signal });
+  // While closed, the whole text opens it. Once open, only the chevron closes it, so the text stays easy to select.
+  intro?.addEventListener("click", ({ target }) => {
+    if (!moreBio || moreBio.contains(target as Node) || moreBio.getAttribute("aria-expanded") === "true") return;
+    if (getSelection()?.isCollapsed === false) return;
+    moreBio.click();
   }, { signal });
 
   const form = home.querySelector<HTMLFormElement>("[data-library-form]");
