@@ -54,6 +54,9 @@ main.page:has(.library-page) > .container { max-width: calc(800px + 48px); paddi
 .library-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; margin-bottom: 1rem; }
 .library-results-heading h2 { margin: 0; font-size: 22px; }
 .library-state { max-width: 640px; margin: 0 auto 1.5rem; color: var(--library-muted); font-size: 1rem; text-align: center; }
+.library-writing { margin-top: 1.5rem; overflow-wrap: anywhere; }
+.library-writing a { display: inline-block; padding: 10px 0; color: inherit; font-size: 15px; text-decoration: none; }
+.library-writing a:hover { color: var(--library-ink); }
 .library-controls .library-state { margin-top: 12px; }
 .library-pagination { display: flex; justify-content: space-between; margin-top: 1rem; }
 .library-answer { margin-bottom: 3.5rem; color: var(--library-ink); font-size: 17px; line-height: 1.7; text-align: left; overflow-wrap: anywhere; }

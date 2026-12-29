@@ -2,10 +2,17 @@
 export const prerender = true;
 
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { catalogs, type Category } from "../lib/posts";
 
-const title = "Search";
-const description = "Search al Harkan's Blog Archives";
+const title = "Search my writing";
+const description = "Search al Harkan's posts and data stories";
 const permalink = new URL("/search", Astro.site).href;
+
+/** The name of the list a post is in. Scroll stories are listed with the data stories. */
+const categoryLabel = (file: string) => {
+  const folder = file.split("/").at(-2) ?? "";
+  return folder in catalogs ? catalogs[folder as Category].label : "Data Stories";
+};
 
 const allPostsGlob = import.meta.glob("../posts/*/*.{md,mdx}", {
   eager: true,
@@ -27,6 +34,7 @@ const posts = sortedPosts
     publishDate: post.frontmatter.publishDate,
     slug: post.file.split("/").pop()?.split(".").shift() || "",
     content: post.rawContent?.() || "",
+    category: categoryLabel(post.file),
   }));
 
 // Add featured HTML pages
@@ -46,6 +54,7 @@ const featuredPages = Object.entries(featuredHtmlGlob).map(([path, mod]: [string
     publishDate: "",
     slug,
     content: "",
+    category: "Data Stories",
   };
 }).filter((p) => p.title);
 ---
@@ -57,22 +66,24 @@ const featuredPages = Object.entries(featuredHtmlGlob).map(([path, mod]: [string
   current="search"
 >
   <div class="ui post-column" id="searchContainer" data-posts={JSON.stringify([...posts, ...featuredPages])}>
-    <h1 class="ui-title">Search</h1>
-    <input type="search" id="searchInput" class="ui-field" placeholder="Search posts and pages…" aria-label="Search posts and pages" autocomplete="off" />
+    <h1 class="ui-title">{title}</h1>
+    <input type="search" id="searchInput" class="ui-field" placeholder="Search posts and data stories…" aria-label="Search posts and data stories" maxlength="160" autocomplete="off" />
     <p id="searchStatus" class="search-status" role="status"></p>
     <ul id="searchResults" class="post-rows"></ul>
+    <p class="search-library" hidden><a id="searchLibrary" class="ui-quiet" href="/library"></a></p>
   </div>
 </BaseLayout>
 
 <script>
-  interface Entry { title: string; description: string; publishDate: string; slug: string; content: string }
+  interface Entry { title: string; description: string; publishDate: string; slug: string; content: string; category: string }
 
   document.addEventListener("astro:page-load", () => {
     const container = document.getElementById("searchContainer");
     const input = document.querySelector<HTMLInputElement>("#searchInput");
     const status = document.getElementById("searchStatus");
     const list = document.getElementById("searchResults");
-    if (!container || !input || !status || !list) return;
+    const library = document.querySelector<HTMLAnchorElement>("#searchLibrary");
+    if (!container || !input || !status || !list || !library) return;
     const entries: Entry[] = JSON.parse(container.dataset.posts ?? "[]");
 
     const add = (parent: Element, tag: string, text: string) => {
@@ -81,22 +92,38 @@ const featuredPages = Object.entries(featuredHtmlGlob).map(([path, mod]: [string
       parent.append(element);
     };
 
-    input.addEventListener("input", () => {
-      const query = input.value.trim().toLowerCase();
+    const search = () => {
+      const words = input.value.trim();
+      const query = words.toLowerCase();
       const found = query
         ? entries.filter(({ title, description, content }) => [title, description, content].some((text) => text.toLowerCase().includes(query)))
         : [];
       status.textContent = !query ? "" : found.length ? `${found.length} result${found.length === 1 ? "" : "s"}` : "Nothing found.";
-      list.replaceChildren(...found.map(({ title, description, publishDate, slug }) => {
+      list.replaceChildren(...found.map(({ title, description, publishDate, slug, category }) => {
         const item = document.createElement("li");
         const link = document.createElement("a");
         link.href = `/${slug}`;
         add(link, "h3", title);
-        add(link, "time", publishDate.split(" ").slice(1).join(" "));
+        add(link, "time", [category, publishDate.split(" ").slice(1).join(" ")].filter(Boolean).join(" · "));
         if (description) add(link, "p", description);
         item.append(link);
         return item;
       }));
+      library.href = `/library?${new URLSearchParams({ q: words })}`;
+      library.textContent = `Search my library for “${words}” →`;
+      library.parentElement!.hidden = !words;
+    };
+
+    input.value = (new URLSearchParams(window.location.search).get("q") ?? "").trim().slice(0, input.maxLength);
+    search();
+    input.addEventListener("input", () => {
+      search();
+      // Keeps the search in the address, for sharing and for coming back to it.
+      const url = new URL(window.location.href);
+      const words = input.value.trim();
+      if (words) url.searchParams.set("q", words);
+      else url.searchParams.delete("q");
+      window.history.replaceState(window.history.state, "", url);
     });
     input.focus({ preventScroll: true });
   });
@@ -104,4 +131,6 @@ const featuredPages = Object.entries(featuredHtmlGlob).map(([path, mod]: [string
 
 <style>
   .search-status { min-height: 1.6em; margin: 20px 0 6px; color: var(--mute); font-size: 15px; }
+  .search-library { margin-top: 20px; font-size: 15px; overflow-wrap: anywhere; }
+  .search-library a { display: inline-block; padding: 10px 0; }
 </style>
