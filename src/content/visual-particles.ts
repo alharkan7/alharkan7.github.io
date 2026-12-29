@@ -15,12 +15,8 @@ export interface ParticleScene {
   about: string;
   /** Optional homepage caption title. Defaults to the featured project's short title or title. */
   title?: string;
-  /** Opt into both the homepage carousel and its visual-page list. */
-  showOnHome?: boolean;
   /** Fetch home-dots.json only if a selected generator uses its precomputed data. */
   requiresData?: boolean;
-  /** Lower values appear first; unranked selected projects follow in featured order. */
-  order?: number;
   build: (data: DotData) => Dot[];
 }
 

@@ -5,9 +5,9 @@ project has a required `particle` configuration with a caption and its own
 geometry generator. No featured HTML page needs to contain animation code.
 
 - `src/content/featured.ts`: title, URL, cover, particle caption and generator.
-  Add `particle.showOnHome: true` to include a project in both the homepage
-  carousel and the cover-image list. Both use the same ordering
-  (`particle.order`, then featured project order for unranked entries).
+  The homepage takes the first `homeDataStoriesLimit` entries from
+  `featuredProjects` (the same default Featured order as /data). The
+  carousel and cover-image list always use that same selection.
 - `src/content/visual-particles.ts`: pure, topic-specific geometry functions and
   shared helpers. Each returns exactly `PARTICLE_COUNT` (2,200) dots.
 - `src/components/home/VisualPages.astro`: creates captions and links from the
@@ -35,16 +35,15 @@ geometry generator. No featured HTML page needs to contain animation code.
    },
    ```
 
-3. To show this project on the homepage, set `particle.showOnHome: true` and
-   optionally set `particle.order`. It then appears in both the carousel and
-   the cover-image list. Leave the flag unset/false to keep the project on
-   the full Data Stories collection (/data) without adding to the homepage.
+3. Position the entry in the featured list. If it is among the first
+   `homeDataStoriesLimit` projects in the catalogue's default Featured order,
+   it appears automatically in both the homepage carousel and cover-image list.
    Set `particle.title` to override the carousel caption title.
 
-The current selection is the existing eight homepage cover links (including
-the four under Show more). All other custom shapes remain available for
-future curation. Aim for a compact selection rather than showing the entire
-catalogue; there is no hardcoded cap.
+The current limit is eight projects (four initial links and four under Show
+more). Change `homeDataStoriesLimit` in `src/content/featured.ts` to adjust
+the number shown. All other projects retain their custom particle generators
+and remain visible on the full Data Stories collection (/data).
 
 A geometry function outputs `[x, y, tone]` tuples, centered at (0, 0).
 Aim for x within ±0.5 and y within ±0.32 for new scenes. Tones are integer

@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { featuredProjects, homeVisualProjects } from "../src/content/featured.ts";
+import { featuredProjects, homeDataStoriesLimit, homeVisualProjects } from "../src/content/featured.ts";
 import { PARTICLE_COUNT, TONES } from "../src/content/visual-particles.ts";
 
 const data = JSON.parse(readFileSync(new URL("../public/assets/home-dots.json", import.meta.url), "utf8"));
 const originalUrls = ["/youtube-galaxy", "/sebaran-sppg", "/bahasa-nusantara", "/vast-timeline"];
 
-test("homepage selection contains only opted-in projects in configured order", () => {
-  const orders = homeVisualProjects.map((p) => p.particle.order ?? Number.MAX_SAFE_INTEGER);
-  assert.deepEqual(orders, [...orders].sort((a, b) => a - b));
-  assert.deepEqual(new Set(homeVisualProjects), new Set(featuredProjects.filter((p) => p.particle.showOnHome)));
+test("homepage carousel and list follow the first N catalogue projects in Featured order", () => {
+  assert.equal(homeVisualProjects.length, Math.min(homeDataStoriesLimit, featuredProjects.length));
+  assert.deepEqual(homeVisualProjects, featuredProjects.slice(0, homeDataStoriesLimit));
   assert.equal(new Set(featuredProjects.map((p) => p.url)).size, featuredProjects.length);
   assert.equal(new Set(featuredProjects.map((p) => p.particle.build)).size, featuredProjects.length);
 });
