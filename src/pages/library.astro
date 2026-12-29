@@ -3,11 +3,18 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import LibrarySearch from "../components/library/LibrarySearch";
 import LibraryAsk from "../components/library/LibraryAsk";
 import LibraryHeader from "../components/library/LibraryHeader.astro";
+import { readScope, scopePath } from "../lib/library-types";
 import { isLibraryAiAvailable } from "../lib/library-ai.server";
 
 export const prerender = false;
 const askAvailable = isLibraryAiAvailable();
 const ask = askAvailable && Astro.url.searchParams.get("mode") === "ask";
+
+// Without words there is nothing to search, so a single collection opens its own page.
+const params = Astro.url.searchParams;
+const home = scopePath(readScope(params));
+if (!ask && !params.get("q")?.trim() && home !== "/library") return Astro.redirect(home);
+
 Astro.response.headers.set("Cache-Control", "private, no-store");
 ---
 

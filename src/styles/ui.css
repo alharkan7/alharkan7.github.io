@@ -95,13 +95,13 @@
 
 /* Posts */
 .ui.post-header { margin-bottom: 36px; }
-.ui .post-header p, .ui.post-header p { display: flex; gap: 14px; margin-bottom: 14px; color: var(--mute); font-size: 15px; }
+.ui .post-header p, .ui.post-header p { display: flex; gap: 8px; margin-bottom: 14px; color: var(--mute); font-size: 15px; }
 .ui.post-header h1 { font-size: clamp(30px, 4.4vw, 42px); font-weight: 600; line-height: 1.16; letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: break-word; }
 .ui .post-author { display: flex; align-items: flex-start; gap: 18px; margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
 .ui .post-author img { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
 .ui .post-author p:first-child { font-weight: 500; }
 .ui .post-author p + p { color: var(--mute); }
-.ui .post-author .ui-quiet { color: var(--ink); font-weight: 500; white-space: nowrap; }
+.ui .post-author .ui-quiet { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 500; white-space: nowrap; }
 .ui.post-end section { margin-top: 64px; }
 .ui.post-end .ui-title { margin-bottom: 8px; font-size: 22px; }
 
@@ -159,7 +159,6 @@
 .ui .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(16px, 3vw, 24px); }
 .ui .site-nav :is(a, summary) { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; white-space: nowrap; }
 .ui .site-nav [aria-current] { color: var(--ink); }
-.ui .site-brand-top { display: none; }
 .ui .site-header > button { margin: 0 -13px 0 auto; }
 .ui .site-header .ui-popover { top: 46px; }
 
@@ -183,7 +182,7 @@
 @media (max-width: 640px) {
   .ui .ui-search { flex-basis: 100%; }
   .ui .ui-select { flex: 1 1 130px; width: 130px; max-width: none; }
-  /* One sticky row: photo, links that scroll sideways, theme button */
+  /* One sticky row: photo (except on the landing page), links that scroll sideways, theme button */
   html:has(.site-bar) { scroll-padding-top: 60px; }
   .site-bar { position: sticky; top: 0; z-index: 30; background: var(--bg); }
   .ui .site-header { flex-wrap: nowrap; gap: 0; padding-block: 6px; }
@@ -196,6 +195,10 @@
   /* The links fade out at both ends. A mask would also hide the Contacts menu. */
   .ui .site-brand::after, .ui .site-header > button::before { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 18px; background: linear-gradient(to right, var(--bg) 40%, transparent); pointer-events: none; }
   .ui .site-header > button::before { right: 100%; left: auto; background: linear-gradient(to left, var(--bg) 40%, transparent); }
+  /* Without the photo, the links start at the margin and fade into it. */
+  .ui .site-header .site-nav:first-child { margin-left: -24px; padding-left: 24px; }
+  .ui .site-header:has(> .site-nav:first-child) { position: relative; }
+  .ui .site-header:has(> .site-nav:first-child)::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 24px; background: linear-gradient(to right, var(--bg) 40%, transparent); pointer-events: none; }
   /* Fixed, so the scrolling row doesn't cut it off. */
   .ui .site-header .ui-popover { position: fixed; top: 56px; right: 12px; left: auto; }
   /* The footer's links scroll from edge to edge, fading into the side margins */

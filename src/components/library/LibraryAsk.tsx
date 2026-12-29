@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import LibraryCard from "./LibraryCard";
 import SearchBox from "./SearchBox";
 import { CollectionNav, ResultChips } from "./CollectionChips";
-import { librarySources, type LibraryResult, type LibrarySource } from "../../lib/library-types";
+import { readScope, type LibraryResult, type LibrarySource } from "../../lib/library-types";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -20,10 +20,9 @@ export default function LibraryAsk() {
     // A question sent from another page, such as the home page.
     const params = new URLSearchParams(window.location.search);
     const question = (params.get("q") ?? "").trim().slice(0, 800);
+    const scope = readScope(params);
+    setSources(scope);
     if (question) {
-      const types = params.getAll("type");
-      const scope = librarySources.map(({ id }) => id).filter((id) => types.includes(id));
-      setSources(scope);
       setQuery(question);
       ask(question, scope);
       // Reloading should not ask again.
@@ -76,14 +75,15 @@ export default function LibraryAsk() {
     }
   }
 
+  const found = [...new Set(result?.results.map(({ source }) => source))];
+
   return (
     <>
       <div className="library-controls">
         <SearchBox mode="ask" askAvailable value={query} onChange={setQuery} onSubmit={submit} busy={busy}
           scope={sources} onScopeChange={(scope) => { setSources(scope); resetResult(); }} />
-        {result && result.results.length > 0
-          ? <ResultChips sources={result.results.map((item) => item.source)} selected={only} onSelect={setOnly} />
-          : <CollectionNav />}
+        {found.length === 0 ? <CollectionNav />
+          : found.length > 1 && <ResultChips sources={found} active={only ? [only] : []} onSelect={setOnly} />}
       </div>
       <section className="library-results" aria-busy={busy} aria-label="Answer">
         {busy && <p className="library-state" role="status">Reading your library and writing an answer. This usually takes about 10 seconds…</p>}

@@ -15,6 +15,16 @@ function startHome(home: HTMLElement, signal: AbortSignal) {
     }, { signal }),
   );
 
+  // Keep the bio's chevron at the end of whatever text is showing. Listens on window to run after ui.ts, which opens the text.
+  const moreBio = home.querySelector<HTMLElement>(".home-more-bio");
+  const intro = moreBio?.parentElement;
+  window.addEventListener("click", ({ target }) => {
+    if (!moreBio?.contains(target as Node)) return;
+    const open = moreBio.getAttribute("aria-expanded") === "true";
+    (open ? home.querySelector("#more-bio p:last-child") : intro)?.append(moreBio);
+    moreBio.focus({ preventScroll: true });
+  }, { signal });
+
   const form = home.querySelector<HTMLFormElement>("[data-library-form]");
   const query = form?.querySelector<HTMLInputElement>('input[type="search"]');
   form?.addEventListener("change", () => {

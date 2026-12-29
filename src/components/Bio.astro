@@ -1,4 +1,5 @@
 ---
+import { Icon } from "astro-icon/components";
 import { profile } from "../content/profile";
 ---
 
@@ -6,6 +7,6 @@ import { profile } from "../content/profile";
   <img src={profile.photo} alt="" width="56" height="56" loading="lazy" />
   <div>
     <p><a href="/">{profile.name}</a></p>
-    <p>{profile.intro} <a class="ui-quiet" href="/contact">Get in touch</a></p>
+    <p>{profile.intro} <a class="ui-quiet" href="/contact">Get in touch<Icon name="lucide:arrow-right" width={16} height={16} aria-hidden="true" /></a></p>
   </div>
 </aside>

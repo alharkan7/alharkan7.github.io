@@ -1,21 +1,16 @@
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { navigate } from "astro:transitions/client";
 import { useEffect, useState, type SubmitEvent } from "react";
 import LibraryCard from "./LibraryCard";
 import SearchBox from "./SearchBox";
 import { CollectionNav, ResultChips } from "./CollectionChips";
-import { librarySources, type LibraryResponse, type LibrarySource } from "../../lib/library-types";
+import { readScope, scopePath, type LibraryResponse, type LibrarySource } from "../../lib/library-types";
 
 const pageSize = 18;
 
 function readLocation() {
   const params = new URLSearchParams(window.location.search);
-  const types = librarySources.map(({ id }) => id).filter((id) => params.getAll("type").includes(id));
-  return {
-    query: (params.get("q") ?? "").slice(0, 160),
-    // A form sent with every box ticked is the same as no filter.
-    sources: types.length === librarySources.length ? [] : types,
-    only: librarySources.find(({ id }) => id === params.get("only"))?.id ?? null,
-  };
+  return { query: (params.get("q") ?? "").trim().slice(0, 160), sources: readScope(params) };
 }
 
 export default function LibrarySearch({ askAvailable }: { askAvailable: boolean }) {
@@ -23,7 +18,6 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
   const [input, setInput] = useState(initial.query);
   const [query, setQuery] = useState(initial.query);
   const [sources, setSources] = useState<LibrarySource[]>(initial.sources);
-  const [only, setOnly] = useState<LibrarySource | null>(initial.only);
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<LibraryResponse>();
   const [loading, setLoading] = useState(false);
@@ -33,17 +27,13 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams();
-    if (query) params.set("q", query);
-    sources.forEach((type) => params.append("type", type));
-    if (query && only) params.set("only", only);
+    if (query) {
+      params.set("q", query);
+      sources.forEach((type) => params.append("type", type));
+    }
     const current = new URL(window.location.href);
     current.search = params.toString();
     window.history.replaceState(window.history.state, "", current);
-    // The result chips narrow the search to one collection.
-    if (params.has("only")) {
-      params.delete("only");
-      params.set("type", only!);
-    }
     if (offset) params.set("offset", String(offset));
 
     setData(undefined);
@@ -63,31 +53,23 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
     });
 
     return () => controller.abort();
-  }, [query, sources, only, offset, retry]);
+  }, [query, sources, offset, retry]);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setQuery(input.trim());
-    setOnly(null);
+    const next = input.trim();
+    if (!next) {
+      // The same as Clear. An unfiltered library with no search has nowhere to go.
+      const home = scopePath(sources);
+      if (query || home !== "/library") navigate(home);
+      return;
+    }
+    setQuery(next);
     setOffset(0);
   }
 
   function changeScope(scope: LibrarySource[]) {
     setSources(scope);
-    setOnly(null);
-    setOffset(0);
-  }
-
-  function filterResults(source: LibrarySource | null) {
-    setOnly(source);
-    setOffset(0);
-  }
-
-  function clear() {
-    setInput("");
-    setQuery("");
-    setSources([]);
-    setOnly(null);
     setOffset(0);
   }
 
@@ -98,7 +80,7 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
       <div className="library-controls">
         <SearchBox askAvailable={askAvailable} value={input} onChange={setInput} onSubmit={submit} scope={sources} onScopeChange={changeScope} />
         {query
-          ? <ResultChips sources={sources.length ? sources : librarySources.map(({ id }) => id)} selected={only} onSelect={filterResults} />
+          ? <ResultChips active={sources} onSelect={(source) => changeScope(source ? [source] : [])} />
           : <CollectionNav />}
       </div>
       <section className="library-results" aria-busy={loading} aria-label="Search results">
@@ -107,16 +89,17 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
             <h2 id="library-results-title">Search Results</h2>
             {/* <p>Matching “{query}”</p> */}
           </div>
-          <button className="library-reset" type="button" onClick={clear}>
+          {/* Drops the words but stays in the same collection. */}
+          <a className="library-reset" href={scopePath(sources)} aria-label="Clear search">
             <X size={15} aria-hidden="true" /> Clear
-          </button>
+          </a>
         </header>}
         {loading && <p className="library-state" role="status">Searching the Library…</p>}
         {error && <div className="library-state" role="alert">
           The library is temporarily unavailable. <button type="button" onClick={() => setRetry((count) => count + 1)}>Try again</button>
         </div>}
         {query && data && results.length === 0 &&
-          <p className="library-state" role="status">No matches. Try a different query or select more collections.</p>}
+          <p className="library-state" role="status">No matches. Try a different query{sources.length > 0 && <> or <button type="button" onClick={() => changeScope([])}>search all collections</button></>}.</p>}
         {results.length > 0 && (
           <>
             {/* <p className="library-result-count" role="status">Showing {offset + 1}–{offset + results.length}</p> */}

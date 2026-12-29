@@ -399,8 +399,7 @@ td:first-child {
 /* Mobile-specific table adjustments */
 @media (max-width: 768px) {
   .table-scroll-container {
-    margin: 1em -1rem;
-    /* Extend to edges on mobile */
+    margin: 1em 0;
     border-left: none;
     border-right: none;
     border-radius: 0;
