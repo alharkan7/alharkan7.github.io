@@ -300,7 +300,7 @@ body[data-theme="atelier"] .filter-pill.is-active {
   border: 1px solid var(--border);
 }
 
-/* Visual Pages: Asymmetric Bento Showcase (2 large on top, 4 compact below) */
+/* Data Stories: Asymmetric Bento Showcase (2 large on top, 4 compact below) */
 body[data-theme="atelier"] .visual-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

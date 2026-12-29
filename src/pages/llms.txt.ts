@@ -37,7 +37,7 @@ export const GET: APIRoute = ({ site }) => {
 
 > ${profile.intro}
 
-This is ${profile.name}'s personal site. It holds a blog, interactive research pages, a searchable personal library, and links to apps ${profile.name} has built. Pages are in English or Indonesian.
+This is ${profile.name}'s personal site. It holds a blog, interactive data stories, a searchable personal library, and links to apps ${profile.name} has built. Pages are in English or Indonesian.
 
 ${profile.more.join("\n\n").replaceAll("I’ve", `${profile.name} has`).replaceAll("I can help you", `${profile.name} can help`)}
 
@@ -47,7 +47,7 @@ ${link("Contact", "/contact", "Every way to get in touch, and a short background
 ${socials.map(({ label, url }) => link(label, url)).join("\n")}
 ${link("Schedule a call", profile.calendar)}
 
-## Visual Pages
+## Data Stories
 
 Interactive data visualizations and research.
 

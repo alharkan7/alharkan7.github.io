@@ -1,50 +1,23 @@
-type Dot = [x: number, y: number, tone: number];
+import { homeVisualProjects } from "../../content/featured.ts";
+import { PARTICLE_COUNT, TONES, type Dot, type DotData } from "../../content/visual-particles.ts";
 
-interface DotData {
-  galaxy: Dot[];
-  map: Dot[];
-  /** Number of events in each era of the timeline. */
-  periods: number[];
-}
-
-const TONES = ["#6f9fcb", "#dba95c", "#d98873", "#8d99aa", "#a08fd0", "#74b08d", "#d08fae", "#5fa3ad"];
 const SCENE_MS = 6500;
-const LANGUAGES = 718;
 const TURN = Math.PI * 2;
 
-/** One arrangement of the same dots per scene, in the order VisualPages.astro lists them. */
-function buildScenes({ galaxy, map, periods }: DotData): Dot[][] {
-  const count = galaxy.length;
-  const each = (dot: (i: number) => Dot) => Array.from({ length: count }, (_, i) => dot(i));
+const projectsByUrl = new Map(homeVisualProjects.map((project) => [project.url, project]));
 
-  const events = periods.flatMap((total, era) =>
-    Array.from({ length: total }, (_, j) => ({ x: -0.5 + (era + (j + 0.5) / total) / periods.length, era, j })),
-  );
-
-  return [
-    galaxy.map(([x, y, tone]) => [x / 1600, y / 1600, tone]),
-    map.map(([x, y, size]) => [x / 1000, y / 1000, [3, 0, 1, 2][size]]),
-    each((i) => {
-      const k = i % LANGUAGES;
-      const angle = k * 2.39996;
-      const radius = 0.3 * Math.sqrt(k / LANGUAGES);
-      return [Math.cos(angle) * radius, Math.sin(angle) * radius, Math.floor(((angle % TURN) / TURN) * TONES.length)];
-    }),
-    each((i) => {
-      if (i % 5 < 2) {
-        const x = i / count;
-        return [x - 0.5, (((i * 7) % 11) - 5) * 0.0016, Math.floor(x * periods.length)];
-      }
-      const { x, era, j } = events[i % events.length];
-      const side = j % 2 ? 1 : -1;
-      const height = 0.07 + ((j * 5 + era * 3) % 7) * 0.022;
-      const t = ((i * 13) % 97) / 97;
-      if (i % 3 === 0) return [x, side * height * t, era];
-      const angle = i * 2.4;
-      const radius = 0.013 * Math.sqrt(t);
-      return [x + Math.cos(angle) * radius, side * height + Math.sin(angle) * radius, era];
-    }),
-  ];
+/** Resolve by URL, not a hardcoded position in a parallel scene array. */
+function buildScenes(captions: HTMLElement[], data: DotData): Dot[][] {
+  return captions.map((caption) => {
+    const project = projectsByUrl.get(caption.dataset.scene ?? "");
+    if (!project) throw new Error("Unknown homepage particle scene");
+    const dots = project.particle.build(data);
+    if (dots.length !== PARTICLE_COUNT || dots.some(([x, y, tone]) =>
+      !Number.isFinite(x) || !Number.isFinite(y) || !Number.isInteger(tone) || tone < 0 || tone >= TONES.length)) {
+      throw new Error(`Invalid particle geometry for ${project.url}`);
+    }
+    return dots;
+  });
 }
 
 export function startParticles(section: HTMLElement, signal: AbortSignal) {
@@ -52,7 +25,7 @@ export function startParticles(section: HTMLElement, signal: AbortSignal) {
   const context = canvas?.getContext("2d");
   const play = section.querySelector<HTMLButtonElement>("[data-play]");
   const captions = [...section.querySelectorAll<HTMLElement>("[data-scene]")];
-  if (!canvas || !context || !play) return;
+  if (!canvas || !context || !play || !captions.length) return;
 
   let scenes: Dot[][] | undefined;
   let position: [number, number][] = [];
@@ -167,9 +140,14 @@ export function startParticles(section: HTMLElement, signal: AbortSignal) {
 
   const load = async () => {
     try {
-      const response = await fetch("/assets/home-dots.json", { signal });
-      if (!response.ok) return;
-      scenes = buildScenes(await response.json());
+      let data: DotData = { galaxy: [], map: [], periods: [] };
+      if (captions.some((caption) => projectsByUrl.get(caption.dataset.scene ?? "")?.particle.requiresData)) {
+        const response = await fetch("/assets/home-dots.json", { signal });
+        if (!response.ok) return;
+        data = await response.json();
+      }
+      if (signal.aborted) return;
+      scenes = buildScenes(captions, data);
       position = scenes[scene].map(([x, y]) => [x, y]);
       sceneStart = performance.now();
       wake();

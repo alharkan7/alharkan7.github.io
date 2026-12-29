@@ -20,7 +20,7 @@ const isoDate = (value) => {
   return Number.isNaN(time) ? undefined : new Date(time - new Date(time).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 };
 
-/** Publishing dates by path, for posts and for visual pages. */
+/** Publishing dates by path, for posts and for data stories. */
 function readDates() {
   const dates = new Map();
   for (const file of globSync("src/posts/*/*.{md,mdx}", { cwd: root })) {

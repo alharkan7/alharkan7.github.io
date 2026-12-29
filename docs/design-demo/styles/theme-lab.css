@@ -375,7 +375,7 @@ body[data-theme="lab"] .filter-pill.is-active {
   font-weight: 600;
 }
 
-/* Visual Pages: Uniform Precision 3-Column Technical Cards */
+/* Data Stories: Uniform Precision 3-Column Technical Cards */
 body[data-theme="lab"] .visual-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

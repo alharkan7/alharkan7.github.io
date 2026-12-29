@@ -15,7 +15,7 @@ The site has more sections than a typical blog. Here's the full map:
 | Section | What it is |
 |---|---|
 | **[Home](https://raihankalla.id/)** | Blog posts on media, tech, and life |
-| **[Data](https://raihankalla.id/data)** | Research pages — data visualizations, analysis, and interactive studies |
+| **[Data Stories](https://raihankalla.id/data)** | Interactive data visualizations, research, and analysis |
 | **[Curated → Videos](https://raihankalla.id/videos)** | My entire YouTube liked-video history, filterable by year and channel |
 | **[Curated → Bookmarks](https://raihankalla.id/bookmarks)** | My Chrome bookmarks, auto-synced daily via Supabase |
 | **[Curated → Repos](https://raihankalla.id/stars)** | My GitHub starred repositories |
@@ -27,7 +27,7 @@ The "Curated" section is basically a live snapshot of my digital brain — every
 
 ---
 
-## 📊 Research Pages
+## 📊 Data Stories
 
 The `/data` section hosts special interactive pages that don't fit the standard blog format. They're built for proper research dissemination — charts, maps, visualizations. Current topics include:
 
@@ -237,7 +237,7 @@ pnpm build
 │   │   ├── readings.astro    ← chrome reading list (Supabase)
 │   │   ├── stars.astro       ← github stars (Supabase)
 │   │   ├── videos.astro      ← youtube liked videos (Supabase)
-│   │   └── data/             ← data research pages index
+│   │   └── data/             ← Data Stories index
 │   ├── posts/
 │   │   ├── blog/             ← ~50 blog posts in MDX/MD
 │   │   ├── scrolly/          ← scrollytelling stories
