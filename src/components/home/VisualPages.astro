@@ -1,14 +1,12 @@
 ---
 import { Icon } from "astro-icon/components";
-import { featuredProjects } from "../../content/featured";
+import { featuredProjects, particleProjects } from "../../content/featured";
 
-/** Drawn by particles.ts, in this order. */
-const scenes = [
-  { url: "/youtube-galaxy", title: "My YouTube Galaxy", about: "4,985 videos I’ve watched. Similar ones sit close together." },
-  { url: "/sebaran-sppg", title: "Sebaran SPPG se-Indonesia", about: "30,231 SPPG locations across Indonesia, on a 3D map." },
-  { url: "/bahasa-nusantara", title: "Kekayaan Bahasa Nusantara", about: "The 718 languages of the Indonesian archipelago." },
-  { url: "/vast-timeline", title: "1.600.000 Tahun Sejarah Nusantara", about: "Eight eras, from Homo erectus to today." },
-];
+const scenes = particleProjects.map(({ url, title, shortTitle, particle }) => ({
+  url,
+  title: particle.title ?? shortTitle ?? title,
+  about: particle.about,
+}));
 
 const picks = [
   "/media-effects-election",
@@ -36,7 +34,7 @@ const cover = (url: string) => `${url}${url.includes("?") ? "&" : "?"}tr=w-800`;
     <div class="home-scenes">
       <div>
         {scenes.map(({ url, title, about }, index) => (
-          <div data-scene data-active={index === 0 ? "" : undefined}>
+          <div data-scene={url} data-active={index === 0 ? "" : undefined}>
             <a class="ui-link" href={url}>{title}<Icon name="lucide:arrow-up-right" width={16} height={16} aria-hidden="true" /></a>
             <p>{about}</p>
           </div>

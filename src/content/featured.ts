@@ -1,3 +1,6 @@
+import type { ParticleScene } from "./visual-particles.ts";
+import * as shapes from "./visual-particles.ts";
+
 export const visualsPageSize = 10;
 
 const sortByDate = false;
@@ -11,6 +14,8 @@ interface FeaturedProject {
   date: string;
   url: string;
   coverImage: string;
+  /** Each featured page supplies its own homepage particle geometry. */
+  particle: ParticleScene;
 }
 
 const rawProjects: FeaturedProject[] = [
@@ -20,6 +25,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-07-03",
     url: "/youtube-galaxy",
+    particle: { build: shapes.youtubeGalaxy, about: "4,985 videos I’ve watched. Similar ones sit close together.", order: 0 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/youtube-galaxy.png",
   },
   {
@@ -28,6 +34,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-01-16",
     url: "/vast-timeline",
+    particle: { build: shapes.nusantaraTimeline, about: "Eight eras, from Homo erectus to today.", order: 3 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/linimasa-nusantara.png",
   },
   {
@@ -36,6 +43,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-02-17",
     url: "/bahasa-nusantara",
+    particle: { build: shapes.nusantaraLanguages, about: "The 718 languages of the Indonesian archipelago.", order: 2 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/bahasa-nusantara.png?updatedAt=1771319978903",
   },
   {
@@ -44,6 +52,7 @@ const rawProjects: FeaturedProject[] = [
     type: "research",
     date: "2026-02-24",
     url: "/media-effects-election",
+    particle: { build: shapes.mediaElection, about: "Illustrative pathways between media and election outcomes." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/media-election-2019.png",
   },
   {
@@ -53,6 +62,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-02-08",
     url: "/goodnews-garden",
+    particle: { build: shapes.goodNewsGarden, about: "Illustrative flowers representing clusters of good-news narratives." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/goodnews-garden.png",
   },
   {
@@ -61,6 +71,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-06-05",
     url: "/sebaran-sppg",
+    particle: { build: shapes.sppgMap, about: "30,231 SPPG locations across Indonesia, on a 3D map.", order: 1, title: "Sebaran SPPG se-Indonesia" },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/sebaran-lokasi-sppg.png",
   },
   {
@@ -70,6 +81,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-02-04",
     url: "/labor-market-analysis",
+    particle: { build: shapes.jakartaJobs, about: "Illustrative mosaic of Jakarta’s job vacancies." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/job-market-analysis-2.png",
   },
   {
@@ -78,6 +90,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-02-21",
     url: "/national-budget",
+    particle: { build: shapes.nationalBudget, about: "Illustrative stacked bars representing the progression of the national budget." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/national-budget.png",
   },
   {
@@ -86,6 +99,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-01-02",
     url: "/pdrb-iklh",
+    particle: { build: shapes.economyEnvironment, about: "Illustrative scatter of economic and environmental indicators." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/pdrb-iklh.png",
   },
   {
@@ -94,6 +108,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-03-10",
     url: "/google-trends-prediction",
+    particle: { build: shapes.electionSearchTrends, about: "Illustrative search-interest and election signals." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/google-trends-election.png",
   },
   {
@@ -102,6 +117,7 @@ const rawProjects: FeaturedProject[] = [
     type: "research",
     date: "2026-03-17",
     url: "/esg-perception",
+    particle: { build: shapes.esgPerception, about: "Illustrative rings for environmental, social and governance perceptions." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/esg-perception.png",
   },
   {
@@ -110,6 +126,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-03-19",
     url: "/idr-exchange",
+    particle: { build: shapes.exchangeTrend, about: "Illustrative fluctuations of the rupiah exchange rate." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/idr-exchange.png",
   },
   {
@@ -118,6 +135,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-02-10",
     url: "/goodnews-bibliometrics",
+    particle: { build: shapes.goodNewsBibliometrics, about: "Illustrative clusters of publications and their connections." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/goodnews-bibliometrics-2.png",
   },
   {
@@ -127,6 +145,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-01-21",
     url: "/hoax-network",
+    particle: { build: shapes.hoaxNarrative, about: "Illustrative linked clusters of hoax narratives." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/hoax-2025-network.png",
   },
   {
@@ -135,6 +154,7 @@ const rawProjects: FeaturedProject[] = [
     type: "research",
     date: "2025-11-24",
     url: "/turnbackhoax-analysis",
+    particle: { build: shapes.hoaxTopics, about: "Illustrative islands of hoax topics." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/hoax-2024-topic-modeling.png",
   },
   {
@@ -143,6 +163,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2025-11-25",
     url: "/turnbackhoax-text-network",
+    particle: { build: shapes.hoaxTextNetwork, about: "Illustrative network of connected terms." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/hoax-2024-network.png",
   },
   {
@@ -151,6 +172,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2025-11-25",
     url: "/turnbackhoax-sentiment-analysis",
+    particle: { build: shapes.hoaxSentiment, about: "Illustrative bands of positive, neutral and negative sentiment." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/hoax-2024-sentiment-chart.png",
   },
   {
@@ -159,6 +181,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-01-16",
     url: "/BRIN-Survey-Report",
+    particle: { build: shapes.greenFinanceSurvey, about: "Illustrative survey responses on green financing for SMEs." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/green-finance-2.png",
   },
   {
@@ -167,6 +190,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-01-16",
     url: "/BRIN-Quantitative-Analysis",
+    particle: { build: shapes.greenFinanceQuantitative, about: "Illustrative scatter and fitted line for quantitative analysis." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/green-finance-1.png",
   },
   {
@@ -175,6 +199,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-01-18",
     url: "/BRIN-CrossTab-Analysis",
+    particle: { build: shapes.greenFinanceCrossTab, about: "Illustrative cross-tabulation of green-financing variables." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/green-finance-3.png",
   },
   {
@@ -183,6 +208,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-03-01",
     url: "/hcdp-dashboard",
+    particle: { build: shapes.humanCapital, about: "Illustrative dashboard rings for human-capital development indicators." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/hcdp-dashboard.png",
   }
 ];
@@ -191,3 +217,7 @@ export const featuredProjects = sortByDate
   ? [...rawProjects].sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
   : rawProjects;
 
+/** Keep the original four first, then follow the featured collection's order. */
+export const particleProjects = [...featuredProjects].sort(
+  (a, b) => (a.particle.order ?? Number.MAX_SAFE_INTEGER) - (b.particle.order ?? Number.MAX_SAFE_INTEGER),
+);
