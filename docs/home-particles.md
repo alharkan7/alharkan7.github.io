@@ -1,6 +1,6 @@
-# Homepage visual particles
+# Homepage Data Stories particles
 
-The Visual Pages carousel is driven by `src/content/featured.ts`. Each featured
+The Data Stories carousel is driven by `src/content/featured.ts`. Each featured
 project has a required `particle` configuration with a caption and its own
 geometry generator. No featured HTML page needs to contain animation code.
 
@@ -20,7 +20,7 @@ geometry generator. No featured HTML page needs to contain animation code.
   source data. These existing shapes remain unchanged. The renderer only fetches
   this asset if a selected scene has `particle.requiresData: true`.
 
-## Add a featured visual page
+## Add a featured data story
 
 1. Define a custom pure geometry function in `src/content/visual-particles.ts`.
    Use existing geometry helpers if useful, or write any custom algorithm that
@@ -38,7 +38,7 @@ geometry generator. No featured HTML page needs to contain animation code.
 3. To show this project on the homepage, set `particle.showOnHome: true` and
    optionally set `particle.order`. It then appears in both the carousel and
    the cover-image list. Leave the flag unset/false to keep the project on
-   the full Visual Pages collection (/data) without adding to the homepage.
+   the full Data Stories collection (/data) without adding to the homepage.
    Set `particle.title` to override the carousel caption title.
 
 The current selection is the existing eight homepage cover links (including

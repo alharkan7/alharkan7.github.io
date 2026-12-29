@@ -1,7 +1,7 @@
 (function () {
   const STYLE_SPECS = {
     editorial: {
-      concept: 'Warm literary & data-journalism broadsheet (The Pudding × NYT Ideas). Elevates deep essays and frames Visual Pages like curated publications.',
+      concept: 'Warm literary & data-journalism broadsheet (The Pudding × NYT Ideas). Elevates deep essays and frames Data Stories like curated publications.',
       type: 'Newsreader (optical display & reading serif) + Plus Jakarta Sans (UI) + JetBrains Mono (metadata)',
       landing: 'Double-hairline masthead, asymmetric hero with colophon, full-width Lead Visual spotlight, 2-col writing + apps rail.',
       post: 'Centered magazine opener with italic standfirst, drop cap prose, sticky right-hand margin TOC, double-rule related cards.'
@@ -205,7 +205,7 @@
     });
   });
 
-  // Visual Pages Filter Pills
+  // Data Stories Filter Pills
   const filterPills = document.querySelectorAll('.filter-pill');
   const visualCards = document.querySelectorAll('#visual-grid .visual-card');
 

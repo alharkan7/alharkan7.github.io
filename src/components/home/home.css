@@ -39,7 +39,7 @@ html:has(.home) { scroll-behavior: smooth; }
 .ui .home-collections { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
 .ui .home-collections a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-size: 14px; }
 
-/* Visual pages */
+/* Data Stories */
 .ui .home-visuals, .ui .home-apps { padding-top: clamp(16px, 2.5vw, 32px); }
 .ui .home-visuals .ui-title { margin: 0; }
 .ui .home-stage { position: relative; max-width: 1080px; margin: 0 auto; }

@@ -143,7 +143,7 @@ const ogImageUrl = new URL(
           <a
             href={page.metadata.homeNavUrl || "/"}
             class="nav-home-icon"
-            aria-label="Back to Data"
+            aria-label={page.metadata.homeNavUrl === "/data" ? "Back to Data Stories" : "Back to Home"}
           >
             <svg
               viewBox="0 0 24 24"
@@ -283,7 +283,7 @@ const ogImageUrl = new URL(
               <a
                 href={page.metadata.homeNavUrl}
                 class="mob-tab mob-home-icon"
-                aria-label="Back to Data"
+                aria-label={page.metadata.homeNavUrl === "/data" ? "Back to Data Stories" : "Back to Home"}
               >
                 <svg
                   viewBox="0 0 24 24"

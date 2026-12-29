@@ -17,16 +17,16 @@ const cover = (image: string) => (image.includes("ik.imagekit.io") ? `${image}${
 ---
 
 <BaseLayout
-  title="Al's Research Pages"
-  description="This is a list of special pages showcasing some research projects that don't fit the blog formatting."
+  title="Al's Data Stories"
+  description="Explore interactive data visualizations, research, analysis, and dashboards."
   permalink={new URL(url(page), Astro.site).href}
   current="data"
 >
   <div class="container ui">
-    <h1 class="ui-title">Visual Pages</h1>
+    <h1 class="ui-title">Data Stories</h1>
 
-    <form class="ui-filters" id="visuals-form" role="search" aria-label="Filter visual pages">
-      <SearchField label="Search visual pages" name="search" placeholder="Search all pages…" />
+    <form class="ui-filters" id="visuals-form" role="search" aria-label="Filter data stories">
+      <SearchField label="Search data stories" name="search" placeholder="Search all stories…" />
       <select class="ui-select" name="type" aria-label="Type">
         <option value="">All types</option>
         {types.map((type) => <option value={type}>{type.charAt(0).toUpperCase() + type.slice(1)}</option>)}
@@ -98,7 +98,7 @@ const cover = (image: string) => (image.includes("ik.imagekit.io") ? `${image}${
         if (!item.hidden) shown++;
       }
       grid.append(...(order ? [...items].sort(order) : items));
-      status.textContent = !search && !type ? "" : shown ? `${shown} page${shown === 1 ? "" : "s"}` : "Nothing found.";
+      status.textContent = !search && !type ? "" : shown ? `${shown} ${shown === 1 ? "story" : "stories"}` : "Nothing found.";
       if (pages) pages.hidden = active;
     };
 

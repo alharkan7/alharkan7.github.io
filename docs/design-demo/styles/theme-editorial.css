@@ -356,7 +356,7 @@ body[data-theme="editorial"] .filter-pill.is-active {
   border-color: var(--ink);
 }
 
-/* Visual Pages: Lead Spotlight + 3-col Editorial Grid */
+/* Data Stories: Lead Spotlight + 3-col Editorial Grid */
 body[data-theme="editorial"] .visual-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -357,7 +357,7 @@ body[data-theme="fieldguide"] .filter-pill.is-active {
   color: var(--bg);
 }
 
-/* Visual Pages: Tactile Offset-Shadow Cards */
+/* Data Stories: Tactile Offset-Shadow Cards */
 body[data-theme="fieldguide"] .visual-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

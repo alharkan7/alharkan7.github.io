@@ -13,7 +13,7 @@ const cover = (url: string) => `${url}${url.includes("?") ? "&" : "?"}tr=w-800`;
 ---
 
 <section id="visuals" class="home-visuals">
-  <div class="ui-col"><h2 class="ui-title">Visual Pages</h2></div>
+  <div class="ui-col"><h2 class="ui-title">Data Stories</h2></div>
   {scenes.length > 0 && <div class="home-stage" data-particles>
     <canvas role="img" aria-label={scenes[0].about}></canvas>
     {scenes.length > 1 && <button class="ui-quiet" type="button" data-step="-1" aria-label="Previous visualization"><Icon name="lucide:chevron-left" width={26} height={26} aria-hidden="true" /></button>}
@@ -62,7 +62,7 @@ const cover = (url: string) => `${url}${url.includes("?") ? "&" : "?"}tr=w-800`;
     </div>
     <div class="ui-more">
       {groups[1].length > 0 && <button class="ui-quiet" type="button" aria-expanded="false" aria-controls="more-visuals" data-less="Show less">Show more</button>}
-      <a class="ui-quiet" href="/data" aria-label={`All ${featuredProjects.length} visual pages`}>All {featuredProjects.length}<Icon name="lucide:arrow-right" width={15} height={15} aria-hidden="true" /></a>
+      <a class="ui-quiet" href="/data" aria-label={`All ${featuredProjects.length} data stories`}>All {featuredProjects.length}<Icon name="lucide:arrow-right" width={15} height={15} aria-hidden="true" /></a>
     </div>
   </div>
 </section>
