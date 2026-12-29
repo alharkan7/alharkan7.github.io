@@ -22,7 +22,7 @@ const shorten = (text: string, limit = 200) =>
 /** A guide to the site for AI agents, in the format described at llmstxt.org. */
 export const GET: APIRoute = ({ site }) => {
   const link = (name: string, url: string, about = "") =>
-    `- [${oneLine(name).replace(/[[\]]/g, "\\$&")}](${new URL(url, site).href})${about && `: ${oneLine(about)}`}`;
+    `- [${oneLine(name).replace(/[\\[\]]/g, "\\$&")}](${new URL(url, site).href})${about && `: ${oneLine(about)}`}`;
 
   const posts = Object.values(import.meta.glob<Post>("../posts/blog/*.{md,mdx}", { eager: true }))
     .map(({ frontmatter, file }) => ({
