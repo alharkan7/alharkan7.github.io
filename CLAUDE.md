@@ -139,6 +139,10 @@ theme:
 
 Frontmatter values override external config values. See `docs/scrollytelling.md` for complete documentation.
 
+## Design System
+
+Before building or restyling any page or component, read `docs/design-system.md`. The landing page is the visual reference, and shared styles are in `src/styles/ui.css`.
+
 ## Client-Side Authentication
 
 This project uses a unique **client-side only authentication** strategy to work with static hosting:
