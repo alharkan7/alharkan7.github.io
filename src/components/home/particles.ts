@@ -1,10 +1,10 @@
-import { particleProjects } from "../../content/featured.ts";
+import { homeVisualProjects } from "../../content/featured.ts";
 import { PARTICLE_COUNT, TONES, type Dot, type DotData } from "../../content/visual-particles.ts";
 
 const SCENE_MS = 6500;
 const TURN = Math.PI * 2;
 
-const projectsByUrl = new Map(particleProjects.map((project) => [project.url, project]));
+const projectsByUrl = new Map(homeVisualProjects.map((project) => [project.url, project]));
 
 /** Resolve by URL, not a hardcoded position in a parallel scene array. */
 function buildScenes(captions: HTMLElement[], data: DotData): Dot[][] {
@@ -140,9 +140,14 @@ export function startParticles(section: HTMLElement, signal: AbortSignal) {
 
   const load = async () => {
     try {
-      const response = await fetch("/assets/home-dots.json", { signal });
-      if (!response.ok) return;
-      scenes = buildScenes(captions, await response.json());
+      let data: DotData = { galaxy: [], map: [], periods: [] };
+      if (captions.some((caption) => projectsByUrl.get(caption.dataset.scene ?? "")?.particle.requiresData)) {
+        const response = await fetch("/assets/home-dots.json", { signal });
+        if (!response.ok) return;
+        data = await response.json();
+      }
+      if (signal.aborted) return;
+      scenes = buildScenes(captions, data);
       position = scenes[scene].map(([x, y]) => [x, y]);
       sceneStart = performance.now();
       wake();

@@ -1,26 +1,28 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { featuredProjects, particleProjects } from "../src/content/featured.ts";
+import { featuredProjects, homeVisualProjects } from "../src/content/featured.ts";
 import { PARTICLE_COUNT, TONES } from "../src/content/visual-particles.ts";
 
 const data = JSON.parse(readFileSync(new URL("../public/assets/home-dots.json", import.meta.url), "utf8"));
 const originalUrls = ["/youtube-galaxy", "/sebaran-sppg", "/bahasa-nusantara", "/vast-timeline"];
 
-test("every featured page has one custom scene, in carousel order", () => {
-  assert.equal(particleProjects.length, featuredProjects.length);
-  assert.deepEqual(particleProjects.slice(0, 4).map((p) => p.url), originalUrls);
-  assert.equal(new Set(particleProjects.map((p) => p.url)).size, featuredProjects.length);
-  assert.equal(new Set(particleProjects.map((p) => p.particle.build)).size, featuredProjects.length);
+test("homepage selection contains only opted-in projects in configured order", () => {
+  const orders = homeVisualProjects.map((p) => p.particle.order ?? Number.MAX_SAFE_INTEGER);
+  assert.deepEqual(orders, [...orders].sort((a, b) => a - b));
+  assert.deepEqual(new Set(homeVisualProjects), new Set(featuredProjects.filter((p) => p.particle.showOnHome)));
+  assert.equal(new Set(featuredProjects.map((p) => p.url)).size, featuredProjects.length);
+  assert.equal(new Set(featuredProjects.map((p) => p.particle.build)).size, featuredProjects.length);
 });
 
 test("every scene is deterministic and has the same valid particle count", () => {
   const geometries = new Set();
-  for (const { url, particle } of particleProjects) {
+  for (const { url, particle } of featuredProjects) {
     assert.ok(particle.about.trim(), url);
-    const dots = particle.build(data);
+    const source = particle.requiresData ? data : { galaxy: [], map: [], periods: [] };
+    const dots = particle.build(source);
     assert.equal(dots.length, PARTICLE_COUNT, url);
-    assert.deepEqual(dots, particle.build(data), url);
+    assert.deepEqual(dots, particle.build(source), url);
     for (const [x, y, tone] of dots) {
       assert.ok(Number.isFinite(x) && Number.isFinite(y), url);
       assert.ok(Number.isInteger(tone) && tone >= 0 && tone < TONES.length, url);
@@ -34,13 +36,13 @@ test("every scene is deterministic and has the same valid particle count", () =>
 });
 
 test("the original data-backed galaxy and map still use their existing coordinates", () => {
-  assert.deepEqual(particleProjects[0].particle.build(data),
+  assert.deepEqual(featuredProjects.find((p) => p.url === originalUrls[0]).particle.build(data),
     data.galaxy.map(([x, y, tone]) => [x / 1600, y / 1600, tone]));
-  assert.deepEqual(particleProjects[1].particle.build(data),
+  assert.deepEqual(featuredProjects.find((p) => p.url === originalUrls[1]).particle.build(data),
     data.map.map(([x, y, size]) => [x / 1000, y / 1000, [3, 0, 1, 2][size]]));
 });
 
-test("canvas renderer follows caption URLs and advances across all registered scenes", async () => {
+test("canvas renderer follows caption URLs and advances across selected scenes and loads data only when needed", async () => {
   // Minimal DOM/canvas stubs exercise the existing renderer, not visual appearance.
   const { startParticles } = await import("../src/components/home/particles.ts");
   const cleanup = [];
@@ -72,7 +74,8 @@ test("canvas renderer follows caption URLs and advances across all registered sc
     addEventListener() {},
   };
   // Deliberately reverse the DOM order to verify URL-based lookup, not index coupling.
-  const ordered = [...particleProjects].reverse();
+  const ordered = [...homeVisualProjects].reverse();
+  if (!ordered.length) return;
   const captions = ordered.map((p, i) => ({
     dataset: { scene: p.url },
     active: i === 0,
@@ -97,7 +100,11 @@ test("canvas renderer follows caption URLs and advances across all registered sc
       disconnect() {}
     });
     install("ResizeObserver", class { observe() {} disconnect() {} });
-    install("fetch", async () => ({ ok: true, json: async () => data }));
+    let fetches = 0;
+    install("fetch", async () => {
+      fetches++;
+      return { ok: true, json: async () => data };
+    });
     startParticles(section, controller.signal);
     onSeen([{ isIntersecting: true }]);
     await new Promise((resolve) => setImmediate(resolve));
@@ -119,6 +126,7 @@ test("canvas renderer follows caption URLs and advances across all registered sc
     handlers.get("-1")();
     draw();
     assert.equal(label, ordered.at(-1).particle.about);
+    assert.equal(fetches, Number(ordered.some((p) => p.particle.requiresData)));
   } finally {
     controller.abort();
     cleanup.reverse().forEach((restore) => restore());

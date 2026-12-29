@@ -5,17 +5,20 @@ project has a required `particle` configuration with a caption and its own
 geometry generator. No featured HTML page needs to contain animation code.
 
 - `src/content/featured.ts`: title, URL, cover, particle caption and generator.
-  The optional `particle.order` pins scenes ahead of the rest of the list;
-  the remaining scenes follow the featured project order.
+  Add `particle.showOnHome: true` to include a project in both the homepage
+  carousel and the cover-image list. Both use the same ordering
+  (`particle.order`, then featured project order for unranked entries).
 - `src/content/visual-particles.ts`: pure, topic-specific geometry functions and
   shared helpers. Each returns exactly `PARTICLE_COUNT` (2,200) dots.
 - `src/components/home/VisualPages.astro`: creates captions and links from the
-  same featured collection. The existing curated cover-image quick links are
-  separate from the slideshow.
+  same curated collection (`homeVisualProjects`) as the cover-image quick links.
+  The first four links appear initially; the remaining selected links are
+  available under Show more.
 - `src/components/home/particles.ts`: the shared canvas renderer and morphing,
   playback, pointer and accessibility behavior. It resolves scenes by URL.
 - `public/assets/home-dots.json`: the original galaxy, SPPG map and timeline
-  source data. These existing shapes remain unchanged.
+  source data. These existing shapes remain unchanged. The renderer only fetches
+  this asset if a selected scene has `particle.requiresData: true`.
 
 ## Add a featured visual page
 
@@ -32,15 +35,23 @@ geometry generator. No featured HTML page needs to contain animation code.
    },
    ```
 
-3. The title/link/caption and particle scene appear in the homepage carousel
-   automatically. Set `particle.title` to override its caption title, or
-   `particle.order` to pin it earlier in the sequence.
+3. To show this project on the homepage, set `particle.showOnHome: true` and
+   optionally set `particle.order`. It then appears in both the carousel and
+   the cover-image list. Leave the flag unset/false to keep the project on
+   the full Visual Pages collection (/data) without adding to the homepage.
+   Set `particle.title` to override the carousel caption title.
+
+The current selection is the existing eight homepage cover links (including
+the four under Show more). All other custom shapes remain available for
+future curation. Aim for a compact selection rather than showing the entire
+catalogue; there is no hardcoded cap.
 
 A geometry function outputs `[x, y, tone]` tuples, centered at (0, 0).
 Aim for x within ±0.5 and y within ±0.32 for new scenes. Tones are integer
 indices into the shared eight-color palette. Use seeded randomness for
 consistent results. All scenes must have the same dot count so they can morph
-smoothly. Generators receive the existing dot-data asset if they need it.
+smoothly. Set `requiresData: true` if a generator needs the existing
+dot-data asset; standalone geometry receives empty source arrays.
 For new data-backed visualizations, supply your own normalized coordinates
 through a generator rather than simulating measured results. Illustrative
 scenes must be described as illustrative, not factual charts.

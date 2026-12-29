@@ -25,7 +25,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-07-03",
     url: "/youtube-galaxy",
-    particle: { build: shapes.youtubeGalaxy, about: "4,985 videos I’ve watched. Similar ones sit close together.", order: 0 },
+    particle: { build: shapes.youtubeGalaxy, about: "4,985 videos I’ve watched. Similar ones sit close together.", requiresData: true },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/youtube-galaxy.png",
   },
   {
@@ -34,7 +34,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-01-16",
     url: "/vast-timeline",
-    particle: { build: shapes.nusantaraTimeline, about: "Eight eras, from Homo erectus to today.", order: 3 },
+    particle: { build: shapes.nusantaraTimeline, about: "Eight eras, from Homo erectus to today.", requiresData: true },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/linimasa-nusantara.png",
   },
   {
@@ -43,7 +43,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-02-17",
     url: "/bahasa-nusantara",
-    particle: { build: shapes.nusantaraLanguages, about: "The 718 languages of the Indonesian archipelago.", order: 2 },
+    particle: { build: shapes.nusantaraLanguages, about: "The 718 languages of the Indonesian archipelago." },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/bahasa-nusantara.png?updatedAt=1771319978903",
   },
   {
@@ -52,7 +52,7 @@ const rawProjects: FeaturedProject[] = [
     type: "research",
     date: "2026-02-24",
     url: "/media-effects-election",
-    particle: { build: shapes.mediaElection, about: "Illustrative pathways between media and election outcomes." },
+    particle: { build: shapes.mediaElection, about: "Illustrative pathways between media and election outcomes.", showOnHome: true, order: 0 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/media-election-2019.png",
   },
   {
@@ -62,7 +62,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-02-08",
     url: "/goodnews-garden",
-    particle: { build: shapes.goodNewsGarden, about: "Illustrative flowers representing clusters of good-news narratives." },
+    particle: { build: shapes.goodNewsGarden, about: "Illustrative flowers representing clusters of good-news narratives.", showOnHome: true, order: 2 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/goodnews-garden.png",
   },
   {
@@ -71,7 +71,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-06-05",
     url: "/sebaran-sppg",
-    particle: { build: shapes.sppgMap, about: "30,231 SPPG locations across Indonesia, on a 3D map.", order: 1, title: "Sebaran SPPG se-Indonesia" },
+    particle: { build: shapes.sppgMap, about: "30,231 SPPG locations across Indonesia, on a 3D map.", title: "Sebaran SPPG se-Indonesia", requiresData: true },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/sebaran-lokasi-sppg.png",
   },
   {
@@ -81,7 +81,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-02-04",
     url: "/labor-market-analysis",
-    particle: { build: shapes.jakartaJobs, about: "Illustrative mosaic of Jakarta’s job vacancies." },
+    particle: { build: shapes.jakartaJobs, about: "Illustrative mosaic of Jakarta’s job vacancies.", showOnHome: true, order: 1 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/job-market-analysis-2.png",
   },
   {
@@ -90,7 +90,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-02-21",
     url: "/national-budget",
-    particle: { build: shapes.nationalBudget, about: "Illustrative stacked bars representing the progression of the national budget." },
+    particle: { build: shapes.nationalBudget, about: "Illustrative stacked bars representing the progression of the national budget.", showOnHome: true, order: 4 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/national-budget.png",
   },
   {
@@ -99,7 +99,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-01-02",
     url: "/pdrb-iklh",
-    particle: { build: shapes.economyEnvironment, about: "Illustrative scatter of economic and environmental indicators." },
+    particle: { build: shapes.economyEnvironment, about: "Illustrative scatter of economic and environmental indicators.", showOnHome: true, order: 6 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/pdrb-iklh.png",
   },
   {
@@ -108,7 +108,7 @@ const rawProjects: FeaturedProject[] = [
     type: "analysis",
     date: "2026-03-10",
     url: "/google-trends-prediction",
-    particle: { build: shapes.electionSearchTrends, about: "Illustrative search-interest and election signals." },
+    particle: { build: shapes.electionSearchTrends, about: "Illustrative search-interest and election signals.", showOnHome: true, order: 5 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/google-trends-election.png",
   },
   {
@@ -117,7 +117,7 @@ const rawProjects: FeaturedProject[] = [
     type: "research",
     date: "2026-03-17",
     url: "/esg-perception",
-    particle: { build: shapes.esgPerception, about: "Illustrative rings for environmental, social and governance perceptions." },
+    particle: { build: shapes.esgPerception, about: "Illustrative rings for environmental, social and governance perceptions.", showOnHome: true, order: 7 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/esg-perception.png",
   },
   {
@@ -145,7 +145,7 @@ const rawProjects: FeaturedProject[] = [
     type: "visualization",
     date: "2026-01-21",
     url: "/hoax-network",
-    particle: { build: shapes.hoaxNarrative, about: "Illustrative linked clusters of hoax narratives." },
+    particle: { build: shapes.hoaxNarrative, about: "Illustrative linked clusters of hoax narratives.", showOnHome: true, order: 3 },
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/hoax-2025-network.png",
   },
   {
@@ -217,7 +217,7 @@ export const featuredProjects = sortByDate
   ? [...rawProjects].sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
   : rawProjects;
 
-/** Keep the original four first, then follow the featured collection's order. */
-export const particleProjects = [...featuredProjects].sort(
-  (a, b) => (a.particle.order ?? Number.MAX_SAFE_INTEGER) - (b.particle.order ?? Number.MAX_SAFE_INTEGER),
-);
+/** One curated selection, shared by the homepage cover list and particle carousel. */
+export const homeVisualProjects = featuredProjects
+  .filter((project) => project.particle.showOnHome === true)
+  .sort((a, b) => (a.particle.order ?? Number.MAX_SAFE_INTEGER) - (b.particle.order ?? Number.MAX_SAFE_INTEGER));

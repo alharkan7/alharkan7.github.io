@@ -1,37 +1,26 @@
 ---
 import { Icon } from "astro-icon/components";
-import { featuredProjects, particleProjects } from "../../content/featured";
+import { featuredProjects, homeVisualProjects } from "../../content/featured";
 
-const scenes = particleProjects.map(({ url, title, shortTitle, particle }) => ({
+const scenes = homeVisualProjects.map(({ url, title, shortTitle, particle }) => ({
   url,
   title: particle.title ?? shortTitle ?? title,
   about: particle.about,
 }));
 
-const picks = [
-  "/media-effects-election",
-  "/labor-market-analysis",
-  "/goodnews-garden",
-  "/hoax-network",
-  "/national-budget",
-  "/google-trends-prediction",
-  "/pdrb-iklh",
-  "/esg-perception",
-].flatMap((url) => featuredProjects.find((project) => project.url === url) ?? []);
-
-const groups = [picks.slice(0, 4), picks.slice(4)];
+const groups = [homeVisualProjects.slice(0, 4), homeVisualProjects.slice(4)];
 const cover = (url: string) => `${url}${url.includes("?") ? "&" : "?"}tr=w-800`;
 ---
 
 <section id="visuals" class="home-visuals">
   <div class="ui-col"><h2 class="ui-title">Visual Pages</h2></div>
-  <div class="home-stage" data-particles>
+  {scenes.length > 0 && <div class="home-stage" data-particles>
     <canvas role="img" aria-label={scenes[0].about}></canvas>
-    <button class="ui-quiet" type="button" data-step="-1" aria-label="Previous visualization"><Icon name="lucide:chevron-left" width={26} height={26} aria-hidden="true" /></button>
-    <button class="ui-quiet" type="button" data-step="1" aria-label="Next visualization"><Icon name="lucide:chevron-right" width={26} height={26} aria-hidden="true" /></button>
-  </div>
+    {scenes.length > 1 && <button class="ui-quiet" type="button" data-step="-1" aria-label="Previous visualization"><Icon name="lucide:chevron-left" width={26} height={26} aria-hidden="true" /></button>}
+    {scenes.length > 1 && <button class="ui-quiet" type="button" data-step="1" aria-label="Next visualization"><Icon name="lucide:chevron-right" width={26} height={26} aria-hidden="true" /></button>}
+  </div>}
   <div class="ui-col">
-    <div class="home-scenes">
+    {scenes.length > 0 && <div class="home-scenes">
       <div>
         {scenes.map(({ url, title, about }, index) => (
           <div data-scene={url} data-active={index === 0 ? "" : undefined}>
@@ -44,7 +33,7 @@ const cover = (url: string) => `${url}${url.includes("?") ? "&" : "?"}tr=w-800`;
         <Icon name="lucide:pause" width={18} height={18} aria-hidden="true" />
         <Icon name="lucide:play" width={18} height={18} aria-hidden="true" />
       </button>
-    </div>
+    </div>}
 
     <div class="ui-list">
       {groups.map((group, index) => {
@@ -72,7 +61,7 @@ const cover = (url: string) => `${url}${url.includes("?") ? "&" : "?"}tr=w-800`;
       })}
     </div>
     <div class="ui-more">
-      <button class="ui-quiet" type="button" aria-expanded="false" aria-controls="more-visuals" data-less="Show less">Show more</button>
+      {groups[1].length > 0 && <button class="ui-quiet" type="button" aria-expanded="false" aria-controls="more-visuals" data-less="Show less">Show more</button>}
       <a class="ui-quiet" href="/data" aria-label={`All ${featuredProjects.length} visual pages`}>All {featuredProjects.length}<Icon name="lucide:arrow-right" width={15} height={15} aria-hidden="true" /></a>
     </div>
   </div>
