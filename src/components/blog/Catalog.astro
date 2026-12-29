@@ -23,7 +23,7 @@ const permalink = new URL(catalogUrl(category, category === "blog" ? page : 1), 
     <div class="post-heading">
       <h1 class="ui-title">{title}</h1>
       <a class="ui-quiet post-search" href="/search">
-        <Icon name="lucide:search" width={17} height={17} aria-hidden="true" />Search posts
+        <Icon name="lucide:search" width={17} height={17} aria-hidden="true" />Search
       </a>
     </div>
     <PostRows posts={posts.slice((page - 1) * pageSize, page * pageSize)} />
