@@ -14,7 +14,7 @@ const { current = "", landing = false } = Astro.props;
 const inLibrary = current === "library" || librarySources.some(({ path }) => path === `/${current}`);
 const links = [
   { label: "Library", href: landing ? "#library" : "/library", on: inLibrary },
-  { label: "Blog", href: landing ? "#blog" : "/1", on: current === "blog" },
+  { label: "Blog", href: landing ? "#blog" : "/blog", on: current === "blog" },
   { label: "Data Stories", href: landing ? "#visuals" : "/data", on: current === "data" },
   { label: "Apps", href: landing ? "#apps" : allApps.url, on: false },
 ];

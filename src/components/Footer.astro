@@ -13,7 +13,7 @@ const { landing = false } = Astro.props;
 const archive = [
   ["Threads", "/threads"],
   ["Reels", "/reels"],
-  ["Theories", "/ptm"],
+  ["Theories", "/theories"],
   ["Stories", "/stories"],
   ["Misc.", "/misc"],
 ];
@@ -32,7 +32,7 @@ const archive = [
     <div class="site-footer-links">
       <nav class="site-nav" aria-label="Footer">
         <a class="ui-quiet" href="/library">Library</a>
-        <a class="ui-quiet" href="/1">Blog</a>
+        <a class="ui-quiet" href="/blog">Blog</a>
         <a class="ui-quiet" href="/data">Data Stories</a>
         <a class="ui-quiet" href={allApps.url} target="_blank" rel="noopener noreferrer">Apps</a>
         {!landing && <ContactMenu />}

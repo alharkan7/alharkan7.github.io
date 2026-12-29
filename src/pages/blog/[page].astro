@@ -1,6 +1,6 @@
 ---
-import Catalog from "../components/blog/Catalog.astro";
-import { catalogPaths } from "../lib/posts";
+import Catalog from "../../components/blog/Catalog.astro";
+import { catalogPaths } from "../../lib/posts";
 
 export const prerender = true;
 export const getStaticPaths = () => catalogPaths("blog");

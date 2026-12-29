@@ -71,10 +71,10 @@ ${posts.map(({ title, path, description, date }) => link(title, path, `${date.ge
 
 ## Optional
 
-${link("All posts", "/1")}
+${link("All posts", "/blog")}
 ${link("RSS feed", "/rss.xml", "Every post, with dates")}
 ${link("Sitemap", "/sitemap-index.xml")}
-${link("Theories", "/ptm", "Doctoral coursework on viral-based policy in Indonesia, in Indonesian")}
+${link("Theories", "/theories", "Doctoral coursework on viral-based policy in Indonesia, in Indonesian")}
 ${link("Stories", "/stories")}
 ${link("Misc.", "/misc")}
 ${link("Threads", "/threads")}
