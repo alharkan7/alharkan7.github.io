@@ -35,11 +35,12 @@ main.page:has(.library-page) > .container { max-width: calc(800px + 48px); paddi
 .library-form input[type="search"]:focus { outline: none; }
 .library-page button { cursor: pointer; font: inherit; }
 .library-form button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ink); color: var(--bg); }
+.library-reset { text-decoration: none; }
 .library-pagination button, .library-reset, .library-state button { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0; border: 0; background: none; color: var(--library-ink); font-size: 15px; font-weight: 500; }
 .library-filters { display: flex; flex-wrap: wrap; justify-content: center; max-width: 640px; margin: 16px auto 0; }
 .library-filters :is(a, button) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--library-muted); font-size: 14px; text-decoration: none; transition: color .2s; }
 .library-filters :is(a, button):hover { color: var(--library-ink); opacity: 1; }
-.library-filters :is([aria-pressed="true"], [aria-current="page"]) { color: var(--library-ink); font-weight: 600; }
+.library-filters :is([aria-pressed="true"], [aria-current]) { color: var(--library-ink); font-weight: 600; }
 .library-page button:focus-visible, .library-page a:focus-visible { outline: 2px solid var(--library-accent); outline-offset: 3px; }
 .library-page button:disabled { cursor: default; opacity: .45; }
 .library-results { max-width: calc(1100px + 48px); margin: 0 auto; padding-inline: 24px; }

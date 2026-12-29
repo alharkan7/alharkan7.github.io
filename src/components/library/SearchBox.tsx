@@ -1,6 +1,6 @@
 import { ArrowRight, ListFilter, Search, MessageCircleQuestionMark } from "lucide-react";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
-import { librarySources, type LibrarySource } from "../../lib/library-types";
+import { librarySources, scopePath, type LibrarySource } from "../../lib/library-types";
 import { sourceIcons } from "./LibraryCard";
 
 interface Props {
@@ -57,8 +57,8 @@ export default function SearchBox({ mode = "search", askAvailable, value, onChan
           <legend>Search in</legend>
           {askAvailable && (
             <nav className="library-modes" aria-label="Library mode">
-              <a href="/library" aria-current={ask ? undefined : "page"}><Search size={15} aria-hidden="true" />Search</a>
-              <a href="/library?mode=ask" aria-current={ask ? "page" : undefined}><MessageCircleQuestionMark size={15} aria-hidden="true" />Ask</a>
+              <a href={scopePath(scope)} aria-current={ask ? undefined : "page"}><Search size={15} aria-hidden="true" />Search</a>
+              <a href={`/library?${new URLSearchParams([["mode", "ask"], ...scope.map((id) => ["type", id])])}`} aria-current={ask ? "page" : undefined}><MessageCircleQuestionMark size={15} aria-hidden="true" />Ask</a>
             </nav>
           )}
           {librarySources.map(({ id, label }) => {

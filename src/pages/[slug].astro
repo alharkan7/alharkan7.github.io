@@ -164,8 +164,9 @@ const list = category in catalogs ? (category as Category) : undefined;
     <div class="post-column">
       <header class="ui post-header">
         <p>
-          {list && <a class="ui-quiet" href={catalogUrl(list)}>{catalogs[list].label}</a>}
           <time>{publishDate}</time>
+          {list && publishDate && <span aria-hidden="true">·</span>}
+          {list && <a class="ui-quiet" href={catalogUrl(list)}>{catalogs[list].label}</a>}
         </p>
         <h1>{title}</h1>
       </header>

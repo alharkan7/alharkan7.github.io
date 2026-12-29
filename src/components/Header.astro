@@ -22,8 +22,8 @@ const links = [
 
 <div class="ui site-bar">
   <header class="ui-col site-header">
-    {/* The landing page already opens with the photo, so there it only shows in the phone's sticky header. */}
-    <a class:list={["site-brand", landing && "site-brand-top"]} href={landing ? "#top" : "/"} aria-label={landing ? "Back to top" : `${profile.name}, home`}><img src={profile.photo} alt="" width="28" height="28" /></a>
+    {/* The landing page already opens with the photo. */}
+    {!landing && <a class="site-brand" href="/" aria-label={`${profile.name}, home`}><img src={profile.photo} alt="" width="28" height="28" /></a>}
     <nav class="site-nav" aria-label="Main">
       {links.map(({ label, href, on }) => (
         <a class="ui-quiet" href={href} aria-current={on ? "true" : undefined} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}>{label}</a>
