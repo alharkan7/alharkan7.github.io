@@ -102,6 +102,6 @@
   .lc { transition: none; }
 }
 
-/* Citation numbers in an Ask answer jump to these cards. */
-li[id^="source-"] { scroll-margin-top: 6rem; }
-li[id^="source-"]:target .lc { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* Citation numbers in an Ask answer scroll to these cards. */
+li[id^="source-"] { scroll-margin-top: 6rem; outline: 0; }
+li[data-cited] .lc { outline: 2px solid var(--ink); outline-offset: 3px; }

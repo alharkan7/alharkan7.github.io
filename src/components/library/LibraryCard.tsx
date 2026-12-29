@@ -16,7 +16,7 @@ const hash = (value: string) => Array.from(value).reduce((total, char) => (total
 // Stored tweet text keeps X's HTML entities.
 const decodeTweet = (text: string) => text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
-export default function LibraryCard({ item, number }: { item: LibraryResult; number?: number }) {
+export default function LibraryCard({ item, number, cited }: { item: LibraryResult; number?: number; cited?: boolean }) {
   const { source, id, title, description, detail, url } = item;
   const [brokenImage, setBrokenImage] = useState(false);
   const Icon = sourceIcons[source];
@@ -72,5 +72,5 @@ export default function LibraryCard({ item, number }: { item: LibraryResult; num
     </div>;
   }
 
-  return <li id={number ? `source-${number}` : undefined}><article className="lc" data-source={source}>{content}</article></li>;
+  return <li id={number ? `source-${number}` : undefined} tabIndex={number ? -1 : undefined} data-cited={cited || undefined}><article className="lc" data-source={source}>{content}</article></li>;
 }

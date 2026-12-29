@@ -33,9 +33,9 @@ html:has(.home) { scroll-behavior: smooth; }
 .ui .home-filter fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .ui .home-filter label { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; font-size: 15px; cursor: pointer; }
 .ui .home-filter input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); }
-.ui .home-filter .home-modes { display: flex; gap: 18px; margin-bottom: 6px; padding: 0 10px; border-bottom: 1px solid var(--line); }
-.ui .home-filter .home-modes label { min-height: 44px; padding: 0; color: var(--mute); font-size: 16px; font-weight: 500; }
-.ui .home-filter .home-modes label:has(:checked) { color: var(--ink); }
+.ui .home-filter .home-modes { display: flex; margin-bottom: 8px; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.ui .home-filter .home-modes label { flex: 1; justify-content: center; min-height: 38px; padding: 0; border-radius: 99px; color: var(--mute); font-weight: 500; }
+.ui .home-filter .home-modes label:has(:checked) { background: var(--ink); color: var(--bg); }
 .ui .home-collections { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
 .ui .home-collections a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-size: 14px; }
 
