@@ -16,7 +16,21 @@ export default function LibraryAsk() {
   const [error, setError] = useState("");
   const pending = useRef<AbortController>(null);
 
-  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    // A question sent from another page, such as the home page.
+    const params = new URLSearchParams(window.location.search);
+    const question = (params.get("q") ?? "").trim().slice(0, 800);
+    if (question) {
+      const types = params.getAll("type");
+      const scope = librarySources.map(({ id }) => id).filter((id) => types.includes(id));
+      setSources(scope);
+      setQuery(question);
+      ask(question, scope);
+      // Reloading should not ask again.
+      window.history.replaceState(window.history.state, "", "/library?mode=ask");
+    }
+    return () => pending.current?.abort();
+  }, []);
 
   function resetResult() {
     pending.current?.abort();
@@ -27,10 +41,13 @@ export default function LibraryAsk() {
     setError("");
   }
 
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const prompt = query.trim();
-    if (!prompt || busy) return;
+    if (prompt && !busy) ask(prompt, sources);
+  }
+
+  async function ask(prompt: string, scope: LibrarySource[]) {
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
@@ -40,7 +57,7 @@ export default function LibraryAsk() {
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sources, query: prompt, history: history.slice(-6) }),
+        body: JSON.stringify({ sources: scope, query: prompt, history: history.slice(-6) }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);

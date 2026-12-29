@@ -1,0 +1,71 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { tweetEmbeds, threadsPageSize as pageSize } from "../../content/tweet-shorts";
+
+interface Props {
+  page?: number;
+}
+
+const { page = 1 } = Astro.props;
+const pages = Math.ceil(tweetEmbeds.length / pageSize);
+const shown = tweetEmbeds.slice((page - 1) * pageSize, page * pageSize);
+const url = (number: number) => (number === 1 ? "/threads" : `/threads/${number}`);
+---
+
+<BaseLayout
+  title="Al's Short Threads"
+  description="Collection of Short Threads by al Harkan"
+  permalink={new URL("/threads", Astro.site).href}
+  current="threads"
+>
+  <div class="post-column">
+    <header class="ui">
+      <h1 class="ui-title">Threads</h1>
+      <p class="ui-about">
+        Open any tweet to read the full thread. My{" "}
+        <a href="https://x.com/alhrkn/highlights" target="_blank" rel="noopener noreferrer">Highlights</a> on X are more up to date.
+      </p>
+    </header>
+
+    <div class="threads">
+      {shown.map((embed) => <Fragment set:html={embed} />)}
+    </div>
+
+    {pages > 1 && (
+      <nav class="ui-pages" aria-label="Pages">
+        {page > 1 ? <a href={url(page - 1)} rel="prev">Prev</a> : <span />}
+        <span>{page} of {pages}</span>
+        {page < pages ? <a href={url(page + 1)} rel="next">Next</a> : <span />}
+      </nav>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .threads {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 16px;
+    margin: 32px 0;
+  }
+
+  /* Until X's script draws a tweet, it shows as a plain card. */
+  .threads :global(blockquote) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 550px !important;
+    margin: 0 !important;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--pop);
+    font-size: 15px;
+  }
+
+  .threads :global(.twitter-tweet-rendered) {
+    width: 100% !important;
+    max-width: 550px !important;
+    margin: 0 !important;
+  }
+</style>

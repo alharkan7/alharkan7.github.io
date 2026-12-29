@@ -1,0 +1,14 @@
+---
+import { Icon } from "astro-icon/components";
+import { socials } from "../../content/profile";
+---
+
+<ul class="ui-social">
+  {socials.map(({ label, url, icon }) => (
+    <li>
+      <a class="ui-quiet" href={url} aria-label={label} title={label} {...(url.startsWith("http") && { target: "_blank", rel: "me noopener noreferrer" })}>
+        <Icon name={icon} width={19} height={19} aria-hidden="true" />
+      </a>
+    </li>
+  ))}
+</ul>

@@ -1,31 +1,11 @@
-<div>
-  <img src="https://ik.imagekit.io/raihankalla/assets/profile-pic.webp" alt="Headshot of al Harkan" />
-  <p>
-    Hi, I'm <strong>al Harkan</strong> —a Sr. AI Engineer & Researcher; currently pursuing
-    a Doctorate in Computational Communication. You can connect with me on <a
-      href="https://x.com/alhrkn"
-      target="_blank"><b>Twitter</b></a
-    > or <a href="https://linkedin.com/in/alharkan" target="_blank"
-      ><b>LinkedIn</b></a
-    >.
-  </p>
-</div>
+---
+import { profile } from "../content/profile";
+---
 
-<style>
-  div {
-    align-items: center;
-    display: flex;
-  }
-
-  img {
-    width: 100px;
-    height: 100px;
-    border-radius: 100px;
-    display: block;
-    margin-right: 20px;
-  }
-
-  p {
-    font-size: 1.125rem;
-  }
-</style>
+<aside class="post-author">
+  <img src={profile.photo} alt="" width="56" height="56" loading="lazy" />
+  <div>
+    <p><a href="/">{profile.name}</a></p>
+    <p>{profile.intro} <a class="ui-quiet" href="/contact">Get in touch</a></p>
+  </div>
+</aside>

@@ -187,14 +187,6 @@
     };
     return opacities[level] || "0.4";
   }
-
-  function getBarColor(level) {
-    // Make h1 darker than other headings
-    if (level === 1) {
-      return "var(--primary-color-dark, #2c5a63)"; // Darker shade for h1
-    }
-    return "var(--primary-color)"; // Regular color for other headings
-  }
 </script>
 
 <!-- Headings Map Trigger Area - Only show if headings exist -->
@@ -229,7 +221,7 @@
             heading.level,
           )}; opacity: {getBarOpacity(
             heading.level,
-          )}; --bar-color: {getBarColor(heading.level)};"
+          )};"
           on:click={() => scrollToHeading(heading.id)}
           role="button"
           tabindex="0"
@@ -283,20 +275,10 @@
     pointer-events: all;
   }
 
-  @keyframes fadeInOut {
-    0%,
-    100% {
-      opacity: 0.4;
-    }
-    50% {
-      opacity: 0.9;
-    }
-  }
-
   .heading-bar {
     position: relative;
     height: 2px;
-    background: var(--bar-color, var(--text-secondary));
+    background: var(--mute);
     border-radius: 2px;
     cursor: pointer;
     transition:
@@ -320,24 +302,9 @@
 
   .heading-bar:hover,
   .heading-bar.active {
-    background: var(--bar-color, var(--primary-color));
+    background: var(--ink);
     transform: scaleY(2) scaleX(1.2);
     transform-origin: left center;
-  }
-
-  .heading-bar.active {
-    box-shadow: 0 0 8px var(--bar-color, var(--primary-color));
-    animation: pulse 2s infinite;
-  }
-
-  @keyframes pulse {
-    0%,
-    100% {
-      opacity: var(--original-opacity);
-    }
-    50% {
-      opacity: 1;
-    }
   }
 
   .heading-tooltip {
@@ -345,16 +312,16 @@
     left: 30px;
     top: 50%;
     transform: translateY(-50%);
-    background-color: var(--background-body);
-    color: var(--text-main);
+    background-color: var(--pop);
+    color: var(--ink);
     padding: 5px 10px;
-    border-radius: 4px;
-    font-family: var(--font-family-serif, "Plus Jakarta Sans", sans-serif);
+    border-radius: 10px;
+    font-family: var(--font-family-sans);
     font-size: 15px;
     line-height: 1.5;
     letter-spacing: 0;
     white-space: nowrap;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 16px 32px -20px #0006;
     border: 1px solid var(--border-color);
     opacity: 0;
     pointer-events: none;

@@ -104,7 +104,7 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
       <section className="library-results" aria-busy={loading} aria-label="Search results">
         {query && <header className="library-results-heading">
           <div>
-            <h2 id="library-results-title">Search Results:</h2>
+            <h2 id="library-results-title">Search Results</h2>
             {/* <p>Matching “{query}”</p> */}
           </div>
           <button className="library-reset" type="button" onClick={clear}>

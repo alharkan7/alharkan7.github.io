@@ -1,5 +1,6 @@
 // One page of a public collection at a time. These tables are readable by anonymous visitors.
 import { getDatabase } from "./collection-db.server";
+import type { LibrarySource } from "./library-types";
 
 export interface Paged<T> {
   rows: T[];
@@ -9,6 +10,12 @@ export interface Paged<T> {
 }
 
 export const readParam = (url: URL, name: string) => (url.searchParams.get(name) ?? "").trim().slice(0, 160);
+
+/** Collection pages once had their own search. Old links to one now open the library search, set to that collection. */
+export function movedSearch(url: URL, source: LibrarySource) {
+  const query = readParam(url, "search") || readParam(url, "q");
+  return query && `/library?${new URLSearchParams({ q: query, type: source })}`;
+}
 
 function paging(total: number, requested: string, size: number) {
   const pages = Math.max(1, Math.ceil(total / size));
@@ -25,16 +32,13 @@ export interface Video {
   thumbnail_url: string | null;
 }
 
-export async function getVideos(filters: { search: string; year: string; channel: string; page: string; limit: number }) {
+export async function getVideos(filters: { year: string; channel: string; page: string; limit: number }) {
   const sql = getDatabase();
-  const { search, year, channel } = filters;
+  const { year, channel } = filters;
   const visible = sql`title IS NOT NULL AND title <> 'Private video'`;
   const inYear = year ? sql`to_char(published_at AT TIME ZONE 'UTC', 'YYYY') = ${year}` : sql`TRUE`;
   const inChannel = channel ? sql`video_owner_channel_id = ${channel}` : sql`TRUE`;
-  const found = search
-    ? sql`strpos(lower(concat_ws(' ', title, video_owner_channel_title)), lower(${search})) > 0`
-    : sql`TRUE`;
-  const where = sql`${visible} AND ${inYear} AND ${inChannel} AND ${found}`;
+  const where = sql`${visible} AND ${inYear} AND ${inChannel}`;
 
   const [[{ total }], years, channels, [{ latest }]] = await Promise.all([
     sql<{ total: number }[]>`SELECT count(*)::int AS total FROM public.liked_videos WHERE ${where}`,
@@ -66,13 +70,12 @@ export interface Repo {
   star_list_names: string[] | null;
 }
 
-export async function getStars(filters: { search: string; category: string; page: string }) {
+export async function getStars(filters: { category: string; page: string }) {
   const sql = getDatabase();
-  const { search, category } = filters;
+  const { category } = filters;
   const visible = sql`is_public IS DISTINCT FROM FALSE`;
   const where = sql`${visible}
-    AND ${category ? sql`${category} = ANY(star_list_names)` : sql`TRUE`}
-    AND ${search ? sql`strpos(lower(concat_ws(' ', full_name, description)), lower(${search})) > 0` : sql`TRUE`}`;
+    AND ${category ? sql`${category} = ANY(star_list_names)` : sql`TRUE`}`;
 
   const [[{ total }], categories, [{ latest }]] = await Promise.all([
     sql<{ total: number }[]>`SELECT count(*)::int AS total FROM public.github_stars WHERE ${where}`,
@@ -95,18 +98,16 @@ export interface Reading {
   added: Date | null;
 }
 
-export async function getReadings(filters: { search: string; page: string; limit: number }) {
+export async function getReadings(filters: { page: string; limit: number }) {
   const sql = getDatabase();
-  const { search } = filters;
-  const where = search ? sql`strpos(lower(concat_ws(' ', title, url)), lower(${search})) > 0` : sql`TRUE`;
   const [[{ total }], [{ latest }]] = await Promise.all([
-    sql<{ total: number }[]>`SELECT count(*)::int AS total FROM public.reading_list WHERE ${where}`,
+    sql<{ total: number }[]>`SELECT count(*)::int AS total FROM public.reading_list`,
     sql<{ latest: Date | null }[]>`SELECT max(created_at) AS latest FROM public.reading_list`,
   ]);
   const { offset, ...paged } = paging(total, filters.page, filters.limit);
   // Chrome stores the time an article was saved in milliseconds.
   const rows = await sql<Reading[]>`
-    SELECT url, title, to_timestamp(creation_time / 1000.0) AS added FROM public.reading_list WHERE ${where}
+    SELECT url, title, to_timestamp(creation_time / 1000.0) AS added FROM public.reading_list
     ORDER BY creation_time DESC NULLS LAST, id DESC LIMIT ${filters.limit} OFFSET ${offset}`;
   return { ...paged, rows: [...rows], latest };
 }
@@ -126,7 +127,7 @@ export interface Bookmark {
   date_added: string | null;
 }
 
-export async function getBookmarks(filters: { search: string; folder: string; page: string }, shownFolders: string[]) {
+export async function getBookmarks(filters: { folder: string; page: string }, shownFolders: string[]) {
   const sql = getDatabase();
   // Only the listed folder names are published, at every depth, under the bookmarks bar and "other bookmarks".
   const tree = await sql<{ id: number; name: string; parent: number | null; own: number }[]>`
@@ -149,12 +150,10 @@ export async function getBookmarks(filters: { search: string; folder: string; pa
     count: within(folder.id).reduce((sum, id) => sum + (tree.find((f) => f.id === id)?.own ?? 0), 0),
   }));
   const current = folders.find((folder) => String(folder.id) === filters.folder);
-  const { search } = filters;
 
-  // A search covers the open folder and everything in it. Browsing lists only the folder's own bookmarks.
-  const ids = search ? (current ? within(current.id) : tree.map((f) => f.id)) : current ? [current.id] : [];
-  const where = sql`type = 'url' AND parent_id = ANY(${ids}::int[])
-    AND ${search ? sql`strpos(lower(concat_ws(' ', name, url)), lower(${search})) > 0` : sql`TRUE`}`;
+  // Lists only the folder's own bookmarks, not those in the folders inside it.
+  const ids = current ? [current.id] : [];
+  const where = sql`type = 'url' AND parent_id = ANY(${ids}::int[])`;
   const [[{ total }], [{ latest }]] = await Promise.all([
     sql<{ total: number }[]>`SELECT count(*)::int AS total FROM public.chrome_bookmarks WHERE ${where}`,
     sql<{ latest: Date | null }[]>`SELECT max(created_at) AS latest FROM public.chrome_bookmarks`,

@@ -3,40 +3,40 @@
 @tailwind utilities;
 
 :root {
-  --background-body: #ffffff;
-  --background-header: rgba(255, 255, 255, 0.8);
-  --text-main: #18181b;
-  /* Zinc 900 */
-  --text-secondary: #52525b;
-  /* Zinc 600 */
-  --primary-color: #0d9488;
-  /* Teal 600 - Soft Tosca Green */
-  --font-family-serif: 'Plus Jakarta Sans', sans-serif;
-  /* Modern/Friendly Geometric Headings */
-  --font-family-sans: 'Manrope', system-ui, sans-serif;
-  /* Clean Modern Body */
-  /* Custom variables for components */
-  --border-color: #e4e4e7;
-  /* Zinc 200 */
-  --background-alt: #f4f4f5;
-  /* Zinc 100 */
+  --bg: #fdfdfc;
+  --band: #e8eef3;
+  --ink: #1b1b19;
+  --mute: #6a6a65;
+  --line: #e6e6e2;
+  --pop: #fff;
+  --ease: cubic-bezier(0.3, 0, 0.1, 1);
+
+  --background-body: var(--bg);
+  --background-header: var(--bg);
+  --background-alt: #f4f5f4;
+  --text-main: var(--ink);
+  --text-secondary: var(--mute);
+  --border-color: var(--line);
+  --primary-color: #3f6d97;
+  --font-family-sans: "Hanken Grotesk", system-ui, sans-serif;
+  --font-family-serif: var(--font-family-sans);
 }
 
 :root.theme-dark {
-  --background-body: #09090b;
-  /* Zinc 950 */
-  --background-header: rgba(9, 9, 11, 0.8);
-  --text-main: #f4f4f5;
-  /* Zinc 100 */
-  --text-secondary: #a1a1aa;
-  /* Zinc 400 */
-  --primary-color: #2dd4bf;
-  /* Teal 400 - Soft Glowing Tosca */
-  /* Custom variable overrides for dark theme */
-  --border-color: #3f3f46;
-  /* Zinc 700 - Improved contrast for dark mode */
-  --background-alt: #18181b;
-  /* Zinc 900 */
+  color-scheme: dark;
+  --bg: #111110;
+  --band: #262e36;
+  --ink: #ededea;
+  --mute: #a0a09a;
+  --line: #2b2b29;
+  --pop: #1a1a18;
+
+  --background-alt: #1a1a18;
+  --primary-color: #6f9fcb;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary-color) 24%, transparent);
 }
 
 html {
@@ -74,14 +74,14 @@ h4,
 h5,
 h6 {
   font-family: var(--font-family-serif);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   margin: 0 0 0.5em 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.026em;
 }
 
 h1 {
-  font-size: 3.5em;
+  font-size: clamp(28px, 4vw, 40px);
   margin: 0 0 0.8em 0;
 }
 
@@ -118,7 +118,7 @@ ol {
   margin: 1.2em 0;
   word-wrap: break-word;
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 ol,
@@ -181,29 +181,19 @@ h6 a:hover {
   opacity: 1;
 }
 
-p a {
-  text-decoration: none;
-  box-shadow: inset 0 -0.12em 0 var(--primary-color);
-  -webkit-transition: box-shadow 0.2s ease-in-out, color 0.2s ease-in-out;
-  transition: box-shadow 0.2s ease-in-out, color 0.2s ease-in-out;
+/* Links in text */
+:is(p, li) a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.2s;
 }
 
-p a:hover {
-  box-shadow: inset 0 -1.5em 0 var(--primary-color);
-  color: #fff;
-}
-
-/* Links in lists */
-li a {
-  color: var(--primary-color);
-  text-decoration: none;
-  box-shadow: inset 0 -0.12em 0 var(--primary-color);
-  transition: box-shadow 0.2s ease-in-out, color 0.2s ease-in-out;
-}
-
-li a:hover {
-  box-shadow: inset 0 -1.5em 0 var(--primary-color);
-  color: #fff;
+:is(p, li) a:hover {
+  color: inherit;
+  text-decoration-color: currentColor;
+  opacity: 1;
 }
 
 img {
@@ -235,9 +225,10 @@ hr {
 code {
   font-family: 'SF Mono', menlo, inconsolata, monospace;
   font-size: calc(1em - 2px);
-  color: #555;
-  padding: 0.2em 0.4em;
-  border-radius: 2px;
+  color: inherit;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  padding: 0.15em 0.35em;
+  border-radius: 5px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   word-wrap: break-word;
@@ -255,22 +246,19 @@ pre {
 }
 
 pre code {
+  background: none;
   padding: 0;
 }
 
 blockquote {
-  background-color: var(--background-alt);
-  border-left: 4px solid var(--primary-color);
-  border-radius: 8px;
-  font-size: 1.05em;
-  font-style: normal;
   margin: 2rem 0;
-  padding: 1.5rem 2rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 0 0 0 1.4em;
+  border-left: 2px solid var(--line);
+  color: var(--mute);
 }
 
 blockquote strong {
-  color: var(--primary-color);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -470,10 +458,21 @@ td:first-child {
   width: 100%;
 }
 
-.content h1 {
-  font-size: 3em;
-  margin: 1em 0;
-}
+/* Articles */
+.content { font-size: 17px; }
+.content > :first-child { margin-top: 0; }
+.content :is(p, ul, ol) { font-size: inherit; line-height: 1.7; hyphens: manual; }
+.content :is(ul, ol) { padding-inline: 1.4em 0; }
+.content table { font-size: 15px; line-height: 1.55; hyphens: manual; }
+.content :is(th, td) { padding: 0.7em 1em 0.7em 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.content th:not([style*="right"], [style*="center"], [align]) { text-align: left; }
+.content td > p { margin: 0; }
+.content li::marker { color: var(--mute); }
+.content :is(h1, h2) { margin: 2.2em 0 0.6em; font-size: 1.5em; line-height: 1.3; }
+.content h3 { margin: 2em 0 0.5em; font-size: 1.2em; line-height: 1.4; letter-spacing: -0.015em; }
+.content :is(h4, h5, h6) { margin: 1.8em 0 0.4em; font-size: 1em; line-height: 1.5; letter-spacing: -0.01em; }
+.content :is(h1, h2, h3) + :is(h2, h3, h4) { margin-top: 1em; }
+.content :is(img, video, iframe) { border-radius: 10px; }
 
 .theme-toggle {
   display: inline-flex;
@@ -517,21 +516,8 @@ input[name='theme-toggle'] {
   z-index: -1;
 }
 
-@media (max-width: 1020px) {
-  h1 {
-    font-size: 3em;
-  }
-
-  .content h1 {
-    font-size: 2.4em;
-  }
-}
 
 @media (max-width: 480px) {
-  body {
-    font-size: 14px;
-  }
-
   p,
   ul,
   ol {
@@ -1215,7 +1201,7 @@ input[name='theme-toggle'] {
 .content {
   word-wrap: break-word;
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 /* Handle long URLs and text in various contexts */
@@ -1227,21 +1213,21 @@ h5,
 h6 {
   word-wrap: break-word;
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 /* Ensure blockquotes handle long text properly */
 blockquote {
   word-wrap: break-word;
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 /* Handle long text in list items */
 li {
   word-wrap: break-word;
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 /* Dropdowns: the native chevron ignores padding and hugs the right border, so draw our own. */
 select:not([multiple]):not([size]) {
@@ -1252,4 +1238,9 @@ select:not([multiple]):not([size]) {
   background-position: right 0.6rem center;
   background-size: 0.9em;
   padding-right: 1.9rem;
+}
+
+/* Posts give some diagram boxes a pale fill, which needs dark text in either theme. */
+:root .mermaid .node:has(> [style*="fill:"]) :is(.nodeLabel, .nodeLabel *) {
+  color: #1b1b19 !important;
 }

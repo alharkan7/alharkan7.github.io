@@ -2,6 +2,7 @@
 import { ClientRouter } from "astro:transitions";
 import "../styles/fonts.css";
 import "../styles/global.css";
+import "../styles/ui.css";
 
 export interface Props {
   title: string;
@@ -61,13 +62,13 @@ const logoURL = new URL("/assets/logo.png", currentSite).href;
 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/logo.png" />
 <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#ff6b6b" />
+<meta name="theme-color" content="#fdfdfc" />
 <link rel="alternate" type="application/rss+xml" title="al Harkan's Blog" href="/rss.xml" />
 <link rel="canonical" href={canonicalURL} />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
-  href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+  href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400..700;1,400..700&display=swap"
   rel="stylesheet"
 />
 
@@ -181,60 +182,48 @@ const logoURL = new URL("/assets/logo.png", currentSite).href;
 
 <ClientRouter />
 
-<!-- This is intentionally inlined to avoid FOUC -->
+<!-- This is intentionally inlined to avoid FOUC. Light unless dark was chosen. -->
 <script is:inline>
-  const root = document.documentElement;
-  const theme = localStorage.getItem("theme");
-  if (
-    theme === "dark" ||
-    (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches)
-  ) {
-    root.classList.add("theme-dark");
-  } else {
-    root.classList.remove("theme-dark");
+  function applyTheme() {
+    const dark = localStorage.getItem("theme") === "dark";
+    document.documentElement.classList.toggle("theme-dark", dark);
+    // The phone's status bar, above the sticky header.
+    document.querySelector('meta[name="theme-color"]').content = dark ? "#111110" : "#fdfdfc";
   }
+  applyTheme();
+  // Moving to another page replaces the classes on <html>.
+  document.addEventListener("astro:after-swap", applyTheme);
 </script>
 
-<!-- Twitter Widget Script -->
+<!-- Twitter Widget Script, loaded once a page has a tweet to show -->
 <script is:inline>
-  window.twttr = (function (d, s, id) {
-    var js,
-      fjs = d.getElementsByTagName(s)[0],
-      t = window.twttr || {};
-    if (d.getElementById(id)) return t;
-    js = d.createElement(s);
-    js.id = id;
-    js.src = "https://platform.twitter.com/widgets.js";
-    fjs.parentNode.insertBefore(js, fjs);
-
-    t._e = [];
-    t.ready = function (f) {
-      t._e.push(f);
-    };
-
-    return t;
-  })(document, "script", "twitter-wjs");
-
-  // Function to load Twitter widgets
-  function loadTwitterWidgets() {
-    if (window.twttr && window.twttr.widgets) {
-      window.twttr.widgets.load();
+  document.addEventListener("astro:page-load", () => {
+    const tweets = document.querySelectorAll(".twitter-tweet");
+    if (!tweets.length) return;
+    if (document.documentElement.classList.contains("theme-dark")) {
+      tweets.forEach((tweet) => tweet.setAttribute("data-theme", "dark"));
     }
-  }
-
-  // Load on initial page load
-  document.addEventListener("DOMContentLoaded", loadTwitterWidgets);
-
-  // Load on Astro page transitions
-  document.addEventListener("astro:page-load", loadTwitterWidgets);
-
-  // Load when Twitter script is ready
-  window.twttr.ready(loadTwitterWidgets);
+    if (window.twttr?.widgets) {
+      window.twttr.widgets.load();
+    } else if (!document.getElementById("twitter-wjs")) {
+      const script = document.createElement("script");
+      script.id = "twitter-wjs";
+      script.src = "https://platform.twitter.com/widgets.js";
+      document.head.append(script);
+    }
+  });
 </script>
 
 <!-- Mermaid Script -->
 <script>
-  import mermaid from "mermaid";
+  // Mermaid is large, so it loads with the first diagram.
+  let mermaidModule;
+  async function drawDiagrams() {
+    mermaidModule ??= import("mermaid");
+    const { default: mermaid } = await mermaidModule;
+    mermaid.initialize(buildMermaidConfig());
+    await mermaid.run();
+  }
 
   // ===== Configuration Constants =====
   const MOBILE_BREAKPOINT = 768;
@@ -343,22 +332,14 @@ const logoURL = new URL("/assets/logo.png", currentSite).href;
   }
 
   // Build complete mermaid config with theme
-  function buildMermaidConfig(startOnLoad = true) {
+  function buildMermaidConfig() {
     return {
-      startOnLoad,
+      startOnLoad: false,
       theme: "default",
       themeVariables: getMermaidThemeVariables(getCurrentTheme()),
       ...mermaidDiagramConfig,
     };
   }
-
-  // Initialize Mermaid with theme detection
-  function initializeMermaid() {
-    mermaid.initialize(buildMermaidConfig(true));
-  }
-
-  // Initialize on load
-  initializeMermaid();
 
   // ===== Event Handler Management for Cleanup =====
   let resizeHandler = null;
@@ -485,7 +466,7 @@ const logoURL = new URL("/assets/logo.png", currentSite).href;
 
     // Re-run mermaid and setup handlers ONLY AFTER rendering is complete
     if (mermaidElements.length > 0) {
-      mermaid.run().then(() => {
+      drawDiagrams().then(() => {
         setupMermaidClickHandlers();
         // Only scale ONCE after mermaid finishes rendering
         if (mobile) {
@@ -1050,16 +1031,8 @@ const logoURL = new URL("/assets/logo.png", currentSite).href;
 
   // Function to update Mermaid theme and re-render diagrams
   function updateMermaidTheme() {
-    const currentTheme = getCurrentTheme();
-
-    // Update Mermaid configuration with new theme variables
-    mermaid.initialize(buildMermaidConfig(false));
-
-    // Re-render all existing Mermaid diagrams with new theme
-    const existingMermaidDiagrams = document.querySelectorAll(".mermaid");
-    if (existingMermaidDiagrams.length > 0) {
-      mermaid.run();
-    }
+    // Re-render any existing Mermaid diagrams with the new theme
+    if (document.querySelector(".mermaid")) drawDiagrams();
   }
 
   // Function to handle theme changes

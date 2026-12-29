@@ -1,6 +1,19 @@
+export const visualsPageSize = 10;
+
 const sortByDate = false;
 
-const rawProjects = [
+interface FeaturedProject {
+  title: string;
+  /** Used where space is tight, such as the home page. */
+  shortTitle?: string;
+  subtitle: string;
+  type: string;
+  date: string;
+  url: string;
+  coverImage: string;
+}
+
+const rawProjects: FeaturedProject[] = [
   {
     title: "My YouTube Galaxy",
     subtitle: "",
@@ -35,6 +48,7 @@ const rawProjects = [
   },
   {
     title: "Good News Garden - Playful Narrative 3D Network",
+    shortTitle: "Good News Garden",
     subtitle: "",
     type: "visualization",
     date: "2026-02-08",
@@ -51,6 +65,7 @@ const rawProjects = [
   },
   {
     title: "Jakarta Job Market Analysis (19K+ Vacancies)",
+    shortTitle: "Jakarta Job Market Analysis",
     subtitle: "",
     type: "analysis",
     date: "2026-02-04",
@@ -66,7 +81,7 @@ const rawProjects = [
     coverImage: "https://ik.imagekit.io/raihankalla/research_section_cover/national-budget.png",
   },
   {
-    title: "Economic Growth vs Envinromental Impact",
+    title: "Economic Growth vs Environmental Impact",
     subtitle: "",
     type: "analysis",
     date: "2026-01-02",
@@ -107,6 +122,7 @@ const rawProjects = [
   },
   {
     title: "TurnBackHoax Analysis of 2025: Narrative 3D Network",
+    shortTitle: "Hoaxes of 2025, a 3D Network",
     subtitle: "",
     type: "visualization",
     date: "2026-01-21",

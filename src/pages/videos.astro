@@ -4,20 +4,21 @@ export const prerender = false;
 import BaseLayout from "../layouts/BaseLayout.astro";
 import LibraryHeader from "../components/library/LibraryHeader.astro";
 import Pager from "../components/library/Pager.astro";
-import { formatDay, getVideos, readParam } from "../lib/collections.server";
+import { formatDay, getVideos, movedSearch, readParam } from "../lib/collections.server";
 import { safeLink } from "../lib/collection-db.server";
-import { Search } from "lucide-react";
+
+const moved = movedSearch(Astro.url, "videos");
+if (moved) return Astro.redirect(moved);
 
 const validLimits = [30, 60, 90];
 const choice = (name: string) => readParam(Astro.url, name).replace(/^all$/, "");
 const filters = {
-    search: readParam(Astro.url, "search"),
     year: choice("year"),
     channel: choice("channel"),
     page: readParam(Astro.url, "page"),
     limit: validLimits.find((limit) => limit === Number(Astro.url.searchParams.get("limit"))) ?? validLimits[0],
 };
-const filtered = Boolean(filters.search || filters.year || filters.channel);
+const filtered = Boolean(filters.year || filters.channel);
 
 let data: Awaited<ReturnType<typeof getVideos>> | undefined;
 try {
@@ -27,8 +28,6 @@ try {
     console.error("Videos query failed", error instanceof Error ? error.message : "Unknown error");
     Astro.response.status = 503;
 }
-
-const short = (title: string) => (title.length > 15 ? `${title.slice(0, 15)}…` : title);
 ---
 
 <BaseLayout
@@ -40,92 +39,61 @@ const short = (title: string) => (title.length > 15 ? `${title.slice(0, 15)}…`
     items={data?.rows.map((video) => ({ name: video.title, url: video.url ?? undefined }))}
 >
     <LibraryHeader collection="videos" />
-    <div class="container">
-        <form
-            id="collection-form"
-            data-collection-form
-            action="/videos"
-            class="filter-controls my-4 flex min-w-0 scroll-mt-24 flex-col gap-2 md:flex-row md:flex-nowrap md:items-center md:gap-x-2 lg:gap-x-3"
-        >
-            <div class="group videos-search-field relative w-full min-w-0 shrink md:min-w-0 md:max-w-sm md:flex-1 lg:max-w-md">
-                <span
-                    class="pointer-events-none absolute left-2.5 top-1/2 z-[1] -translate-y-1/2 text-[color:var(--text-secondary)] transition-colors group-focus-within:text-[color:var(--primary-color)] [&_svg]:block"
-                    aria-hidden="true"
-                >
-                    <Search size={18} strokeWidth={2} />
-                </span>
-                <input
-                    type="search"
-                    name="search"
-                    value={filters.search}
-                    maxlength="160"
-                    class="w-full rounded border border-gray-300 bg-[var(--background-body)] py-1.5 pl-9 pr-2 text-sm text-[var(--text-main)] outline-none transition-[border-color,box-shadow] focus:border-[color:var(--primary-color)] dark:border-gray-600"
-                    placeholder="Search title or channel…"
-                    aria-label="Search by title or channel"
-                    autocomplete="off"
-                    spellcheck="false"
-                />
-            </div>
+  <div class="container ui">
+    <form id="collection-form" data-collection-form action="/videos" class="ui-filters" aria-label="Filter videos">
+      <select class="ui-select" name="year" aria-label="Year">
+        <option value="">All years</option>
+        {data?.years.map((year) => <option value={year} selected={year === filters.year}>{year}</option>)}
+      </select>
+      <select class="ui-select" name="channel" aria-label="Channel">
+        <option value="">All channels</option>
+        {data?.channels.map((channel) => <option value={channel.id} selected={channel.id === filters.channel}>{channel.title}</option>)}
+      </select>
+      <select class="ui-select" name="limit" aria-label="Videos per page" data-default="30">
+        {validLimits.map((limit) => <option value={limit} selected={limit === filters.limit}>{limit} per page</option>)}
+      </select>
+    </form>
 
-            <div class="flex min-w-0 w-full flex-nowrap items-center gap-1.5 md:w-auto md:shrink-0 md:justify-end md:gap-2">
-                <div class="flex min-w-0 flex-[1_1_0%] items-center md:w-24 md:flex-none">
-                    <select name="year" aria-label="Year" class="w-full min-w-0 max-w-full rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm">
-                        <option value="">All Years</option>
-                        {data?.years.map((year) => <option value={year} selected={year === filters.year}>{year}</option>)}
-                    </select>
-                </div>
-                <div class="flex min-w-0 flex-[1_1_0%] items-center md:w-36 md:flex-none lg:w-40">
-                    <select name="channel" aria-label="Channel" class="w-full min-w-0 max-w-full rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm">
-                        <option value="">All Channels</option>
-                        {data?.channels.map((channel) => (
-                            <option value={channel.id} title={channel.title} selected={channel.id === filters.channel}>{short(channel.title)}</option>
-                        ))}
-                    </select>
-                </div>
-                <div class="pagination-limit flex shrink-0 items-center">
-                    <select name="limit" aria-label="Videos per page" data-default="30" class="rounded border border-gray-300 bg-[var(--background-body)] px-1.5 py-1.5 text-xs text-[var(--text-main)] dark:border-gray-600 md:px-2 md:text-sm">
-                        {validLimits.map((limit) => <option value={limit} selected={limit === filters.limit}>{limit}</option>)}
-                    </select>
-                    <p class="ml-1 whitespace-nowrap text-xs text-[var(--text-main)] md:ml-2 md:text-sm">per Page</p>
-                </div>
-            </div>
-        </form>
-
-        <div data-results>
-            {!data ? (
-                <p class="my-8 text-center" role="alert">The videos are temporarily unavailable.</p>
-            ) : (
-                <>
-                    {filtered && (
-                        <p class="text-sm" role="status">
-                            {data.total.toLocaleString("en-US")} matching videos. <a href="/videos" data-stay>Clear filters</a>
-                        </p>
-                    )}
-                    <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 mt-8 mb-8">
-                        {data.rows.map((video) => (
-                            <a href={safeLink(video.url) ?? "#"} target="_blank" rel="noopener noreferrer" title={video.title}
-                                class="flex flex-col no-underline text-inherit rounded-lg overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-1 transition duration-200 ease-in-out">
-                                {video.thumbnail_url?.startsWith("http") ? (
-                                    <img src={video.thumbnail_url} alt="" loading="lazy" class="w-full aspect-video object-cover block" />
-                                ) : (
-                                    <div class="w-full aspect-video bg-gray-200 dark:bg-gray-600" />
-                                )}
-                                <p class="px-3 pt-3 pb-4 text-sm font-semibold m-0 leading-tight">{video.title}</p>
-                            </a>
-                        ))}
-                    </div>
-                    <Pager page={data.page} pages={data.pages} />
-                </>
-            )}
-        </div>
-        <hr />
-        <p class="footnote text-sm">
-            This video playlist is automatically updated daily (latest video: {formatDay(data?.latest)}) and synced with
-            my YouTube account —<a href="https://www.youtube.com/@alhrkn/playlists" target="_blank" rel="noopener noreferrer">check it out</a> for more playlists!
-        </p>
+    <div data-results>
+      {!data ? (
+        <p class="ui-note" role="alert">The videos are temporarily unavailable.</p>
+      ) : (
+        <>
+          {filtered && (
+            <p class="ui-note" role="status">
+              {data.total.toLocaleString("en-US")} matching videos. <a href="/videos" data-stay>Clear filters</a>
+            </p>
+          )}
+          <ul class="ui-grid videos">
+            {data.rows.map((video) => (
+              <li>
+                <a class="ui-tile" href={safeLink(video.url) ?? "#"} target="_blank" rel="noopener noreferrer">
+                  {video.thumbnail_url?.startsWith("http") ? <img src={video.thumbnail_url} alt="" loading="lazy" /> : <span class="ui-blank" />}
+                  <h3>{video.title}</h3>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <Pager page={data.page} pages={data.pages} />
+        </>
+      )}
     </div>
+    <p class="ui-note">
+      Updated daily from my YouTube account (latest video: {formatDay(data?.latest)}). There are more playlists <a href="https://www.youtube.com/@alhrkn/playlists" target="_blank" rel="noopener noreferrer">on YouTube</a>.
+    </p>
+  </div>
 </BaseLayout>
 
 <script>
-    import "../utils/collection-filters";
+  import "../utils/collection-filters";
 </script>
+
+<style>
+  .videos { --column: 220px; --ratio: 16 / 9; gap: 28px 20px; }
+  .videos .ui-tile img { object-position: center; }
+  .videos h3 { font-size: 15px; }
+  @media (max-width: 640px) {
+    .ui .ui-filters { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 6px; }
+    .ui .ui-select { width: 100%; min-width: 0; padding: 0 22px 0 11px; background-position: right 8px center; background-size: 12px; font-size: 14px; }
+  }
+</style>

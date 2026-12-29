@@ -1,215 +1,54 @@
 ---
 export const prerender = true;
 import BaseLayout from "../layouts/BaseLayout.astro";
-import FeaturedSection from "../components/FeaturedSection.astro";
-import { featuredProjects } from "../content/featured";
+import Intro from "../components/home/Intro.astro";
+import LibraryPanel from "../components/home/LibraryPanel.astro";
+import VisualPages from "../components/home/VisualPages.astro";
+import BlogList from "../components/home/BlogList.astro";
+import AppsList from "../components/home/AppsList.astro";
+import { profile, socials } from "../content/profile";
+import { getPosts } from "../lib/posts";
+import "../components/home/home.css";
 
-const title = "al Harkan's Blog";
-const description = "On Media, Technology, and Everything in Between";
-const permalink = Astro?.site?.href;
+const posts = getPosts("blog");
 
-const postsPerPage = 10;
-const allPostsGlob = (import.meta as any).glob("../posts/blog/*.{md,mdx}", {
-  eager: true,
-});
-
-interface Post {
-  frontmatter: {
-    title: string;
-    description: string;
-    publishDate: string;
-  };
-  file: string;
-}
-
-const allPosts = Object.values(allPostsGlob) as Post[];
-
-const sortedPosts = allPosts.sort(
-  (a: Post, b: Post) =>
-    new Date(b.frontmatter.publishDate).valueOf() -
-    new Date(a.frontmatter.publishDate).valueOf(),
-);
-
-// Calculate pagination
-const totalPosts = sortedPosts.length;
-const totalPages = Math.ceil(totalPosts / postsPerPage);
-const paginatedPosts = sortedPosts.slice(0, postsPerPage);
-
-// Featured projects data moved to src/content/featured.ts
+const site = Astro.site?.href ?? "https://www.raihankalla.id/";
+const person = {
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  url: site,
+  mainEntity: {
+    "@type": "Person",
+    "@id": `${site}#person`,
+    name: profile.name,
+    url: site,
+    image: new URL(profile.photo, site).href,
+    description: profile.intro,
+    jobTitle: ["Generalist", "AI Engineer", "Researcher", "Lecturer"],
+    knowsAbout: ["Artificial intelligence", "Media research", "Computational communication", "Data analytics", "Data visualization"],
+    sameAs: socials.filter(({ url }) => url.startsWith("http")).map(({ url }) => url),
+  },
+};
 ---
 
 <BaseLayout
-  title={title}
-  description={description}
-  permalink={permalink ?? "/"}
-  current=""
+  title="al Harkan | Generalist, AI Engineer, Researcher, and Lecturer"
+  description={profile.intro}
+  permalink="/"
+  landing
 >
-  <div class="container">
-    <div class="section-header">
-      <h2 class="section-title">Visual Pages</h2>
-      <a href="https://beeblio.raihankalla.id" target="_blank" rel="noopener noreferrer" class="beeblio-link">Beeblio ↗</a>
-    </div>
-    <FeaturedSection items={featuredProjects.slice(0, 6)} />
-    <div class="see-more-container">
-      <a href="/data" class="see-more-link">More →</a>
-    </div>
-    <hr class="featured-end" />
-    {
-      paginatedPosts.map((post: Post, index: number) => {
-        const href = `/${post.file.split("/blog/").pop()?.split(".").shift() ?? ""}`;
-        return (
-          <div>
-            {index !== 0 && <hr />}
-            <div class="post-item">
-              <h2>
-                <a href={href}>{post.frontmatter.title}</a>
-              </h2>
-              <p>{post.frontmatter.description}</p>
-              <div class="post-item-footer">
-                <span class="post-item-date">
-                  — {post.frontmatter.publishDate}
-                </span>
-              </div>
-            </div>
-          </div>
-        );
-      })
-    }
-
-    <div class="pagination">
-      {
-        totalPages > 1 && (
-          <a href="/2" class="pagination-next">
-            Next →
-          </a>
-        )
-      }
-    </div>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />
+    <noscript><style is:inline>.ui .ui-slide{grid-template-rows:1fr;opacity:1;visibility:visible}</style></noscript>
+  </Fragment>
+  <div class="ui home">
+    <Intro />
+    <LibraryPanel />
+    <VisualPages />
+    <BlogList posts={posts} />
+    <AppsList />
   </div>
-
-  <style>
-    h2 {
-      font-family: var(--font-family-serif);
-      font-weight: 600;
-    }
-
-    .post-item-footer {
-      font-family: var(--font-family-sans);
-      font-weight: 500;
-    }
-
-    .post-item-date {
-      color: var(--text-secondary);
-      text-align: left;
-      font-size: 0.9em;
-      margin-right: 16px;
-    }
-
-    hr {
-      margin: 20px auto 60px auto;
-    }
-
-    .featured-end {
-      margin-top: 1.5rem;
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      margin-bottom: 2rem;
-    }
-
-    .section-title {
-      font-family: var(--font-family-serif);
-      font-weight: 600;
-      margin: 0;
-    }
-
-    .beeblio-link {
-      color: var(--primary-color);
-      transition: all 0.2s ease;
-      font-family: var(--font-family-sans);
-      font-size: 1.1em;
-      font-weight: 700;
-      text-decoration: none;
-      box-shadow: inset 0 -0.12em 0 var(--primary-color);
-    }
-
-    .beeblio-link:hover {
-      box-shadow: inset 0 -1.5em 0 var(--primary-color);
-      color: #fff;
-    }
-
-    .see-more-container {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 1.5rem;
-    }
-
-    .see-more-link {
-      color: var(--text-secondary);
-      transition: all 0.2s ease;
-      font-family: var(--font-family-sans);
-      font-size: 1.2em;
-      font-weight: 700;
-      text-decoration: none;
-      box-shadow: inset 0 -0.12em 0 var(--primary-color);
-      -webkit-transition:
-        box-shadow 0.2s ease-in-out,
-        color 0.2s ease-in-out;
-      transition:
-        box-shadow 0.2s ease-in-out,
-        color 0.2s ease-in-out;
-    }
-
-    .see-more-link:hover {
-      color: var(--primary-color);
-      box-shadow: inset 0 -1.5em 0 var(--primary-color);
-      color: #fff;
-    }
-
-    .pagination {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 60px;
-      /* padding: 1rem 0; */
-    }
-
-    .pagination-prev,
-    .pagination-next {
-      /* padding: 0.5rem 1rem; */
-      /* border: 1px solid var(--text-secondary); */
-      /* border-radius: 4px; */
-      /* text-decoration: none; */
-      color: var(--text-secondary);
-      transition: all 0.2s ease;
-      font-family: var(--font-family-sans);
-      font-size: 1.2em;
-      font-weight: 700;
-      text-decoration: none;
-      box-shadow: inset 0 -0.12em 0 var(--primary-color);
-      -webkit-transition:
-        box-shadow 0.2s ease-in-out,
-        color 0.2s ease-in-out;
-      transition:
-        box-shadow 0.2s ease-in-out,
-        color 0.2s ease-in-out;
-    }
-
-    .pagination-prev:hover,
-    .pagination-next:hover {
-      /* border-color: var(--text-primary); */
-      /* background-color: var(--text-primary); */
-      /* color: var(--background); */
-      color: var(--primary-color);
-      box-shadow: inset 0 -1.5em 0 var(--primary-color);
-      color: #fff;
-    }
-
-    .pagination-next {
-      margin-left: auto;
-    }
-  </style>
+  <script>
+    import "../components/home/home";
+  </script>
 </BaseLayout>

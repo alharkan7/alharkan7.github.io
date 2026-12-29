@@ -1,0 +1,61 @@
+---
+import { Icon } from "astro-icon/components";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { profile, socials } from "../content/profile";
+
+export const prerender = true;
+
+const handle = (url: string) => url.replace(/^mailto:|^https:\/\/(www\.)?/, "");
+const rows = [...socials, { label: "Schedule a call", url: profile.calendar, icon: "lucide:calendar" }];
+const external = { target: "_blank", rel: "me noopener noreferrer" };
+---
+
+<BaseLayout
+  title={`Contact ${profile.name}`}
+  description={`How to reach ${profile.name}, and a short background.`}
+  permalink={new URL("/contact", Astro.site).href}
+  current="contact"
+>
+  <div class="post-column">
+    <div class="ui">
+      <h1 class="ui-title">Contact</h1>
+      <ul class="ui-list">
+        {rows.map(({ label, url, icon }) => (
+          <li>
+            <a class="ui-row contact-row" href={url} {...(url.startsWith("http") && external)}>
+              <Icon name={icon} width={18} height={18} aria-hidden="true" />
+              <span>{label}</span>
+              {url !== profile.calendar && <span class="contact-handle">{handle(url)}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="content background">
+      <h2>Background</h2>
+      <p>{profile.intro}</p>
+      <p>{profile.more[0]}</p>
+      <p>
+        I graduated from the University of Indonesia (M.Si.), and completed several trainings and
+        certifications in Data Science, Advanced Data Analytics, and Project Management, to name a few.
+        Here’s my <a href="https://linkedin.com/in/alharkan">LinkedIn</a> profile for a more complete résumé.
+      </p>
+      <p>
+        I watch explanatory &amp; documentary videos a lot, on science, technology, and business, and I curate
+        them in these <a href="https://www.youtube.com/c/RaihanKalla/playlists">YouTube playlists</a>. I also
+        tweet about <a href="https://x.com/alhrkn/highlights">the same topics</a>, and make short videos on
+        Instagram: check my <a href="https://instagram.com/alhrkn">Stories Highlights</a>.
+      </p>
+      <p class="aside">P.S. The domain of this site is just an anagram of my full name.</p>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .contact-row { align-items: center; justify-content: flex-start; min-height: 48px; }
+  .contact-handle { overflow: hidden; color: var(--mute); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+  .background { margin-top: 72px; }
+  .background h2 { margin-top: 0; }
+  .aside { color: var(--mute); }
+</style>

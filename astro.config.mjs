@@ -5,6 +5,7 @@ import svelte from '@astrojs/svelte'
 import mdx from '@astrojs/mdx'
 import { unified } from '@astrojs/markdown-remark'
 import { markdownOptions } from './src/lib/markdown-options.mjs'
+import { serializeSitemapItem } from './src/lib/sitemap.mjs'
 import react from "@astrojs/react"
 import icon from "astro-icon"
 import vercel from "@astrojs/vercel"
@@ -92,6 +93,7 @@ export default defineConfig({
   ), react(), sitemap({
     // Rendered on request, so the sitemap cannot discover them.
     customPages: ['videos', 'bookmarks', 'stars'].map((page) => `https://www.raihankalla.id/${page}/`),
+    serialize: serializeSitemapItem,
   }), icon({
     include: {
       lucide: ['*'],

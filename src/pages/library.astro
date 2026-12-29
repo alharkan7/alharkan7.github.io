@@ -19,10 +19,10 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
 >
   <LibraryHeader ask={ask}>
     {ask ? <LibraryAsk client:only="react">
-        <p slot="fallback" class="library-state" role="status">Loading Ask…</p>
+        <div slot="fallback" class="library-controls"><p class="library-state" role="status">Loading Ask…</p></div>
       </LibraryAsk> :
       <LibrarySearch client:only="react" askAvailable={askAvailable}>
-        <p slot="fallback" class="library-state" role="status">Searching the Library…</p>
+        <div slot="fallback" class="library-controls"><p class="library-state" role="status">Loading the Library…</p></div>
       </LibrarySearch>}
   </LibraryHeader>
 </BaseLayout>

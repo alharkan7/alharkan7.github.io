@@ -1,0 +1,15 @@
+---
+import { Icon } from "astro-icon/components";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"input"> {
+  label: string;
+}
+
+const { label, ...input } = Astro.props;
+---
+
+<label class="ui-search">
+  <Icon name="lucide:search" width={17} height={17} aria-hidden="true" />
+  <input type="search" aria-label={label} autocomplete="off" spellcheck="false" maxlength="160" {...input} />
+</label>
