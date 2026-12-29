@@ -38,10 +38,10 @@ export function getPosts(category: Category): Post[] {
     .sort((a, b) => b.date.valueOf() - a.date.valueOf());
 }
 
-/** The blog's pages are /1, /2 and so on. The others start at their own name, such as /stories and /stories/2. */
+/** Each list starts at its own name and continues with a number, such as /blog and /blog/2. */
 export function catalogUrl(category: Category, page = 1) {
-  if (category === "blog") return `/${page}`;
-  return page === 1 ? `/${category}` : `/${category}/${page}`;
+  const base = category === "ptm" ? "/theories" : `/${category}`;
+  return page === 1 ? base : `${base}/${page}`;
 }
 
 /** For getStaticPaths of the numbered pages. */

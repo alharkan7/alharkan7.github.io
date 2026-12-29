@@ -3,10 +3,10 @@
   import tocbot from "tocbot";
 
   let tocContainer;
-  let isVisible = false;
-  let isMouseNear = false;
-  let headings = [];
-  let activeHeadingId = null;
+  let isVisible = $state(false);
+  let isMouseNear = $state(false);
+  let headings = $state.raw([]);
+  let activeHeadingId = $state(null);
 
   onMount(() => {
     // Initialize tocbot
@@ -195,24 +195,25 @@
     class="headings-map-trigger"
     role="navigation"
     aria-label="Table of contents navigation"
-    on:mouseenter={() => {
+    onmouseenter={() => {
       isVisible = true;
       isMouseNear = true;
     }}
-    on:mouseleave={() => {
+    onmouseleave={() => {
       isVisible = false;
       isMouseNear = false;
     }}
   >
     <!-- Ruler-style headings map -->
     <div
-      class="headings-ruler"
-      class:visible={isVisible}
-      class:mouse-near={isMouseNear}
+      class={[
+        "headings-ruler",
+        { visible: isVisible, "mouse-near": isMouseNear },
+      ]}
     >
       {#each headings as heading}
         <div
-          class="heading-bar {heading.id === activeHeadingId ? 'active' : ''}"
+          class={["heading-bar", { active: heading.id === activeHeadingId }]}
           style="--original-width: {getBarWidth(
             heading.level,
           )}; --small-width: {getBarWidthSmall(
@@ -222,10 +223,10 @@
           )}; opacity: {getBarOpacity(
             heading.level,
           )};"
-          on:click={() => scrollToHeading(heading.id)}
+          onclick={() => scrollToHeading(heading.id)}
           role="button"
           tabindex="0"
-          on:keydown={(e) => {
+          onkeydown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               scrollToHeading(heading.id);

@@ -2,6 +2,36 @@
     "regions": ["sin1"],
     "redirects": [
         {
+            "source": "/page/1",
+            "destination": "/blog",
+            "permanent": true
+        },
+        {
+            "source": "/page/:page(\\d+)",
+            "destination": "/blog/:page",
+            "permanent": true
+        },
+        {
+            "source": "/1",
+            "destination": "/blog",
+            "permanent": true
+        },
+        {
+            "source": "/:page(\\d+)",
+            "destination": "/blog/:page",
+            "permanent": true
+        },
+        {
+            "source": "/ptm",
+            "destination": "/theories",
+            "permanent": true
+        },
+        {
+            "source": "/ptm/:page(\\d+)",
+            "destination": "/theories/:page",
+            "permanent": true
+        },
+        {
             "source": "/page/:slug",
             "destination": "/:slug",
             "permanent": true

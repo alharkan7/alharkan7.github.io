@@ -134,6 +134,9 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
             </nav>}
           </>
         )}
+        {query && !loading && <p className="library-state library-writing">
+          <a href={`/search?${new URLSearchParams({ q: query })}`}>Search my blog for “{query}” →</a>
+        </p>}
       </section>
     </>
   );

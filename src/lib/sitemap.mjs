@@ -38,8 +38,8 @@ const dates = readDates();
 export function serializeSitemapItem(item) {
   const url = new URL(item.url);
   const path = url.pathname.replace(/\/$/, "");
-  // "/1" is the full list of posts. Every other numbered page repeats part of a list.
-  if (/\/\d+$/.test(path) && path !== "/1") return undefined;
+  // Numbered pages repeat part of a list, which starts at its own name.
+  if (/\/\d+$/.test(path)) return undefined;
   if (isUnderRoute(path, [...utilityRoutes, ...signInRoutes]) || privateIndexes.includes(path)) return undefined;
   return { ...item, url: url.origin + (path || "/"), lastmod: dates.get(path) };
 }

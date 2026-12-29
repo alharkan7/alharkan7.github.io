@@ -86,7 +86,7 @@
 .post-column { max-width: 640px; margin-inline: auto; }
 .ui .post-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .ui .post-heading .ui-title { margin: 0; }
-.ui .post-heading .ui-icon-button { margin-right: -13px; }
+.ui .post-search { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
 .ui .post-rows a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 20px; padding: 14px 0; transition: color 0.2s; }
 .ui .post-rows h3 { font-weight: 500; text-wrap: pretty; }
 .ui .post-rows p { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 58ch; color: var(--mute); }
