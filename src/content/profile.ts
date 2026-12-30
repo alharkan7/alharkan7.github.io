@@ -1,10 +1,10 @@
 export const profile = {
   name: "al Harkan",
   intro:
-    "AI engineer, researcher, and lecturer, currently doing a doctorate in AI, media, and computational communication.",
+    "AI engineer, researcher, and lecturer, currently pursuing a PhD with research in AI, media, and computational communication.",
   more: [
     "I’ve worked across technology (SuperApp.id), media (Telkom Indonesia), research (University of Indonesia), and education (Indonesia Mengajar).",
-    "I can help you with computational research, software and automation, data analytics and visualization, digital content production.",
+    "I can help you with computational research, software and automation, data analytics and visualization, and digital content production.",
   ],
   photo: "/profile-pic.jpg",
   calendar: "https://calendar.app.google/QK3gqdsExy8rm3VX6",
