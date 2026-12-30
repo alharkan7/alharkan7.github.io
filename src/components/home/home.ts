@@ -48,7 +48,7 @@ function startHome(home: HTMLElement, signal: AbortSignal) {
     if (formData.getAll("type").length === form.querySelectorAll('[name="type"]').length) formData.delete("type");
   }, { signal });
 
-  const visuals = home.querySelector<HTMLElement>("#visuals");
+  const visuals = home.querySelector<HTMLElement>("#data");
   if (visuals) startParticles(visuals, signal);
 }
 
