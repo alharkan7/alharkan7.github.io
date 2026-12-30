@@ -1,11 +1,19 @@
 ---
 import { Icon } from "astro-icon/components";
 import SocialLinks from "./SocialLinks.astro";
-import { profile } from "../../content/profile";
+import { beeblio, profile } from "../../content/profile";
 ---
 
 <section class="ui-col home-intro">
-  <img src={profile.photo} alt={profile.name} width="88" height="88" fetchpriority="high" />
+  <div class="home-intro-top">
+    <img src={profile.photo} alt={profile.name} width="88" height="88" fetchpriority="high" />
+    <div class="home-intro-product">
+      <a class="ui-button" href={beeblio.url} target="_blank" rel="noopener noreferrer" aria-describedby="beeblio-tooltip">
+        {beeblio.name}<Icon name="lucide:arrow-up-right" width={16} height={16} aria-hidden="true" />
+      </a>
+      <span class="home-intro-tooltip" id="beeblio-tooltip" role="tooltip">{beeblio.about}</span>
+    </div>
+  </div>
   <h1 class="ui-lead">{profile.name}</h1>
   <p class="ui-lead">{profile.intro}&nbsp;<button class="home-more-bio" type="button" aria-expanded="false" aria-controls="more-bio" aria-label="More about me"><Icon class="ui-chevron" name="lucide:chevron-down" width={22} height={22} aria-hidden="true" /></button></p>
   <div class="ui-slide" id="more-bio">

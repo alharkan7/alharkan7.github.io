@@ -7,8 +7,37 @@ html:has(.home) { scroll-behavior: smooth; }
 
 /* Introduction */
 .ui .home-intro { padding-top: clamp(64px, 9vw, 112px); }
-.ui .home-intro > img { display: block; width: 88px; height: 88px; border-radius: 50%; object-fit: cover; }
-.ui h1.ui-lead { margin-top: 28px; font-weight: 500; }
+.ui .home-intro-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ui .home-intro-top > img { flex: none; display: block; width: 88px; height: 88px; border-radius: 50%; object-fit: cover; }
+.ui .home-intro-product { position: relative; display: flex; align-items: center; align-self: stretch; }
+.ui .home-intro-top .ui-button { gap: 8px; white-space: nowrap; }
+.ui .home-intro-top .ui-button:hover { color: var(--bg); }
+.ui .home-intro-tooltip {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: 100%;
+  width: min(210px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--pop);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  visibility: hidden;
+}
+.ui .home-intro-product:not([data-tooltip-dismissed]) > a:focus-visible ~ .home-intro-tooltip {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .ui .home-intro-product:not([data-tooltip-dismissed]):hover .home-intro-tooltip { visibility: visible; }
+}
+@media (max-width: 640px) {
+  .ui .home-intro-tooltip { top: 100%; bottom: auto; }
+}
+.ui h1.ui-lead { margin-top: 28px; margin-bottom: 4px; font-weight: 500; }
 .ui .ui-slide p.ui-lead { margin-top: 0.7em; }
 /* Sits at the end of the text, and home.ts moves it as the text opens. The padding only makes it easier to tap. */
 .ui .home-more-bio { display: inline-block; margin: -11px; padding: 11px; vertical-align: -0.16em; }

@@ -20,9 +20,16 @@ export const socials = [
   { label: "Telegram", url: "https://t.me/alharkan", icon: "simple-icons:telegram" },
 ];
 
+export const beeblio = {
+  name: "Beeblio",
+  about: "An open-source AI research workspace for literature, writing, and analysis.",
+  url: "https://beeblio.org",
+  icon: "beeblio",
+};
+
 /** Featured on the home page. The full list lives at allApps.url. */
 export const apps = [
-  { name: "Beeblio", about: "An AI research assistant for literature, writing, and analysis", url: "https://beeblio.org", icon: "beeblio" },
+  beeblio,
   { name: "Papermap", about: "Any paper, question, or URL as a mindmap", url: "https://alhrkn.vercel.app/papermap", icon: "lucide:waypoints" },
   { name: "Outliner", about: "Research ideas with a real bibliography", url: "https://alhrkn.vercel.app/outliner", icon: "lucide:feather" },
   { name: "Inztagram", about: "Any concept as a diagram", url: "https://alhrkn.vercel.app/inztagram", icon: "lucide:square-kanban" },
