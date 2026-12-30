@@ -1,290 +1,148 @@
-# 👋 Hey, welcome to raihankalla.id
+# raihankalla.id
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/alharkan7/alharkan7.github.io)
+Source code for [raihankalla.id](https://www.raihankalla.id), the personal website of Al Harkan, a researcher, lecturer, and founder of [Beeblio](https://beeblio.org), an open-source AI research workspace.
 
-This is the source code for **[raihankalla.id](https://www.raihankalla.id)** — my little corner of the internet where I write about media, data, technology, and everything in between. (Fun fact: the domain is an anagram of my full name.)
+The site brings together writing on media, technology, and society; interactive data stories; academic research; independent software projects; and a curated library of online resources.
 
-The blog is built with [Astro](https://astro.build), because fast, content-first websites deserve a content-first framework.
+Built with [Astro](https://astro.build) and deployed on [Vercel](https://vercel.com).
 
----
+## Explore the Website
 
-## 🗺️ What's on the site?
+| Section | Description |
+| --- | --- |
+| [Home](https://www.raihankalla.id/) | Introduction, featured Data Stories, blog posts, apps, library, and research |
+| [Blog](https://www.raihankalla.id/blog) | Essays, notes, and articles |
+| [Data Stories](https://www.raihankalla.id/data) | Interactive visualizations, data analysis, animated web features, and scrollytelling |
+| [Research](https://www.raihankalla.id/#research) | Research projects and academic publications, with a [Google Scholar profile](https://scholar.google.co.id/citations?user=ii38bVsAAAAJ&hl=en) |
+| [Library](https://www.raihankalla.id/library) | Curated resources, searchable across collections |
+| [Apps](https://apps.raihankalla.id) | Independent tools and projects, including Beeblio, Papermap, Outliner, and Inztagram |
+| [Search](https://www.raihankalla.id/search) | Search blog posts and Data Stories |
+| [Contact](https://www.raihankalla.id/contact) | Contact information and social profiles |
 
-The site has more sections than a typical blog. Here's the full map:
+Other content includes [theories](https://www.raihankalla.id/theories), [stories](https://www.raihankalla.id/stories), [threads](https://www.raihankalla.id/threads), and [reels](https://www.raihankalla.id/reels).
 
-| Section | What it is |
-|---|---|
-| **[Home](https://raihankalla.id/)** | Blog posts on media, tech, and life |
-| **[Data Stories](https://raihankalla.id/data)** | Interactive data visualizations, research, and analysis |
-| **[Curated → Videos](https://raihankalla.id/videos)** | My entire YouTube liked-video history, filterable by year and channel |
-| **[Curated → Bookmarks](https://raihankalla.id/bookmarks)** | My Chrome bookmarks, auto-synced daily via Supabase |
-| **[Curated → Repos](https://raihankalla.id/stars)** | My GitHub starred repositories |
-| **[Curated → Readings](https://raihankalla.id/readings)** | My Chrome Reading List, synced automatically |
-| **[Others → Profile](https://raihankalla.id/bio)** | Who I am and what I do |
-| **[Apps ↗](https://alhrkn.vercel.app)** | Tools I've built: Papermap, Outliner, Inztagram |
+### Library Collections
 
-The "Curated" section is basically a live snapshot of my digital brain — everything gets auto-synced from Supabase so it stays fresh without me doing anything.
+- [Videos](https://www.raihankalla.id/videos): curated YouTube videos.
+- [Bookmarks](https://www.raihankalla.id/bookmarks): saved web resources.
+- [Repositories](https://www.raihankalla.id/stars): starred GitHub projects.
+- [Readings](https://www.raihankalla.id/readings): saved reading-list articles.
+- [Tweets](https://www.raihankalla.id/tweets): saved posts from X.
+- [Books](https://www.raihankalla.id/books): book catalog; access to underlying files may be restricted.
 
----
+The Library uses PostgreSQL-backed keyword search. When Cloudflare AI Search is configured, it also supports semantic search and an Ask mode with source citations. The [collection update workflow](.github/workflows/update_curated_db.yml) handles scheduled imports, enrichment, and search synchronization. Other sources can be imported through their respective tools.
 
-## 📊 Data Stories
+See [Library Search](docs/library-search.md) for architecture and configuration details.
 
-The `/data` section hosts special interactive pages that don't fit the standard blog format. They're built for proper research dissemination — charts, maps, visualizations. Current topics include:
+## Technology Stack
 
-- **Media Effects on Indonesia's 2019 Election** — SEM-PLS analysis across 34 provinces
-- **Google Trends as an Election Predictor** — spoiler: it's not as reliable as you'd hope
-- **Jakarta Labor Market Analysis** — 19K+ job postings scraped and analyzed
-- **TurnBackHoax Analysis (2024 & 2025)** — topic modeling, text networks, sentiment analysis
-- **National Budget Progression** — Indonesia's APBN over time
-- **Kekayaan Bahasa Nusantara** — a celebration of Indonesia's linguistic richness
-- **Green Financing for SMEs** — BRIN research reports
-- ...and more
+| Area | Tools |
+| --- | --- |
+| Site framework | Astro, Markdown, MDX |
+| Interactive UI | React and Svelte islands |
+| Styling | Tailwind CSS, shared CSS, Hanken Grotesk, light and dark themes |
+| Data visualization | D3.js, custom JavaScript and standalone HTML |
+| Authentication | Supabase Auth |
+| Database | Supabase PostgreSQL |
+| Library search | PostgreSQL and optional Cloudflare AI Search |
+| Deployment | Vercel, Astro server output with prerendered public pages |
+| Automation | GitHub Actions |
 
----
+## Local Development
 
-## 📜 ScrollyTelling Template
-
-The coolest thing in this repo is the **ScrollyTelling system** — a reusable, scroll-driven storytelling framework built from scratch with Astro, D3.js, and TypeScript. It lives in [`src/scrolly/`](./src/scrolly/).
-
-> **Feel free to copy and use it for your own projects!** There's even a [blog post](https://raihankalla.id/create-scrollytelling) walking through the architecture.
-
-### The idea
-
-When presenting research, a static PDF or a plain article just doesn't cut it. ScrollyTelling keeps visualizations **synchronized with the narrative** — as you scroll through the text, the chart on the right updates dynamically to reflect exactly what you're reading about.
-
-See it live: [**Media Effects on Election**](https://raihankalla.id/media-effects-election) · [**Google Trends Prediction**](https://raihankalla.id/google-trends-prediction)
-
-### Architecture: 4 clean layers
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  src/posts/scrolly/my-story.mdx      ← your narrative       │
-│  src/scrolly/data/my-story.ts        ← your data & charts   │
-│  src/layouts/ScrollyLayout.astro     ← the layout glue      │
-│  src/scrolly/scrolly-runtime.ts      ← scroll engine        │
-└─────────────────────────────────────────────────────────────┘
-```
-
-| Layer | File | Purpose |
-|---|---|---|
-| 📖 **Narrative** | `src/posts/scrolly/*.mdx` | Write your story in Markdown with `<ScrollySection id="...">` blocks |
-| 📊 **Data** | `src/scrolly/data/*.ts` | Export a `config` object with all viz configs, datasets, hero stats |
-| 🎨 **Layout** | `src/layouts/ScrollyLayout.astro` | Assembles the two-column sticky layout; links data to narrative via `configId` |
-| ⚙️ **Engine** | `src/scrolly/scrolly-runtime.ts` | Intersection Observer + scroll tracking → switches viz panels on cue |
-
-### How the scroll engine works
-
-The runtime uses the **Intersection Observer API** to watch each `<ScrollySection>` element. When a section enters the viewport, it fires `switchViz(vizId)` which fades in the matched visualization panel and (lazily) initializes its D3 module. No polling. No scroll event hammering.
-
-On **mobile**, it falls back to a scroll-position calculation relative to the sticky viz column, and adds swipeable tab navigation so readers can jump between charts.
-
-### D3 visualization modules (14 built-in)
-
-All live in `src/scrolly/viz/`:
-
-| Module | Type | Notes |
-|---|---|---|
-| `timeline` | SVG line/area | Multi-series time series |
-| `bubbles` | SVG bubble chart | Proportional circles |
-| `scatter` | SVG scatter plot | With highlight & annotation |
-| `bars` | SVG bar chart | Horizontal / vertical |
-| `matrix` | SVG heatmap | Grid with color scale |
-| `map` | Div (Leaflet/D3) | Choropleth or dot maps |
-| `dualmap` | Div | Two side-by-side maps |
-| `sem` | SVG | Structural equation model diagram |
-| `sentiment` | SVG | Sentiment distribution |
-| `precision` | SVG | Precision/accuracy scatter |
-| `accuracy` | SVG | Accuracy comparison |
-| `equation` | SVG | Math formula rendering |
-| `market` | SVG | Market/competitive positioning |
-| `upgrade` | Div | Custom rich layout panels |
-
-### Writing a new story
-
-**1. Create your MDX file** at `src/posts/scrolly/my-story.mdx`:
-
-```mdx
----
-layout: ../../layouts/ScrollyLayout.astro
-configId: my-story
-theme:
-  accent: "#4DE1FF"
-  paper: "#070A12"
----
-
-import ScrollySection from '../../components/scrolly/ScrollySection.astro';
-
-<ScrollySection id="intro">
-  ## Welcome to the Story
-  Your narrative here. When this section is in view,
-  the `intro` visualization panel will activate.
-</ScrollySection>
-
-<ScrollySection id="finding1">
-  ## The Big Finding
-  More text. The `finding1` chart will fade in now.
-</ScrollySection>
-```
-
-**2. Create your data file** at `src/scrolly/data/my-story.ts`:
-
-```typescript
-export const config = {
-  configId: "my-story",
-  hero: {
-    title: "My Data Story",
-    subtitle: "A subtitle",
-    stats: [{ label: "Data Points", value: 1234 }],
-  },
-  sections: [
-    {
-      id: "intro",
-      navLabel: "Introduction",
-      viz: {
-        key: "bubbles",
-        title: "Growth over time",
-        mount: "svg",
-        props: {
-          series: ["internet", "tv"],
-          data: [{ year: 2000, internet: 1.9, tv: 88 }],
-        },
-      },
-    },
-    {
-      id: "finding1",
-      navLabel: "Key Finding",
-      viz: {
-        key: "scatter",
-        title: "The correlation",
-        mount: "svg",
-        props: { /* your data */ },
-      },
-    },
-  ],
-};
-```
-
-**3. Done.** Visit `/my-story` and scroll.
-
-→ Full technical docs: [`src/scrolly/README.md`](./src/scrolly/README.md)  
-→ Architecture deep-dive: [Creating Interactive Scrollytelling](https://raihankalla.id/create-scrollytelling)
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Tech |
-|---|---|
-| **Framework** | [Astro](https://astro.build) — static site generation with island architecture |
-| **UI** | [React](https://react.dev/) + [Svelte](https://svelte.dev/) components side by side |
-| **Visualizations** | [D3.js](https://d3js.org/) — all chart modules are hand-rolled D3 |
-| **Language** | [TypeScript](https://www.typescriptlang.org/) everywhere |
-| **Styling** | [Tailwind CSS](https://tailwindcss.com) + vanilla CSS where needed |
-| **Content** | [MDX](https://mdxjs.com) — Markdown with embedded components |
-| **Database** | [Supabase](https://supabase.com/) — stores bookmarks, readings, videos, GitHub stars |
-| **Auth** | [Firebase Auth](https://firebase.google.com/docs/auth) — fully client-side |
-| **Deployment** | [GitHub Pages](https://pages.github.com) + [Vercel](https://vercel.com) |
-| **Icons** | [Heroicons](https://heroicons.com) + [Simple Icons](https://simpleicons.org) |
-
----
-
-## 🚀 Running it locally
-
-You'll need **Node.js 24** and **pnpm**.
+Requirements: Node.js 24.x and pnpm (the project pins pnpm 10.26.2 in [package.json](package.json)).
 
 ```bash
-# 1. Clone it
 git clone https://github.com/alharkan7/alharkan7.github.io.git
 cd alharkan7.github.io
-
-# 2. Install dependencies
 pnpm install
-
-# 3. Set up environment variables
-cp .env.example .env
-# Fill in your SUPABASE_URL, SUPABASE_ANON_KEY, and Firebase config
-
-# 4. Start the dev server
 pnpm dev
 ```
 
-Open [http://localhost:4321](http://localhost:4321). The ScrollyTelling pages will work without any env vars. The Curated pages (Bookmarks, Videos, etc.) need Supabase.
+Open [http://localhost:4321](http://localhost:4321).
 
 ```bash
-# Build for production
-pnpm build
+pnpm build    # Build the site and generate legacy redirects
+pnpm preview  # Preview the production build
 ```
 
----
+### Environment Configuration
 
-## 📁 Project Structure
+Public content can be developed without configuring every external service. For features that depend on authentication, the database, or AI search, create a local `.env` file with the applicable variables below.
 
-```
-├── public/                   ← static assets
-├── scripts/                  ← build/sync scripts
-├── src/
-│   ├── components/
-│   │   └── scrolly/          ← ScrollySection, ScrollyLayout parts
-│   ├── content/
-│   │   └── featured.ts       ← data page registry
-│   ├── layouts/
-│   │   ├── BaseLayout.astro
-│   │   └── ScrollyLayout.astro  ← two-column sticky scrolly layout
-│   ├── pages/
-│   │   ├── index.astro       ← homepage
-│   │   ├── bio.astro         ← profile
-│   │   ├── bookmarks.astro   ← chrome bookmarks (Supabase)
-│   │   ├── readings.astro    ← chrome reading list (Supabase)
-│   │   ├── stars.astro       ← github stars (Supabase)
-│   │   ├── videos.astro      ← youtube liked videos (Supabase)
-│   │   └── data/             ← Data Stories index
-│   ├── posts/
-│   │   ├── blog/             ← ~50 blog posts in MDX/MD
-│   │   ├── scrolly/          ← scrollytelling stories
-│   │   ├── stories/          ← long-form stories
-│   │   ├── misc/             ← misc writings
-│   │   └── ptm/              ← communication theory notes
-│   ├── scrolly/
-│   │   ├── data/             ← per-story data configs
-│   │   ├── viz/              ← 14 D3 visualization modules
-│   │   ├── scrolly-entry.ts  ← browser entry point
-│   │   └── scrolly-runtime.ts← core scroll + viz engine
-│   └── styles/               ← global CSS
-├── astro.config.mjs
-└── package.json
-```
+| Feature | Environment variables |
+| --- | --- |
+| Supabase client | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| Google sign-in (optional) | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` |
+| Configurable sign-in routes | `NEXT_PUBLIC_PROTECTED_ROUTES` |
+| Server-side database | `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD` |
+| AI search (optional) | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_AI_SEARCH_INSTANCE` |
 
----
+The client also accepts the corresponding Astro `PUBLIC_` aliases (see [Supabase configuration](src/lib/supabase.ts)). Keep database credentials, API tokens, and workflow secrets server-side; never commit them or expose them through public environment variables.
 
-## 🔐 Authentication
+The [database schema](src/database/schema.sql) and the [library search documentation](docs/library-search.md) describe the data and search setup. Scheduled imports have additional configuration in the [GitHub Actions workflow](.github/workflows/update_curated_db.yml).
 
-Some pages are behind a login. The auth is **100% client-side** using Firebase Auth — no server required — making it compatible with static hosting.
+## Content and Maintenance
 
-Protected pages use a `<ProtectedRoute />` component that checks auth state on load and redirects unauthenticated users. Session state persists across reloads via Firebase + `localStorage`.
+| Source | Purpose |
+| --- | --- |
+| [src/posts/](src/posts) | Blog posts and MDX scrollytelling content |
+| [src/featured/](src/featured) | Standalone interactive HTML features |
+| [src/content/featured.ts](src/content/featured.ts) | Data Stories catalog, featured apps and research projects, homepage selection |
+| [src/content/profile.ts](src/content/profile.ts) | Author profile and social links |
+| [src/content/publications.ts](src/content/publications.ts) | Academic publications |
+| [src/pages/](src/pages) | Site routes, redirects, and server endpoints |
+| [src/components/](src/components) and [src/layouts/](src/layouts) | Reusable UI and page layouts |
+| [src/styles/](src/styles) | Shared styling and design tokens |
+| [src/scrolly/](src/scrolly) | Scrollytelling configuration, visualization modules, and runtime |
+| [src/lib/](src/lib) | Shared content, authentication, and database utilities |
+| [scripts/](scripts) | Build, import, and maintenance scripts |
+| [docs/](docs) | Technical documentation |
 
-```astro
----
-import BaseLayout from "../layouts/BaseLayout.astro";
-import ProtectedRoute from "../components/ProtectedRoute.astro";
----
-<BaseLayout title="Private Page">
-  <ProtectedRoute />
-  <!-- Content only visible to logged-in users -->
-</BaseLayout>
+### Adding a Data Story
+
+1. Create a standalone HTML feature in `src/featured/` or an MDX scrollytelling post in `src/posts/scrolly/`.
+2. Register the story in [featured.ts](src/content/featured.ts), with its title, URL, description, and featured metadata.
+3. Add a topic-specific particle design using [visual-particles.ts](src/content/visual-particles.ts) and the reusable particle renderer, as described in [Home Particles](docs/home-particles.md).
+4. Check the story and its listing in the Data Stories catalog.
+
+The homepage takes the first eight Data Stories in the catalog's default Featured order. The list initially displays four, with four more available through Show more; the particle carousel uses the same selection. Particle presets live in the website's shared content configuration, not in the individual HTML pages.
+
+For particle-related changes, run:
+
+```bash
+node --test scripts/test-home-particles.mjs
 ```
 
----
+### Scrollytelling
 
-## 📬 Say hi
+The reusable scrollytelling framework separates narrative content from visualization logic:
 
-- 🌐 [raihankalla.id](https://www.raihankalla.id)
-- 🐙 [@alharkan7](https://github.com/alharkan7) on GitHub
-- 🐦 [@alhrkn](https://twitter.com/alhrkn) on X/Twitter
-- 📸 [@alhrkn](https://instagram.com/alhrkn) on Instagram
-- 💼 [linkedin.com/in/alharkan](https://linkedin.com/in/alharkan)
+- MDX posts in `src/posts/scrolly/` declare their layout, configuration ID, and narrative sections.
+- Configurations in `src/scrolly/data/` define metadata, hero content, sections, and visualization settings.
+- [ScrollyLayout.astro](src/layouts/ScrollyLayout.astro) renders the shared layout.
+- [The scrollytelling runtime](src/scrolly/scrolly-runtime.ts) coordinates section transitions and D3 visualizations in `src/scrolly/viz/`.
 
----
+For authoring instructions, examples, and visualization conventions, see [the scrollytelling guide](docs/scrollytelling.md) and [framework README](src/scrolly/README.md).
 
-## 📄 License
+## Deployment and Discovery
 
-Open source under the [MIT License](LICENSE). Fork it, remix it, use the ScrollyTelling template — go wild.
+The repository is configured for Vercel through [astro.config.mjs](astro.config.mjs) and [vercel.json](vercel.json). Astro prerenders public content while supporting on-demand rendering and API endpoints for dynamic features. The collection automation runs separately through GitHub Actions.
+
+Machine-readable discovery endpoints:
+
+- [llms.txt](https://www.raihankalla.id/llms.txt): generated site index for AI systems, including the author profile, research, publications, articles, and Data Stories.
+- [RSS feed](https://www.raihankalla.id/rss.xml): blog updates.
+- [Sitemap](https://www.raihankalla.id/sitemap-index.xml): website discovery for search engines.
+
+## Further Documentation
+
+- [Design system](docs/design-system.md)
+- [Home particle animations](docs/home-particles.md)
+- [Scrollytelling guide](docs/scrollytelling.md)
+- [Library search](docs/library-search.md)
+- [DeepWiki repository overview](https://deepwiki.com/alharkan7/alharkan7.github.io)
+
+## Connect
+
+[Website](https://www.raihankalla.id) | [GitHub](https://github.com/alharkan7) | [LinkedIn](https://linkedin.com/in/alharkan) | [Google Scholar](https://scholar.google.co.id/citations?user=ii38bVsAAAAJ&hl=en) | [X](https://x.com/alhrkn) | [Instagram](https://instagram.com/alhrkn)
