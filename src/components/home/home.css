@@ -95,8 +95,8 @@ html:has(.home) { scroll-behavior: smooth; }
 /* Blog and apps */
 .ui .home-excerpt { max-width: 58ch; margin-top: 2px; color: var(--mute); }
 .ui .home-blog article .ui-link { margin-bottom: 10px; }
-.ui .home-app { display: grid; grid-template-columns: 22px 92px 1fr; align-items: center; gap: 0 14px; }
-.ui .home-app svg { justify-self: center; }
+.ui .home-app { display: grid; grid-template-columns: 22px 92px 1fr; align-items: start; gap: 0 14px; }
+.ui .home-app svg { justify-self: center; margin-block-start: 0.15em; }
 .ui .home-app-about { color: var(--mute); }
 
 @media (hover: none), (max-width: 760px) {
