@@ -1,0 +1,66 @@
+---
+import { Icon } from "astro-icon/components";
+import { featuredProjects } from "../../content/featured";
+import { publications, scholarProfileUrl } from "../../content/publications";
+import CoverPreviewRow from "./CoverPreviewRow.astro";
+
+const projects = featuredProjects.filter(({ type }) => type === "research");
+const previewLimit = 5;
+const projectGroups = [projects.slice(0, previewLimit), projects.slice(previewLimit)];
+const publicationGroups = [publications.slice(0, previewLimit), publications.slice(previewLimit)];
+---
+
+<section id="research" class="ui-band home-research" aria-labelledby="research-title">
+  <div class="ui-col">
+    <h2 id="research-title" class="ui-title">Research</h2>
+
+    {projectGroups.map((group, index) => {
+      if (!group.length) return null;
+      const rows = (
+        <ul class="ui-list" role="list">
+          {group.map(({ title, date, url, coverImage }) => (
+            <li class="home-visual">
+              <CoverPreviewRow id={`research-cover-${url.slice(1)}`} title={title} url={url} coverImage={coverImage} date={date} />
+            </li>
+          ))}
+        </ul>
+      );
+      return index === 0 ? rows : <div class="ui-slide" id="more-research-projects"><div>{rows}</div></div>;
+    })}
+    {projectGroups[1].length > 0 && (
+      <div class="ui-more">
+        <button class="ui-quiet" type="button" aria-expanded="false" aria-controls="more-research-projects" data-less="Show fewer projects">Show more projects</button>
+      </div>
+    )}
+
+    <h3>Publications</h3>
+    {publicationGroups.map((group, index) => {
+      if (!group.length) return null;
+      const rows = (
+        <ul class="ui-list" role="list">
+          {group.map(({ title, year, url }) => (
+            <li>
+              <a class="ui-row" href={url}>
+                <span>{title}</span>
+                <time datetime={String(year)}>{year}</time>
+              </a>
+            </li>
+          ))}
+        </ul>
+      );
+      return index === 0 ? rows : <div class="ui-slide" id="more-research-publications"><div>{rows}</div></div>;
+    })}
+
+    <div class="ui-more">
+      {publicationGroups[1].length > 0 && (
+        <button class="ui-quiet" type="button" aria-expanded="false" aria-controls="more-research-publications" data-less="Show fewer publications">Show more publications</button>
+      )}
+      <a class="ui-quiet" href={scholarProfileUrl}>Google Scholar<Icon name="lucide:arrow-up-right" width={15} height={15} aria-hidden="true" /></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-research h3 { margin: 24px 0 4px; font-size: 22px; font-weight: 600; }
+  .home-research .ui-more { flex-wrap: wrap; row-gap: 0; }
+</style>

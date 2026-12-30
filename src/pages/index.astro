@@ -6,6 +6,7 @@ import LibraryPanel from "../components/home/LibraryPanel.astro";
 import VisualPages from "../components/home/VisualPages.astro";
 import BlogList from "../components/home/BlogList.astro";
 import AppsList from "../components/home/AppsList.astro";
+import ResearchList from "../components/home/ResearchList.astro";
 import { profile, socials } from "../content/profile";
 import { getPosts } from "../lib/posts";
 import "../components/home/home.css";
@@ -47,6 +48,7 @@ const person = {
     <VisualPages />
     <BlogList posts={posts} />
     <AppsList />
+    <ResearchList />
   </div>
   <script>
     import "../components/home/home";

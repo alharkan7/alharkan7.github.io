@@ -4,6 +4,18 @@ import { startParticles } from "./particles";
 const touchLayout = "(hover: none), (max-width: 760px)";
 
 function startHome(home: HTMLElement, signal: AbortSignal) {
+  const product = home.querySelector<HTMLElement>(".home-intro-product");
+  if (product) {
+    const resetTooltip = () => delete product.dataset.tooltipDismissed;
+    product.addEventListener("pointerenter", resetTooltip, { signal });
+    product.addEventListener("focusin", resetTooltip, { signal });
+    document.addEventListener("keydown", ({ key }) => {
+      if (key === "Escape" && product.matches(":hover, :has(> a:focus-visible)")) {
+        product.dataset.tooltipDismissed = "";
+      }
+    }, { signal });
+  }
+
   // Without hover there is no preview, so the first tap slides the cover open instead.
   const covers = home.querySelectorAll<HTMLElement>("[data-cover]");
   covers.forEach((row) =>

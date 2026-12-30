@@ -1,0 +1,29 @@
+---
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  id: string;
+  title: string;
+  url: string;
+  coverImage: string;
+  date?: string;
+}
+
+const { id, title, url, coverImage, date } = Astro.props;
+const cover = `${coverImage}${coverImage.includes("?") ? "&" : "?"}tr=w-800`;
+---
+
+<a class="ui-row" href={url} data-cover={id}>
+  <span>{title}</span>
+  {date && <time datetime={date}>{date.slice(0, 4)}</time>}
+  <Icon class="ui-chevron" name="lucide:chevron-down" width={16} height={16} aria-hidden="true" />
+  <img class="home-cover home-peek" src={cover} alt="" loading="lazy" decoding="async" />
+</a>
+<div class="ui-slide" id={id}>
+  <div>
+    <a class="home-shot" href={url}>
+      <img class="home-cover" src={cover} alt={`Cover of ${title}`} loading="lazy" decoding="async" />
+      <span class="ui-link">Open page<Icon name="lucide:arrow-up-right" width={16} height={16} aria-hidden="true" /></span>
+    </a>
+  </div>
+</div>
