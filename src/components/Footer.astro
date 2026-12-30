@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import ContactMenu from "./ContactMenu.astro";
 import SocialLinks from "./home/SocialLinks.astro";
 import { allApps, profile } from "../content/profile";
+import { scholarProfileUrl } from "../content/publications";
 
 interface Props {
   /** On the landing page, contacts are shown in full instead of in a menu. */
@@ -35,6 +36,7 @@ const archive = [
         <a class="ui-quiet" href="/blog">Blog</a>
         <a class="ui-quiet" href="/data">Data Stories</a>
         <a class="ui-quiet" href={allApps.url} target="_blank" rel="noopener noreferrer">Apps</a>
+        <a class="ui-quiet" href={scholarProfileUrl} target="_blank" rel="noopener noreferrer">Research</a>
         {!landing && <ContactMenu />}
         <details class="ui-menu site-menu" data-menu>
           <summary class="ui-quiet">Archive<Icon name="lucide:chevron-down" width={14} height={14} aria-hidden="true" /></summary>
