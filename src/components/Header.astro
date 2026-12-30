@@ -15,7 +15,7 @@ const inLibrary = current === "library" || librarySources.some(({ path }) => pat
 const links = [
   { label: "Library", href: landing ? "#library" : "/library", on: inLibrary },
   { label: "Blog", href: landing ? "#blog" : "/blog", on: current === "blog" },
-  { label: "Data Stories", href: landing ? "#visuals" : "/data", on: current === "data" },
+  { label: "Data Stories", href: landing ? "#data" : "/data", on: current === "data" },
   { label: "Apps", href: landing ? "#apps" : allApps.url, on: false },
 ];
 ---

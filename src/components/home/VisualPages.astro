@@ -12,7 +12,7 @@ const groups = [homeVisualProjects.slice(0, 4), homeVisualProjects.slice(4)];
 const cover = (url: string) => `${url}${url.includes("?") ? "&" : "?"}tr=w-800`;
 ---
 
-<section id="visuals" class="home-visuals">
+<section id="data" class="home-visuals">
   <div class="ui-col"><h2 class="ui-title">Data Stories</h2></div>
   {scenes.length > 0 && <div class="home-stage" data-particles>
     <canvas role="img" aria-label={scenes[0].about}></canvas>
