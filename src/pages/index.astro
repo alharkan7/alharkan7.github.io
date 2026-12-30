@@ -25,7 +25,7 @@ const person = {
     url: site,
     image: new URL(profile.photo, site).href,
     description: profile.intro,
-    jobTitle: ["Generalist", "AI Engineer", "Researcher", "Lecturer"],
+    jobTitle: ["AI Engineer", "Researcher", "Lecturer"],
     knowsAbout: ["Artificial intelligence", "Media research", "Computational communication", "Data analytics", "Data visualization"],
     sameAs: socials.filter(({ url }) => url.startsWith("http")).map(({ url }) => url),
   },
@@ -33,7 +33,7 @@ const person = {
 ---
 
 <BaseLayout
-  title="al Harkan | Generalist, AI Engineer, Researcher, and Lecturer"
+  title="al Harkan | AI Engineer, Researcher, and Lecturer"
   description={profile.intro}
   permalink="/"
   landing

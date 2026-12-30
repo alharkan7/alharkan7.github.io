@@ -143,6 +143,10 @@ Machine-readable discovery endpoints:
 - [Library search](docs/library-search.md)
 - [DeepWiki repository overview](https://deepwiki.com/alharkan7/alharkan7.github.io)
 
+## License
+
+The source code is available under the [MIT License](LICENSE).
+
 ## Connect
 
 [Website](https://www.raihankalla.id) | [GitHub](https://github.com/alharkan7) | [LinkedIn](https://linkedin.com/in/alharkan) | [Google Scholar](https://scholar.google.co.id/citations?user=ii38bVsAAAAJ&hl=en) | [X](https://x.com/alhrkn) | [Instagram](https://instagram.com/alhrkn)
