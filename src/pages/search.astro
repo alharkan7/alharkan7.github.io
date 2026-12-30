@@ -66,7 +66,7 @@ const featuredPages = Object.entries(featuredHtmlGlob).map(([path, mod]: [string
   current="search"
 >
   <div class="ui post-column" id="searchContainer" data-posts={JSON.stringify([...posts, ...featuredPages])}>
-    <h1 class="ui-title">{title}</h1>
+    <h1 class="ui-title search-title">{title}</h1>
     <input type="search" id="searchInput" class="ui-field" placeholder="Search posts and data stories…" aria-label="Search posts and data stories" maxlength="160" autocomplete="off" />
     <p id="searchStatus" class="search-status" role="status"></p>
     <ul id="searchResults" class="post-rows"></ul>
@@ -130,6 +130,7 @@ const featuredPages = Object.entries(featuredHtmlGlob).map(([path, mod]: [string
 </script>
 
 <style>
+  .search-title { text-align: center; }
   .search-status { min-height: 1.6em; margin: 20px 0 6px; color: var(--mute); font-size: 15px; }
   .search-library { margin-top: 20px; font-size: 15px; overflow-wrap: anywhere; }
   .search-library a { display: inline-block; padding: 10px 0; }
