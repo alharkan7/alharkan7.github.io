@@ -1,7 +1,7 @@
 export const profile = {
   name: "al Harkan",
   intro:
-    "Generalist, AI engineer, researcher, and lecturer, currently doing a doctorate in AI, media, and computational communication.",
+    "AI engineer, researcher, and lecturer, currently doing a doctorate in AI, media, and computational communication.",
   more: [
     "I’ve worked across technology (SuperApp.id), media (Telkom Indonesia), research (University of Indonesia), and education (Indonesia Mengajar).",
     "I can help you with computational research, software and automation, data analytics and visualization, digital content production.",
