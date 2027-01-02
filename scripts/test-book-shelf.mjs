@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adjacentBook, bookAppearance, shelfHref, shelfLocation } from "../src/lib/book-shelf.ts";
+import { adjacentBook, bookAppearance, shelfHref, shelfLocation, shelfStep } from "../src/lib/book-shelf.ts";
 
 const books = Array.from({ length: 26 }, (_, i) => ({
   id: String(i + 1), title: `Book ${i + 1}`, authors: [], subjects: i % 2 ? ["Media"] : ["AI & society"],
@@ -42,4 +42,14 @@ test("generated designs are stable and use the four library shades and patterns"
   assert.equal(new Set(appearances.map(a => a.shade)).size, 4);
   assert.equal(new Set(appearances.map(a => a.pattern)).size, 4);
   assert.ok(appearances.every(a => a.shade >= 0 && a.shade < 4 && a.pattern >= 0 && a.pattern < 4));
+});
+
+test("only an extra forward step past the preview's last book opens the full collection", () => {
+  const preview = books.slice(0, 12);
+  assert.deepEqual(shelfStep(preview, "11", 1, true), { kind: "book", id: "12", page: 1 });
+  assert.deepEqual(shelfStep(preview, "12", 1, true), { kind: "collection" });
+  assert.deepEqual(shelfStep(preview, "12", -1, true), { kind: "book", id: "11", page: 1 });
+  assert.equal(shelfStep(preview, "1", -1, true), undefined);
+  assert.equal(shelfStep(preview, "12", 1, false), undefined);
+  assert.equal(shelfStep(preview, "invalid", 1, true), undefined);
 });

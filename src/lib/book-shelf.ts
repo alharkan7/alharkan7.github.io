@@ -39,3 +39,12 @@ export function adjacentBook(matches: readonly Book[], selectedId: string, direc
   if (next < 0 || next >= matches.length) return;
   return { id: matches[next].id, page: Math.floor(next / bookPageSize) + 1 };
 }
+
+/** The compact homepage shelf continues into the full collection after its last book. */
+export function shelfStep(matches: readonly Book[], selectedId: string, direction: -1 | 1, preview: boolean) {
+  const next = adjacentBook(matches, selectedId, direction);
+  if (next) return { kind: "book" as const, ...next };
+  if (preview && direction === 1 && matches.at(-1)?.id === selectedId) {
+    return { kind: "collection" as const };
+  }
+}

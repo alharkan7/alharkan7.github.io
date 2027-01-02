@@ -1,7 +1,7 @@
 .book-shelf .ui-filters { margin-bottom: 16px; }
 .books-count { color: var(--mute); font-size: 15px; white-space: nowrap; }
 
-/* Animate a single rigid volume, rather than fading between two flat cards. */
+/* Turn two flat planes joined at their edge: no paper block, back, or top. */
 @property --book-turn {
   syntax: "<angle>";
   inherits: true;
@@ -45,7 +45,7 @@
   --book-pattern: repeating-radial-gradient(circle at 100% 0, var(--book-mark) 0 15.5px, transparent 16px 31.5px, var(--book-mark) 32px);
   --book-turn: 90deg;
   --book-angle: var(--book-turn);
-  --book-depth: calc((var(--cover-width) * sin(var(--book-angle)) + var(--spine-width) * cos(var(--book-angle))) / 2);
+  --book-offset: calc((var(--cover-width) * sin(var(--book-angle)) + var(--spine-width) * cos(var(--book-angle))) / 2);
   position: relative;
   display: block;
   width: var(--spine-width);
@@ -56,16 +56,17 @@
   background: none;
   color: var(--ink);
   perspective: 640px;
-  perspective-origin: center -32px;
+  perspective-origin: center;
 }
 .book-shelf .books-volume[aria-pressed="true"] {
-  --book-turn: 15deg;
-  --book-angle: clamp(3deg, calc(var(--book-turn) + var(--shelf-tilt, 0deg)), 90deg);
+  --book-turn: 0deg;
+  /* A brief lean tracks either swipe direction, always towards the visible spine. */
+  --book-angle: clamp(0deg, calc(var(--book-turn) + max(var(--shelf-tilt, 0deg), calc(-1 * var(--shelf-tilt, 0deg)))), 90deg);
   width: var(--cover-width);
-  translate: 0 -6px;
+  translate: 0 -4px;
 }
-/* The space on the shelf follows the projected width of a rotating rectangle.
-   Keep the faces the same dimensions throughout; only the slot changes size. */
+/* Follow the combined projected width of the two planes while they turn.
+   At either endpoint only the flat spine or the flat cover is visible. */
 @supports (width: calc(1px * cos(15deg))) {
   .book-shelf .books-volume,
   .book-shelf .books-volume[aria-pressed="true"] {
@@ -75,11 +76,11 @@
 .books-volume::before {
   content: "";
   position: absolute;
-  inset: auto 3% -5px;
-  height: 9px;
+  inset: auto 5% -3px;
+  height: 4px;
   border-radius: 50%;
-  background: rgb(0 0 0 / .24);
-  filter: blur(4px);
+  background: rgb(0 0 0 / .14);
+  filter: blur(3px);
   pointer-events: none;
 }
 .books-object {
@@ -89,7 +90,7 @@
   width: var(--cover-width);
   height: 100%;
   transform-style: preserve-3d;
-  transform: translateX(-50%) translateZ(calc(-1 * var(--book-depth))) rotateY(var(--book-angle));
+  transform: translateX(-50%) translateZ(calc(-1 * var(--book-offset))) rotateY(var(--book-angle));
   pointer-events: none;
 }
 .book-shelf .books-volume[data-shade="1"] { --book-color: #ebe5da; --book-mark: #d9cdb8; }
@@ -102,8 +103,8 @@
 .book-shelf .books-volume[data-pattern="1"] { --book-pattern: repeating-linear-gradient(135deg, var(--book-mark) 0 11.5px, transparent 12px 27.5px, var(--book-mark) 28px); }
 .book-shelf .books-volume[data-pattern="2"] { --book-pattern: conic-gradient(var(--book-mark) 25%, transparent 0 50%, var(--book-mark) 0 75%, transparent 0) 0 0 / 32px 32px; }
 .book-shelf .books-volume[data-pattern="3"] { --book-pattern: linear-gradient(135deg, var(--book-mark) 25%, transparent 25.5%) 0 0 / 30px 30px, linear-gradient(225deg, var(--book-mark) 25%, transparent 25.5%) 0 0 / 30px 30px; }
-/* Every surface shares the same local centre and rotates with the object. */
-.books-spine, .books-face, .books-back, .books-fore-edge, .books-top, .books-bottom {
+/* The spine and cover meet at one seam and rotate together without crossfading. */
+.books-spine, .books-face {
   position: absolute;
   display: block;
   backface-visibility: hidden;
@@ -111,7 +112,7 @@
   border: 1px solid rgb(0 0 0 / .14);
   overflow: hidden;
 }
-.books-face, .books-back {
+.books-face {
   inset: 0;
   border-radius: 3px 5px 5px 3px;
   background: var(--book-color);
@@ -121,8 +122,7 @@
   transform: translateZ(calc(var(--spine-width) / 2));
   box-shadow: inset 3px 0 rgb(0 0 0 / .1);
 }
-.books-back { transform: rotateY(180deg) translateZ(calc(var(--spine-width) / 2)); }
-.books-spine, .books-fore-edge {
+.books-spine {
   inset-block: 0;
   left: 50%;
   width: var(--spine-width);
@@ -132,26 +132,10 @@
   place-items: center;
   transform: translateX(-50%) rotateY(-90deg) translateZ(calc(var(--cover-width) / 2));
   color: var(--spine-ink, var(--ink));
-  background: linear-gradient(90deg, rgb(0 0 0 / .22), transparent 22%, rgb(255 255 255 / .11) 60%, rgb(0 0 0 / .16)), var(--spine-color, var(--book-color));
-  box-shadow: inset 2px 0 rgb(255 255 255 / .15), inset -2px 0 rgb(0 0 0 / .13);
+  background: var(--spine-color, var(--book-color));
+  box-shadow: inset 2px 0 rgb(0 0 0 / .08), inset -1px 0 rgb(0 0 0 / .07);
   border-radius: 3px;
 }
-.books-fore-edge {
-  transform: translateX(-50%) rotateY(90deg) translateZ(calc(var(--cover-width) / 2));
-  background: repeating-linear-gradient(90deg, #e8e2d8 0 2px, #d3cbbd 2px 3px, #f4efe5 3px 5px);
-  border-inline: 3px solid var(--spine-color, var(--book-color));
-}
-.books-top, .books-bottom {
-  top: 50%;
-  left: 0;
-  width: 100%;
-  height: var(--spine-width);
-  background: repeating-linear-gradient(0deg, #f2ede4 0 2px, #d6cfc3 2px 3px, #e7e0d5 3px 5px);
-  border-block: 3px solid var(--spine-color, var(--book-color));
-  border-inline-start: 3px solid var(--spine-color, var(--book-color));
-}
-.books-top { transform: translateY(-50%) rotateX(90deg) translateZ(calc(var(--book-height) / 2)); }
-.books-bottom { transform: translateY(-50%) rotateX(-90deg) translateZ(calc(var(--book-height) / 2)); }
 .books-spine::before, .books-spine::after {
   content: "";
   position: absolute;

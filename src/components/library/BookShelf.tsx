@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import type { Book } from "../../lib/library-types";
 import "./book-shelf.css";
 
-import { adjacentBook, bookAppearance, shelfHref, shelfLocation } from "../../lib/book-shelf";
+import { bookAppearance, shelfHref, shelfLocation, shelfStep } from "../../lib/book-shelf";
 
 function samplingUrl(coverUrl: string) {
   const url = new URL(coverUrl);
@@ -73,10 +73,6 @@ function ShelfBook({ book, active, onSelect }: { book: Book; active: boolean; on
         data-shade={shade} data-pattern={pattern} data-sampled={!!realCover && !!colors}
         aria-pressed={active} aria-label={book.title} title={book.title} onClick={onSelect}>
         <span className="books-object" aria-hidden="true">
-          <span className="books-back" />
-          <span className="books-fore-edge" />
-          <span className="books-top" />
-          <span className="books-bottom" />
           <span className="books-spine">
             <span className="books-spine-title">{book.title}</span>
           </span>
@@ -170,8 +166,12 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
 
   function step(direction: -1 | 1, keyboard = false) {
     if (!selected) return;
-    const next = adjacentBook(matches, selected.id, direction);
+    const next = shelfStep(matches, selected.id, direction, preview);
     if (!next) return;
+    if (next.kind === "collection") {
+      window.location.assign("/books");
+      return;
+    }
     focusSelection.current = keyboard;
     if (next.page === page) setSelectedId(next.id);
     else navigate(next.page, subject, next.id);
