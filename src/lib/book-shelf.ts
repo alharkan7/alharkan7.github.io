@@ -2,6 +2,45 @@ import type { Book } from "./library-types";
 
 export const bookPageSize = 12;
 
+// Keep the default order supplied by the server so the homepage preview and page 2 agree.
+export const bookSortOptions = [
+  { value: "", label: "Recently added" },
+  { value: "title-asc", label: "Title A–Z" },
+  { value: "title-desc", label: "Title Z–A" },
+  { value: "year-asc", label: "Year oldest first" },
+  { value: "year-desc", label: "Year newest first" },
+  { value: "author-asc", label: "Author A–Z" },
+  { value: "author-desc", label: "Author Z–A" },
+] as const;
+
+export type BookSort = (typeof bookSortOptions)[number]["value"];
+
+export function readBookSort(value: string | null): BookSort {
+  return bookSortOptions.find(option => option.value === value)?.value ?? "";
+}
+
+const bookCollator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+const firstAuthor = (book: Book) => book.authors.find(author => author?.trim())?.trim();
+
+// Missing years or authors stay last in both directions. Break ties by title and id.
+function compareBooks(a: Book, b: Book, sort: Exclude<BookSort, "">) {
+  const direction = sort.endsWith("-desc") ? -1 : 1;
+  const field = sort.split("-")[0];
+  let order = 0;
+  if (field === "year") {
+    const left = a.year, right = b.year;
+    if (left === null || right === null) {
+      if (left !== right) return left === null ? 1 : -1;
+    } else order = left - right;
+  } else if (field === "author") {
+    const left = firstAuthor(a), right = firstAuthor(b);
+    if (!left || !right) {
+      if (left !== right) return !left ? 1 : -1;
+    } else order = bookCollator.compare(left, right);
+  } else order = bookCollator.compare(a.title, b.title);
+  return direction * order || bookCollator.compare(a.title, b.title) || bookCollator.compare(a.id, b.id);
+}
+
 export function bookAppearance(id: string) {
   // Stable across hydration, reloads and changes to the order of the collection.
   let hash = 2166136261;
@@ -16,11 +55,13 @@ export function shelfLocation(books: readonly Book[], search: string) {
   const subjects = [...new Set(books.flatMap((book) => book.subjects))].sort((a, b) => a.localeCompare(b));
   const requestedSubject = params.get("subject") ?? "";
   const subject = subjects.includes(requestedSubject) ? requestedSubject : "";
-  const matches = subject ? books.filter((book) => book.subjects.includes(subject)) : books;
+  const sort = readBookSort(params.get("sort"));
+  const filtered = subject ? books.filter((book) => book.subjects.includes(subject)) : books;
+  const matches = sort ? [...filtered].sort((a, b) => compareBooks(a, b, sort)) : filtered;
   const pages = Math.max(1, Math.ceil(matches.length / bookPageSize));
   const requestedPage = Number(params.get("page"));
   const page = Math.min(pages, Math.max(1, Math.floor(requestedPage) || 1));
-  return { subject, subjects, matches, pages, page, visible: matches.slice((page - 1) * bookPageSize, page * bookPageSize) };
+  return { subject, subjects, sort, matches, pages, page, visible: matches.slice((page - 1) * bookPageSize, page * bookPageSize) };
 }
 
 /** Only warm the next filtered page, excluding URLs already on the current shelf. */
@@ -30,12 +71,15 @@ export function nextShelfCoverUrls(matches: readonly Book[], page: number) {
     .flatMap(book => book.coverUrl && !current.has(book.coverUrl) ? [book.coverUrl] : []))];
 }
 
-export function shelfHref(search: string, page: number, subject: string) {
+export function shelfHref(search: string, page: number, subject: string, sort?: BookSort) {
   const params = new URLSearchParams(search);
   if (page > 1) params.set("page", String(page));
   else params.delete("page");
   if (subject) params.set("subject", subject);
   else params.delete("subject");
+  const order = sort ?? readBookSort(params.get("sort"));
+  if (order) params.set("sort", order);
+  else params.delete("sort");
   return params.size ? `?${params}` : "";
 }
 
