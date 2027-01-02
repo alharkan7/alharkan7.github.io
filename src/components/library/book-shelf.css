@@ -216,10 +216,6 @@
 .book-shelf .ui-pages > span { opacity: .5; }
 .book-shelf .ui-pages select { margin-inline: .25em; padding: .25rem; border: 0; border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
 
-.book-shelf--preview .books-details { margin-top: 12px; text-align: center; }
-.book-shelf--preview .books-details h2 { font-size: clamp(16px, 2vw, 20px); font-weight: 500; }
-.book-shelf--preview .books-details a { min-height: 44px; }
-.book-shelf--preview .books-details p { font-size: 14px; }
 .book-shelf--preview .books-cover-title { font-size: clamp(14px, 1.7vw, 17px); }
 .book-shelf--preview .books-cover-author { font-size: 12px; }
 

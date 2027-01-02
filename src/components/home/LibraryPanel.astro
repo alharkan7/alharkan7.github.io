@@ -60,17 +60,15 @@ const icons: Record<LibrarySource, string> = {
       <input type="search" name="q" aria-label="Search Books" placeholder="Search Books…" maxlength="160" autocomplete="off" />
       <button type="submit" aria-label="Search"><Icon name="lucide:arrow-right" width={17} height={17} aria-hidden="true" /></button>
     </form>
-  </div>
-  {recentBooks.length > 0 && (
-    <div class="home-books-preview">
-      <BookShelf client:visible books={recentBooks} variant="preview" />
-    </div>
-  )}
-  <div class="home-library-inner">
     <nav class="library-filters" aria-label="Collections">
       {librarySources.map(({ id, label, path }) => (
         <a href={path}><Icon name={icons[id]} width={15} height={15} aria-hidden="true" />{label}</a>
       ))}
     </nav>
   </div>
+  {recentBooks.length > 0 && (
+    <div class="home-books-preview">
+      <BookShelf client:visible books={recentBooks} variant="preview" />
+    </div>
+  )}
 </section>
