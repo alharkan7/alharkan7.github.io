@@ -52,16 +52,16 @@ export function bookAppearance(id: string) {
 
 export function shelfLocation(books: readonly Book[], search: string) {
   const params = new URLSearchParams(search);
-  const subjects = [...new Set(books.flatMap((book) => book.subjects))].sort((a, b) => a.localeCompare(b));
-  const requestedSubject = params.get("subject") ?? "";
-  const subject = subjects.includes(requestedSubject) ? requestedSubject : "";
+  const genres = [...new Set(books.flatMap((book) => book.genres))].sort((a, b) => a.localeCompare(b));
+  const requestedGenre = params.get("genre") ?? "";
+  const genre = genres.includes(requestedGenre) ? requestedGenre : "";
   const sort = readBookSort(params.get("sort"));
-  const filtered = subject ? books.filter((book) => book.subjects.includes(subject)) : books;
+  const filtered = genre ? books.filter((book) => book.genres.includes(genre)) : books;
   const matches = sort ? [...filtered].sort((a, b) => compareBooks(a, b, sort)) : filtered;
   const pages = Math.max(1, Math.ceil(matches.length / bookPageSize));
   const requestedPage = Number(params.get("page"));
   const page = Math.min(pages, Math.max(1, Math.floor(requestedPage) || 1));
-  return { subject, subjects, sort, matches, pages, page, visible: matches.slice((page - 1) * bookPageSize, page * bookPageSize) };
+  return { genre, genres, sort, matches, pages, page, visible: matches.slice((page - 1) * bookPageSize, page * bookPageSize) };
 }
 
 /** Only warm the next filtered page, excluding URLs already on the current shelf. */
@@ -71,12 +71,12 @@ export function nextShelfCoverUrls(matches: readonly Book[], page: number) {
     .flatMap(book => book.coverUrl && !current.has(book.coverUrl) ? [book.coverUrl] : []))];
 }
 
-export function shelfHref(search: string, page: number, subject: string, sort?: BookSort) {
+export function shelfHref(search: string, page: number, genre: string, sort?: BookSort) {
   const params = new URLSearchParams(search);
   if (page > 1) params.set("page", String(page));
   else params.delete("page");
-  if (subject) params.set("subject", subject);
-  else params.delete("subject");
+  if (genre) params.set("genre", genre);
+  else params.delete("genre");
   const order = sort ?? readBookSort(params.get("sort"));
   if (order) params.set("sort", order);
   else params.delete("sort");
@@ -101,6 +101,21 @@ export function shelfStep(matches: readonly Book[], selectedId: string, directio
 }
 
 export const previewContinuation = `/books${shelfHref("", 2, "")}#bookshelf`;
+
+export const shelfArrivalKey = "bookshelf-arrival";
+export const shelfArrivalWindow = 10_000;
+
+export function markShelfArrival() {
+  try { sessionStorage.setItem(shelfArrivalKey, String(Date.now())); } catch { return; }
+}
+
+export function takeShelfArrival() {
+  try {
+    const arrived = Number(sessionStorage.getItem(shelfArrivalKey));
+    sessionStorage.removeItem(shelfArrivalKey);
+    return arrived > 0 && Date.now() - arrived < shelfArrivalWindow;
+  } catch { return false; }
+}
 
 /** Pointer travel is in book units. Limit momentum to a few additional books. */
 export function shelfReleasePosition(position: number, velocity: number, last: number, preview: boolean, reduced: boolean) {

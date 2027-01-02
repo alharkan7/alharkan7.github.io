@@ -6,9 +6,9 @@ export function bookWorkCtes(includeBooks = true) {
   const sql = getDatabase();
   return sql`
     -- Match complete bibliographic identities only; keep incomplete entries separate.
-    -- Pick a copy with metadata, retain subjects from all copies, and sort by latest addition.
+    -- Pick a copy with metadata, retain genres from all copies, and sort by latest addition.
     book_normalized AS (
-      SELECT id, title, authors, subjects, cover_url, publication_year, metadata_url, created_at,
+      SELECT id, title, authors, genres, cover_url, publication_year, metadata_url, created_at,
              lower(btrim(regexp_replace(title, '[[:space:]]+', ' ', 'g'))) AS title_key,
              ARRAY(
                SELECT DISTINCT lower(btrim(regexp_replace(author, '[[:space:]]+', ' ', 'g')))
@@ -50,11 +50,11 @@ export async function getBooks(limit?: number): Promise<Book[]> {
     WITH ${bookWorkCtes()}
     SELECT id::text, title, authors,
            ARRAY(
-             SELECT DISTINCT btrim(subject)
-             FROM book_keyed AS copies CROSS JOIN LATERAL unnest(copies.subjects) AS subject
-             WHERE copies.work_key = book_ranked.work_key AND btrim(subject) <> ''
+             SELECT DISTINCT genre
+             FROM book_keyed AS copies CROSS JOIN LATERAL unnest(copies.genres) AS genre
+             WHERE copies.work_key = book_ranked.work_key
              ORDER BY 1
-           ) AS subjects,
+           ) AS genres,
            cover_url AS "coverUrl", publication_year AS year, metadata_url AS url
     FROM book_ranked
     WHERE copy_rank = 1
@@ -66,7 +66,7 @@ export async function getBooks(limit?: number): Promise<Book[]> {
       ...book,
       url: safeLink(book.url),
       coverUrl: safeBookCover(book.coverUrl),
-      subjects: [...new Set(book.subjects.map((subject) => subject?.trim()).filter(Boolean))],
+      genres: [...new Set(book.genres.map((genre) => genre?.trim()).filter(Boolean))],
     };
   });
 }

@@ -4,6 +4,7 @@ import LibraryHeader from "../components/library/LibraryHeader.astro";
 import BookShelf from "../components/library/BookShelf";
 import { getBooks } from "../lib/books.server";
 import { movedSearch } from "../lib/collections.server";
+import { shelfArrivalKey, shelfArrivalWindow } from "../lib/book-shelf";
 import type { Book } from "../lib/library-types";
 
 export const prerender = false;
@@ -29,6 +30,19 @@ try {
   permalink="/books"
   current="books"
 >
+  <Fragment slot="head">
+    <script is:inline define:vars={{ arrivalKey: shelfArrivalKey, arrivalWindow: shelfArrivalWindow }}>
+      (() => {
+        try {
+          const arrived = Number(sessionStorage.getItem(arrivalKey));
+          if (arrived > 0 && Date.now() - arrived < arrivalWindow && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            document.documentElement.dataset.shelfArrival = "";
+            setTimeout(() => { delete document.documentElement.dataset.shelfArrival; }, 3000);
+          }
+        } catch {}
+      })();
+    </script>
+  </Fragment>
   <LibraryHeader collection="ebooks" />
   <div id="bookshelf" class="container ui books-page">
     {failed

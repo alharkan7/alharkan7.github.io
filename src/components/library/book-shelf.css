@@ -8,6 +8,12 @@
   initial-value: 90deg;
 }
 .book-shelf { min-width: 0; max-width: 100%; text-align: left; }
+.books-shelf-viewport {
+  position: relative;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  border-bottom: 1px solid var(--line);
+}
 .books-shelf {
   --book-height: clamp(222px, 29vw, 370px);
   --spine-width: clamp(44px, 6vw, 74px);
@@ -19,11 +25,16 @@
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   touch-action: pan-y pinch-zoom;
-  border-bottom: 1px solid var(--line);
   user-select: none;
   overflow-anchor: none;
   scroll-behavior: auto;
 }
+.books-shelf.books-shelf-outgoing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+html[data-shelf-arrival] .book-shelf .books-shelf { visibility: hidden; }
 .books-shelf::-webkit-scrollbar { display: none; }
 .book-shelf--preview .books-shelf {
   --book-height: clamp(190px, 24vw, 255px);
@@ -63,7 +74,6 @@
   --book-turn: 0deg;
   --book-angle: var(--book-turn);
   width: var(--cover-width);
-  translate: 0 -4px;
 }
 /* Follow the combined projected width of the two planes while they turn.
    At either endpoint only the flat spine or the flat cover is visible. */
@@ -204,9 +214,9 @@
   }
   /* The angle is driven by the pointer / fling animation frame, not a timed CSS transition. */
   .book-shelf .books-shelf[data-moving="true"] .books-volume { transition: translate .12s; }
-  .book-shelf .books-volume[data-active="false"]:has(.books-select:focus-visible) { translate: 0 -6px; }
+  .book-shelf .books-volume:has(.books-select:focus-visible, .books-cover-link:focus-visible) { translate: 0 -6px; }
   @media (hover: hover) and (pointer: fine) {
-    .book-shelf .books-volumes li:hover > .books-volume[data-active="false"] { translate: 0 -6px; }
+    .book-shelf .books-volumes li:hover > .books-volume { translate: 0 -6px; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -224,6 +234,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .book-shelf .books-volumes, .book-shelf .books-volumes .books-volume, .book-shelf .books-select { cursor: grab; }
-  .book-shelf .books-shelf[data-dragging="true"], .book-shelf .books-shelf[data-dragging="true"] .books-volumes,
-  .book-shelf .books-shelf[data-dragging="true"] .books-volume { cursor: grabbing; }
+  .book-shelf .books-shelf-viewport[data-dragging="true"], .book-shelf .books-shelf-viewport[data-dragging="true"] .books-volumes,
+  .book-shelf .books-shelf-viewport[data-dragging="true"] .books-volume { cursor: grabbing; }
 }

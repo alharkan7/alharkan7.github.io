@@ -155,6 +155,7 @@ CREATE TABLE IF NOT EXISTS public.ebooks (
     authors TEXT[] NOT NULL DEFAULT '{}',
     description TEXT,
     subjects TEXT[] NOT NULL DEFAULT '{}',
+    genres TEXT[] NOT NULL DEFAULT '{}',
     publisher TEXT,
     publication_year SMALLINT CHECK (publication_year > 0),
     edition TEXT,
@@ -179,6 +180,15 @@ CREATE TABLE IF NOT EXISTS public.ebooks (
     ),
     UNIQUE (storage_bucket, storage_object_key)
 );
+
+-- Migration: 20270102_ebook_genres.sql
+-- Genres come from a fixed list so the shelf filter stays clean. See the migration to add one.
+ALTER TABLE public.ebooks DROP CONSTRAINT IF EXISTS ebooks_genres_valid;
+ALTER TABLE public.ebooks ADD CONSTRAINT ebooks_genres_valid CHECK (genres <@ ARRAY[
+    'Biography & Memoir', 'Business & Economics', 'Design', 'Fiction', 'Fantasy', 'Historical Fiction',
+    'History', 'Mathematics', 'Philosophy', 'Psychology', 'Sci-Fi', 'Science', 'Self-Help',
+    'Technology', 'Thriller', 'Writing'
+]::text[]);
 
 -- Keep the personal catalog behind server-side authorization.
 ALTER TABLE public.ebooks ENABLE ROW LEVEL SECURITY;
