@@ -105,7 +105,7 @@ Classes in `ui.css` only work inside an element with the class `ui`, which also 
 | Pages | `.ui-pages` | "Newer", "2 of 6", "Older" |
 | Sign-in | `SignIn.astro` | Google first, email behind a toggle |
 
-**Active choice:** filled with `--ink`, text in `--bg`. This is the same for chips and segmented switches. Choosing an active filter again turns it off. In the header's navigation, the current section is in ink at weight 500, because ink alone reads as barely bolder than the muted links. A link stays current on the pages inside its section: every collection under Library, and every post category, search, threads and reels under Blog.
+**Active choice:** filled with `--ink`, text in `--bg`. This is the same for chips and segmented switches. Choosing an active filter again turns it off. In the header's navigation, the current section is in ink at weight 500, because ink alone reads as barely bolder than the muted links. A link stays current on the pages inside its section: every collection under Library, and every post category and search under Blog.
 
 **Icons:** Lucide, outlined, 14px to 20px, in the colour of the text beside them. Brand icons are only for links to that brand. Don't put icons on titles.
 

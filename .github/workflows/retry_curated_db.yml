@@ -1,0 +1,31 @@
+name: Retry Curated Database
+
+# A failed daily run is tried again after a pause, so a short outage costs ten minutes instead of a day.
+# A run gets at most three attempts. After that it stays failed, and GitHub's own notifications report it.
+
+on:
+  workflow_run:
+    workflows: ['Update Curated Database']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write # Re-run the failed jobs with the repository's own token
+
+jobs:
+  retry:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Wait, then re-run the failed jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          sleep 600
+          gh run rerun "$RUN_ID" --failed
+          echo "Attempt $ATTEMPT failed: $RUN_URL"
+          echo "Re-running its failed jobs as attempt $((ATTEMPT + 1))."

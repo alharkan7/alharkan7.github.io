@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from threading import Lock
 from time import monotonic, sleep
@@ -95,15 +96,18 @@ def load_catalog():
                 FROM public.ebooks ORDER BY id
             """)
             catalog["ebooks"] = cursor.fetchall()
-            empty = [source for source, rows in catalog.items() if not rows]
-            if empty:
-                raise RuntimeError(f"No eligible items found for {', '.join(empty)}")
-            if any(row["storage_object_key"] and (not row["file_sha256"] or row["file_format"] not in EBOOK_FORMATS)
-                   for row in catalog["ebooks"]):
-                raise RuntimeError("An ebook is missing a verified storage reference or has an unsupported format")
             return catalog
     finally:
         connection.close()
+
+
+def catalog_problem(source, rows):
+    """Why a collection can't be trusted, or None. Such a collection is left alone while the others sync."""
+    if not rows:
+        return "its table has no eligible items"
+    if source == "ebooks" and any(row["storage_object_key"] and (not row["file_sha256"] or row["file_format"] not in EBOOK_FORMATS)
+                                  for row in rows):
+        return "an ebook has a file in storage but no verified checksum, or an unsupported format"
 
 
 def process(command, timeout, **options):
@@ -274,8 +278,19 @@ def revision_of(text, metadata):
     return hashlib.sha256(content.encode()).hexdigest()[:16]
 
 
-def plan(catalog, existing, readme_characters):
-    """Compare the catalog with the index. Items Cloudflare is still processing are left for the next run."""
+def report(problems, rejected):
+    """Say which collections and items were left out and why. Returns how many that is."""
+    for source, reason in problems.items():
+        print(f"Not syncing {source}: {reason}", file=sys.stderr)
+    for source, items in rejected.items():
+        print(f"Not syncing {len(items)} item{'s' if len(items) != 1 else ''} in {source}. "
+              f"The first, {items[0][0]}: {items[0][1]}", file=sys.stderr)
+    return len(problems) + sum(len(items) for items in rejected.values())
+
+
+def plan(catalog, existing, readme_characters, rejected):
+    """Compare the catalog with the index. Items Cloudflare is still processing are left for the next run.
+    An item that can't be written is skipped and reported in `rejected`, so one bad row can't stop its collection."""
     uploads, removals = {}, {}
     for source, rows in catalog.items():
         keys = {f"{source}--{row['id']}.md": row for row in rows}
@@ -294,7 +309,11 @@ def plan(catalog, existing, readme_characters):
                 if not finished or (item.get("metadata") or {}).get("title") != title:
                     uploads[source].append((key, row, None))
                 continue
-            text, metadata, _ = document(source, row, None, readme_characters)
+            try:
+                text, metadata, _ = document(source, row, None, readme_characters)
+            except Exception as error:
+                rejected.setdefault(source, []).append((key, f"{type(error).__name__}: {error}"))
+                continue
             revision = revision_of(text, metadata)
             if not finished or (item.get("metadata") or {}).get("revision") != revision:
                 uploads[source].append((key, text, {**metadata, "revision": revision}))
@@ -345,16 +364,23 @@ def main():
         return
 
     catalog = load_catalog()
-    selected = {source: catalog[source] for source in args.source or catalog}
-    uploads, removals = plan(selected, existing, args.readme_characters)
+    # A collection that can't be trusted is skipped. The others still sync, and the run still fails.
+    problems = {source: reason for source in args.source or catalog
+                if (reason := catalog_problem(source, catalog[source]))}
+    selected = {source: catalog[source] for source in args.source or catalog if source not in problems}
+    rejected = {}
+    uploads, removals = plan(selected, existing, args.readme_characters, rejected)
     if args.limit is not None:
         uploads = {source: items[:args.limit] for source, items in uploads.items()}
     for source in selected:
         print(f"{source}: {len(uploads[source]):,} to upload, {len(removals[source]):,} to remove", flush=True)
-        # A broken import should not be able to empty the index.
+        # A broken import should not be able to empty the index. Its uploads are still right, so only its removals wait.
         if len(removals[source]) > max(25, len(selected[source]) // 10) and not args.allow_removals:
-            raise SystemExit(f"Too many removals for {source}. Check the source table, then use --allow-removals.")
+            problems[source] = (f"{len(removals[source]):,} items would be removed, a tenth of the collection or more. "
+                                "Check the source table, then use --allow-removals.")
+            removals[source] = []
     if args.dry_run:
+        report(problems, rejected)
         count_tokens(uploads)
         return
 
@@ -384,8 +410,10 @@ def main():
                 batch = items[start:start + batch_size]
                 list(executor.map(lambda item: attempt(upload, item[0], source, *item), batch))
                 print(f"{source}: {start + len(batch):,} of {len(items):,}", flush=True)
-    if failures:
-        raise SystemExit(f"{len(failures)} items failed. Run the sync again to retry them.")
+    skipped = report(problems, rejected)
+    if failures or skipped:
+        raise SystemExit(f"{len(failures)} items failed and {skipped} collections or items were skipped. "
+                         "Fix what the lines above describe, then run the sync again to resume.")
     print("Sync submitted. Use --status to check indexing.", flush=True)
 
 

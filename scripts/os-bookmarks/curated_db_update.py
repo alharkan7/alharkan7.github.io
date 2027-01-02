@@ -75,6 +75,16 @@ def trigger_vercel_deploy(hook_url):
     except json.JSONDecodeError as e:
         print(f"Error decoding Vercel deploy hook response: {e}. Response text: {response.text[:200]}", file=sys.stderr)
 
+def refuse_removals(source, to_delete, existing):
+    """Never empty a table, nor remove over a quarter of it, after an API answered with less than expected.
+    ALLOW_LARGE_REMOVALS=1 permits both."""
+    empties = bool(to_delete) and len(to_delete) >= len(existing)
+    if (empties or len(to_delete) > max(25, len(existing) // 4)) and not os.environ.get("ALLOW_LARGE_REMOVALS"):
+        print(f"Refusing to delete {len(to_delete)} of {len(existing)} {source}: all of them, or more than a quarter. "
+              f"Check what the API returned, then set ALLOW_LARGE_REMOVALS=1 to allow it.", file=sys.stderr)
+        return True
+    return False
+
 def get_authenticated_service():
     client_id = os.environ.get("GOOGLE_CLIENT_ID")
     client_secret = os.environ.get("GOOGLE_CLIENT_SECRET")
@@ -434,6 +444,7 @@ def refresh_x_token():
         return None
 
 def fetch_latest_x_timeline(url, access_token, max_results=50):
+    """The newest items, or None when X refused the request. An empty list means X answered with nothing."""
     headers = {"Authorization": f"Bearer {access_token}"}
     params = {
         "max_results": max_results,
@@ -446,7 +457,14 @@ def fetch_latest_x_timeline(url, access_token, max_results=50):
         return resp.json().get("data", [])
     else:
         print(f"Error fetching X timeline: {resp.text}", file=sys.stderr)
-        return []
+        return None
+
+def x_timeline(url, access_token):
+    """Fail the X sync when X refuses a request, instead of recording an empty answer as up to date."""
+    items = fetch_latest_x_timeline(url, access_token)
+    if items is None:
+        raise RuntimeError(f"X did not answer {url}")
+    return items
 
 def update_x_tweets_to_db(cur, new_tweets, is_bookmark=False, is_like=False, is_retweet=False):
     if not new_tweets:
@@ -550,6 +568,8 @@ if __name__ == "__main__":
     x_likes_updated = 0
     x_retweets_synced = 0
     x_retweets_updated = 0
+    # Sources that failed. Each one is tried regardless of the others, but the run must not report success.
+    failed_sources = []
 
     try:
         print(f"Attempting to connect to database {DB_NAME} on {DB_HOST}:{DB_PORT}...")
@@ -571,6 +591,7 @@ if __name__ == "__main__":
             youtube_service = get_authenticated_service()
             if not youtube_service:
                  print("Failed to get authenticated YouTube service. Skipping YouTube sync.", file=sys.stderr)
+                 failed_sources.append("YouTube")
             else:
                 youtube_service_active = True
                 print("YouTube authentication successful. Fetching liked videos...")
@@ -625,6 +646,9 @@ if __name__ == "__main__":
                     cur.execute("SELECT url FROM liked_videos")
                     db_youtube_urls = {row[0] for row in cur.fetchall()}
                     youtube_urls_to_delete = db_youtube_urls - current_youtube_urls_from_api
+                    if refuse_removals("YouTube videos", youtube_urls_to_delete, db_youtube_urls):
+                        failed_sources.append("YouTube")
+                        youtube_urls_to_delete = set()
 
                     if youtube_urls_to_delete:
                         print(f"Found {len(youtube_urls_to_delete)} YouTube videos to delete from database.")
@@ -642,6 +666,7 @@ if __name__ == "__main__":
                         print("No YouTube videos to delete. Database is in sync with API or API returned no items.")
         except Exception as e_yt:
             print(f"An error occurred during YouTube liked videos processing: {e_yt}", file=sys.stderr)
+            failed_sources.append("YouTube")
             if conn: conn.rollback()
 
         # --- GitHub Stars ---
@@ -652,6 +677,7 @@ if __name__ == "__main__":
 
         if not github_user:
             print("\nError: GH_USER environment variable not set. Skipping GitHub sync.", file=sys.stderr)
+            failed_sources.append("GitHub")
         else:
             if not github_token: # Token is optional, but print warning
                 print("\nWarning: GH_TOKEN environment variable not set. API calls may be rate-limited or fail for private data.", file=sys.stderr)
@@ -722,6 +748,9 @@ if __name__ == "__main__":
                 cur.execute("SELECT repo_id FROM github_stars")
                 db_github_repo_ids = {row[0] for row in cur.fetchall()}
                 github_ids_to_delete = db_github_repo_ids - current_github_repo_ids_from_api
+                if refuse_removals("GitHub repos", github_ids_to_delete, db_github_repo_ids):
+                    failed_sources.append("GitHub")
+                    github_ids_to_delete = set()
 
                 if github_ids_to_delete:
                     print(f"Found {len(github_ids_to_delete)} GitHub repos to delete from database.")
@@ -739,9 +768,11 @@ if __name__ == "__main__":
                     print("No GitHub repos to delete. Database is in sync with API or API returned no items.")
             except psycopg2.Error as e_gh_db: # Catch psycopg2 errors specifically if they occur in GitHub block
                 print(f"A database error occurred during GitHub stars processing: {e_gh_db}", file=sys.stderr)
+                failed_sources.append("GitHub")
                 if conn: conn.rollback()
             except Exception as e_gh:
                 print(f"An error occurred during GitHub stars processing: {e_gh}", file=sys.stderr)
+                failed_sources.append("GitHub")
                 if conn: conn.rollback() # General rollback for other exceptions in GitHub block
 
         # --- X (Twitter) Bookmarks & Likes ---
@@ -757,6 +788,7 @@ if __name__ == "__main__":
                 print(f"\nFetching X (Twitter) interactions (day {today_day} is a sync day)...")
             if x_sync_due and not X_REFRESH_TOKEN:
                 print("Info: X_REFRESH_TOKEN not set in environment. Skipping X sync.", file=sys.stderr)
+                failed_sources.append("X")
             elif x_sync_due:
                 access_token = refresh_x_token()
                 
@@ -768,19 +800,19 @@ if __name__ == "__main__":
                         
                         # Sync Bookmarks
                         print("Fetching X Bookmarks...")
-                        bookmarks = fetch_latest_x_timeline(f"https://api.x.com/2/users/{x_user_id}/bookmarks", access_token, max_results=50)
+                        bookmarks = x_timeline(f"https://api.x.com/2/users/{x_user_id}/bookmarks", access_token)
                         x_bookmarks_synced, x_bookmarks_updated = update_x_tweets_to_db(cur, bookmarks, is_bookmark=True, is_like=False, is_retweet=False)
                         print(f"X Bookmarks upsert complete. Added: {x_bookmarks_synced}, Updated: {x_bookmarks_updated}.")
                         
                         # Sync Likes
                         print("Fetching X Likes...")
-                        likes = fetch_latest_x_timeline(f"https://api.x.com/2/users/{x_user_id}/liked_tweets", access_token, max_results=50)
+                        likes = x_timeline(f"https://api.x.com/2/users/{x_user_id}/liked_tweets", access_token)
                         x_likes_synced, x_likes_updated = update_x_tweets_to_db(cur, likes, is_bookmark=False, is_like=True, is_retweet=False)
                         print(f"X Likes upsert complete. Added: {x_likes_synced}, Updated: {x_likes_updated}.")
                         
                         # Sync Retweets
                         print("Fetching X Retweets from timeline...")
-                        timeline = fetch_latest_x_timeline(f"https://api.x.com/2/users/{x_user_id}/tweets", access_token, max_results=50)
+                        timeline = x_timeline(f"https://api.x.com/2/users/{x_user_id}/tweets", access_token)
                         retweets = [t for t in timeline if "referenced_tweets" in t and any(r["type"] == "retweeted" for r in t["referenced_tweets"])]
                         x_retweets_synced, x_retweets_updated = update_x_tweets_to_db(cur, retweets, is_bookmark=False, is_like=False, is_retweet=True)
                         print(f"X Retweets upsert complete. Added: {x_retweets_synced}, Updated: {x_retweets_updated}.")
@@ -788,15 +820,22 @@ if __name__ == "__main__":
                         conn.commit()
                     else:
                         print(f"Error fetching X user info: {me_resp.text}", file=sys.stderr)
+                        failed_sources.append("X")
+                else:
+                    # refresh_x_token() prints the API's answer.
+                    failed_sources.append("X")
         except Exception as e_x:
             print(f"An error occurred during X (Twitter) processing: {e_x}", file=sys.stderr)
+            failed_sources.append("X")
             if conn: conn.rollback()
 
     except psycopg2.Error as e_db:
         print(f"Database connection or operational error: {e_db}", file=sys.stderr)
+        failed_sources.append("database")
         if conn: conn.rollback()
     except Exception as e_main:
         print(f"An unexpected error occurred in the main block: {e_main}", file=sys.stderr)
+        failed_sources.append("database")
         if conn: conn.rollback()
     finally:
         if conn:
@@ -808,6 +847,9 @@ if __name__ == "__main__":
         print(f"X Bookmarks: {x_bookmarks_synced} added, {x_bookmarks_updated} updated.")
         print(f"X Likes: {x_likes_synced} added, {x_likes_updated} updated.")
         print(f"X Retweets: {x_retweets_synced} added, {x_retweets_updated} updated.")
+        if failed_sources:
+            # Each source is tried on its own, so one failing must not hide the others' results, nor pass as a success.
+            print(f"\nFailed: {', '.join(dict.fromkeys(failed_sources))}. See the errors above.", file=sys.stderr)
 
         # Trigger Vercel build if any changes were made
         changes_made = any([
@@ -826,3 +868,6 @@ if __name__ == "__main__":
                 print("\nInfo: VERCEL_DEPLOY_HOOK_URL not set in environment. Skipping Vercel build trigger despite changes.", file=sys.stderr)
         else:
             print("\nNo changes detected in database. Skipping Vercel build trigger.")
+
+        if failed_sources:
+            sys.exit(1)
