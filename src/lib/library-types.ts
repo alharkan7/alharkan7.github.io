@@ -42,6 +42,8 @@ export interface LibraryResult {
   description: string | null;
   /** Sanitised HTML of a markdown description, set on Ask sources. */
   descriptionHtml?: string;
+  /** Public HTTPS cover for ebook search results. */
+  coverUrl?: string | null;
   detail: string | null;
   url: string | null;
 }
