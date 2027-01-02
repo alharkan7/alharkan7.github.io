@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type MouseEvent } from "react";
 import type { Book } from "../../lib/library-types";
+import "./book-shelf.css";
 
 import { adjacentBook, bookAppearance, shelfHref, shelfLocation } from "../../lib/book-shelf";
 
@@ -71,17 +72,23 @@ function ShelfBook({ book, active, onSelect }: { book: Book; active: boolean; on
       <button type="button" className="books-volume" style={realCover ? colors : undefined}
         data-shade={shade} data-pattern={pattern} data-sampled={!!realCover && !!colors}
         aria-pressed={active} aria-label={book.title} title={book.title} onClick={onSelect}>
-        <span className="books-spine" aria-hidden="true">
-          <span className="books-spine-title">{book.title}</span>
-        </span>
-        <span className="books-face" aria-hidden="true">
-          <span className="books-generated-cover">
-            <span className="books-cover-pattern" />
-            <span className="books-cover-title">{book.title}</span>
-            {book.authors.length > 0 && <span className="books-cover-author">{book.authors.join(", ")}</span>}
+        <span className="books-object" aria-hidden="true">
+          <span className="books-back" />
+          <span className="books-fore-edge" />
+          <span className="books-top" />
+          <span className="books-bottom" />
+          <span className="books-spine">
+            <span className="books-spine-title">{book.title}</span>
           </span>
-          {realCover && <img className="books-cover" src={book.coverUrl!} alt="" loading={active ? "eager" : "lazy"}
-            draggable={false} referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+          <span className="books-face">
+            <span className="books-generated-cover">
+              <span className="books-cover-pattern" />
+              <span className="books-cover-title">{book.title}</span>
+              {book.authors.length > 0 && <span className="books-cover-author">{book.authors.join(", ")}</span>}
+            </span>
+            {realCover && <img className="books-cover" src={book.coverUrl!} alt="" loading={active ? "eager" : "lazy"}
+              draggable={false} referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+          </span>
         </span>
       </button>
     </li>
@@ -90,7 +97,13 @@ function ShelfBook({ book, active, onSelect }: { book: Book; active: boolean; on
 
 type Swipe = { id: number; x: number; y: number; horizontal: boolean };
 
-export default function BookShelf({ books, initialSearch }: { books: Book[]; initialSearch: string }) {
+interface BookShelfProps {
+  books: Book[];
+  initialSearch?: string;
+  variant?: "collection" | "preview";
+}
+export default function BookShelf({ books, initialSearch = "", variant = "collection" }: BookShelfProps) {
+  const preview = variant === "preview";
   const [search, setSearch] = useState(initialSearch);
   const [selectedId, setSelectedId] = useState<string>();
   const shelf = useRef<HTMLDivElement>(null);
@@ -103,13 +116,14 @@ export default function BookShelf({ books, initialSearch }: { books: Book[]; ini
   const detail = selected && [selected.authors.join(", "), selected.year].filter(Boolean).join(" · ");
 
   useEffect(() => {
+    if (preview) return;
     function restore() {
       setSelectedId(undefined);
       setSearch(window.location.search);
     }
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, []);
+  }, [preview]);
 
   useEffect(() => {
     const scroller = shelf.current;
@@ -134,7 +148,7 @@ export default function BookShelf({ books, initialSearch }: { books: Book[]; ini
       const offset = item.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
       const target = Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth,
         scroller.scrollLeft + offset - (scroller.clientWidth - item.clientWidth) / 2));
-      const t = !samePage || reduced ? 1 : Math.min(1, (now - startTime) / 450);
+      const t = !samePage || reduced ? 1 : Math.min(1, (now - startTime) / 620);
       scroller.scrollLeft = start + (target - start) * (1 - (1 - t) ** 3);
       if (t < 1) frame = requestAnimationFrame(center);
     }
@@ -143,9 +157,9 @@ export default function BookShelf({ books, initialSearch }: { books: Book[]; ini
   }, [page, selected?.id]);
 
   function navigate(nextPage: number, nextSubject = subject, id?: string) {
-    const href = shelfHref(window.location.search, nextPage, nextSubject);
+    const href = shelfHref(preview ? search : window.location.search, nextPage, nextSubject);
     const url = `${window.location.pathname}${href}${window.location.hash}`;
-    if (href !== window.location.search) window.history.pushState(window.history.state, "", url);
+    if (!preview && href !== window.location.search) window.history.pushState(window.history.state, "", url);
     setSearch(href);
     setSelectedId(id);
   }
@@ -220,8 +234,8 @@ export default function BookShelf({ books, initialSearch }: { books: Book[]; ini
   const href = (target: number) => `/books${shelfHref(search, target, subject)}`;
 
   return (
-    <>
-      <div className="ui-filters">
+    <section className={`book-shelf book-shelf--${variant}`} aria-label={preview ? "Recent books" : "Books"}>
+      {!preview && <div className="ui-filters">
         {subjects.length > 0 && (
           <select className="ui-select" aria-label="Subject" value={subject} onChange={(event) => navigate(1, event.target.value)}>
             <option value="">All subjects</option>
@@ -229,7 +243,7 @@ export default function BookShelf({ books, initialSearch }: { books: Book[]; ini
           </select>
         )}
         <span className="books-count library-filter-end" role="status">{matches.length} {matches.length === 1 ? "book" : "books"}</span>
-      </div>
+      </div>}
       {selected ? <>
         <div className="books-shelf" ref={shelf}
           onPointerDown={startSwipe}
@@ -265,7 +279,7 @@ export default function BookShelf({ books, initialSearch }: { books: Book[]; ini
           {detail && <p>{detail}</p>}
         </div>
       </> : <p className="ui-note">No books yet.</p>}
-      {pages > 1 && <nav className="ui-pages" aria-label="Book pages">
+      {!preview && pages > 1 && <nav className="ui-pages" aria-label="Book pages">
         {page > 1 ? <a href={href(page - 1)} rel="prev" onClick={(event) => pageLink(event, page - 1)}>Prev</a> : <span aria-disabled="true">Prev</span>}
         <label className="whitespace-nowrap">
           Page&nbsp;
@@ -276,6 +290,6 @@ export default function BookShelf({ books, initialSearch }: { books: Book[]; ini
         </label>
         {page < pages ? <a href={href(page + 1)} rel="next" onClick={(event) => pageLink(event, page + 1)}>Next</a> : <span aria-disabled="true">Next</span>}
       </nav>}
-    </>
+    </section>
   );
 }

@@ -53,6 +53,7 @@ html:has(.home) { scroll-behavior: smooth; }
 /* Library */
 .ui .home-library { padding-inline: 24px; text-align: center; }
 .ui .home-library-inner { max-width: 640px; margin: 0 auto; }
+.ui .home-books-preview { max-width: 980px; min-width: 0; margin: 24px auto 12px; }
 .ui .home-library .ui-title { margin: 0; }
 .ui .home-library-about { margin: 8px 0 28px; color: var(--mute); text-wrap: balance; }
 .ui .home-search { position: relative; display: flex; align-items: center; max-width: 560px; margin: 0 auto; padding: 5px; border: 1px solid transparent; border-radius: 99px; background: var(--pop); text-align: left; transition: border-color 0.2s; }
