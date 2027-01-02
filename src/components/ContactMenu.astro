@@ -2,11 +2,17 @@
 import { Icon } from "astro-icon/components";
 import { profile, socials } from "../content/profile";
 
+interface Props {
+  /** On the contact page, the menu stands for the current section. */
+  current?: boolean;
+}
+
 const external = { target: "_blank", rel: "me noopener noreferrer" };
+const { current = false } = Astro.props;
 ---
 
 <details class="ui-menu site-menu" data-menu>
-  <summary class="ui-quiet">Contacts<Icon name="lucide:chevron-down" width={14} height={14} aria-hidden="true" /></summary>
+  <summary class="ui-quiet" aria-current={current ? "true" : undefined}>Contacts<Icon name="lucide:chevron-down" width={14} height={14} aria-hidden="true" /></summary>
   <div class="ui-popover">
     {socials.map(({ label, url, icon }) => (
       <a class="ui-quiet" href={url} {...(url.startsWith("http") && external)}><Icon name={icon} width={16} height={16} aria-hidden="true" />{label}</a>

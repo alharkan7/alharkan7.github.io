@@ -11,10 +11,13 @@ interface Props {
 }
 
 const { current = "", landing = false } = Astro.props;
+// A link stays current on the pages inside its section. The post categories are the keys of "catalogs" in lib/posts.
 const inLibrary = current === "library" || librarySources.some(({ path }) => path === `/${current}`);
+const inBlog = ["blog", "ptm", "stories", "misc", "uncategorized", "search"].includes(current);
+const inContact = current === "contact";
 const links = [
   { label: "Library", href: landing ? "#library" : "/library", on: inLibrary },
-  { label: "Blog", href: landing ? "#blog" : "/blog", on: current === "blog" },
+  { label: "Blog", href: landing ? "#blog" : "/blog", on: inBlog },
   { label: "Data Stories", href: landing ? "#data" : "/data", on: current === "data" },
   { label: "Apps", href: landing ? "#apps" : allApps.url, on: false },
 ];
@@ -28,7 +31,7 @@ const links = [
       {links.map(({ label, href, on }) => (
         <a class="ui-quiet" href={href} aria-current={on ? "true" : undefined} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}>{label}</a>
       ))}
-      {!landing && <ContactMenu />}
+      {!landing && <ContactMenu current={inContact} />}
     </nav>
     <button class="ui-quiet ui-icon-button" type="button" data-theme-toggle aria-label="Switch between light and dark">
       <Icon name="lucide:sun-moon" width={18} height={18} aria-hidden="true" />

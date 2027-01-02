@@ -52,6 +52,6 @@ try {
 </BaseLayout>
 
 <style is:global>
-  main.page:has(.library-page) > .books-page { max-width: 1148px; scroll-margin-top: 24px; }
+  main.page:has(.library-page) > .books-page { max-width: calc(var(--page-width) + 2 * var(--page-gutter)); scroll-margin-top: 24px; }
   main.page:has(> .books-page) .library-controls { min-height: 0; padding-bottom: 88px; }
 </style>

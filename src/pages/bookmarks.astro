@@ -68,48 +68,61 @@ const shortDate = (value: string | null) => {
       {current && <input type="hidden" name="folder" value={current.id} />}
     </form>
 
-    <div data-results class="bookmarks">
+    <div data-results class="bookmarks" data-depth={data?.trail.length ?? 0}>
       {!data ? (
         <p class="ui-note" role="alert">The bookmarks are temporarily unavailable.</p>
       ) : (
         <>
           {current && (
-            <nav class="trail" aria-label="Folder">
-              <a class="ui-quiet" href="/bookmarks" data-stay>All folders</a>
-              {data.trail.map((folder) => (
-                <>
-                  <ChevronRight size={14} aria-hidden="true" />
-                  <a class="ui-quiet" href={`/bookmarks?folder=${folder.id}`} data-stay aria-current={folder.id === current.id ? "page" : undefined}>{folder.name}</a>
-                </>
-              ))}
+            <nav class="trail" aria-label="Folder path">
+              <ol>
+                <li><a class="ui-quiet" href="/bookmarks" data-stay data-depth={0}>All folders</a></li>
+                {data.trail.map((folder, index) => (
+                  <li>
+                    <ChevronRight size={14} aria-hidden="true" />
+                    {folder === current
+                      ? <span class="trail-here" aria-current="page">{folder.name}</span>
+                      : <a class="ui-quiet" href={`/bookmarks?folder=${folder.id}`} data-stay data-depth={index + 1}>{folder.name}</a>}
+                  </li>
+                ))}
+              </ol>
             </nav>
           )}
-          {data.folders.length > 0 && (
-            <ul class="ui-list folders">
-              {data.folders.map((folder) => (
-                <li>
-                  <a class="ui-row" href={`/bookmarks?folder=${folder.id}`} data-stay>
-                    <Folder size={17} aria-hidden="true" />
-                    <span>{folder.name}</span>
-                    <small>{folder.count.toLocaleString("en-US")}</small>
-                    <ChevronRight size={16} aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-          <ul class="ui-list links">
-            {data.rows.map((bookmark) => (
-              <li>
-                <a class="ui-row" href={safeLink(bookmark.url) ?? "#"} target="_blank" rel="noopener noreferrer">
-                  <Bookmark size={16} aria-hidden="true" />
-                  <span>{bookmark.name || bookmark.url}</span>
-                  <small>{shortDate(bookmark.date_added)}</small>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <Pager page={data.page} pages={data.pages} />
+          <div data-panel>
+            {data.folders.length > 0 && (
+              <section>
+                <ul class="ui-list folders">
+                  {data.folders.map((folder) => (
+                    <li>
+                      <a class="folder" href={`/bookmarks?folder=${folder.id}`} data-stay data-depth={data.trail.length + 1}>
+                        <span class="folder-icon"><Folder size={18} aria-hidden="true" /></span>
+                        <span class="folder-name">{folder.name}</span>
+                        <small>{folder.count.toLocaleString("en-US")}<span class="ui-sr"> bookmarks</span></small>
+                        <ChevronRight className="folder-chevron" size={16} aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {data.rows.length > 0 && (
+              <section>
+                <ul class="ui-list links">
+                  {data.rows.map((bookmark) => (
+                    <li>
+                      <a class="ui-row link" href={safeLink(bookmark.url) ?? "#"} target="_blank" rel="noopener noreferrer">
+                        <Bookmark size={16} aria-hidden="true" />
+                        <span>{bookmark.name || bookmark.url}</span>
+                        <small>{shortDate(bookmark.date_added)}</small>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {data.folders.length === 0 && data.rows.length === 0 && <p class="ui-note">Nothing in this folder yet.</p>}
+            <Pager page={data.page} pages={data.pages} />
+          </div>
         </>
       )}
     </div>
@@ -119,16 +132,52 @@ const shortDate = (value: string | null) => {
 
 <script>
   import "../utils/collection-filters";
+  import "../utils/bookmark-folders";
 </script>
 
+<style is:global>
+  /* While the list slides, the router's own page fade would cover it. */
+  html[data-bookmark-slide]::view-transition-group(root),
+  html[data-bookmark-slide]::view-transition-image-pair(root),
+  html[data-bookmark-slide]::view-transition-old(root),
+  html[data-bookmark-slide]::view-transition-new(root) { animation: none; }
+</style>
+
 <style>
-  .bookmarks .ui-row { align-items: center; justify-content: flex-start; gap: 12px; min-height: 44px; }
-  .bookmarks .ui-row :global(svg) { color: var(--mute); }
-  .bookmarks .ui-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Clipped so the sliding list can't push the page wider mid-animation. */
+  .bookmarks { --slide: 48px; overflow-x: clip; }
+  /* Going deeper: everything moves to the left. Going up: to the right. */
+  .is-leaving-deeper { animation: leave-deeper 0.22s var(--ease) both; }
+  .is-entering-deeper { animation: enter-deeper 0.5s var(--ease) both; }
+  .is-leaving-up { animation: leave-up 0.22s var(--ease) both; }
+  .is-entering-up { animation: enter-up 0.5s var(--ease) both; }
+  @keyframes enter-deeper { from { opacity: 0; transform: translateX(var(--slide)); } }
+  @keyframes leave-deeper { to { opacity: 0; transform: translateX(calc(var(--slide) * -1)); } }
+  @keyframes enter-up { from { opacity: 0; transform: translateX(calc(var(--slide) * -1)); } }
+  @keyframes leave-up { to { opacity: 0; transform: translateX(var(--slide)); } }
+  @media (prefers-reduced-motion: reduce) {
+    [data-panel] { animation: none !important; }
+  }
+
+  /* Folder path on one row: All folders › parent › the folder you are in. Its box matches the list below, edge to edge. */
+  .trail { width: 100%; margin-bottom: 12px; }
+  .trail ol { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; margin: 0; padding: 0; list-style: none; color: var(--mute); font-size: 15px; }
+  .trail li { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+  .trail li :global(svg) { flex: none; color: var(--mute); }
+  .trail a, .trail .trail-here { display: inline-flex; align-items: center; min-height: 44px; }
+  .trail .trail-here { color: var(--ink); font-weight: 500; }
+
+  /* Folders are boxes you can open; bookmarks are plain rows that leave the site. */
+  .folders { display: grid; gap: 8px; margin-bottom: 40px; }
+  .folder { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--pop); color: var(--ink); transition: border-color 0.2s; }
+  .folder:hover { border-color: var(--mute); }
+  .folder-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .folder-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .folder-chevron { color: var(--mute); transition: transform 0.45s var(--ease); }
+  .folder:hover .folder-chevron { transform: translateX(3px); }
+
+  .link { align-items: center; justify-content: flex-start; gap: 12px; min-height: 44px; }
+  .link :global(svg) { color: var(--mute); }
+  .link span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bookmarks small { flex: none; color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; }
-  .folders { margin-bottom: 20px; }
-  .folders span { font-weight: 500; }
-  .trail { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-bottom: 8px; color: var(--mute); font-size: 15px; }
-  .trail a { display: inline-flex; align-items: center; min-height: 44px; }
-  .trail [aria-current] { color: var(--ink); font-weight: 500; }
 </style>

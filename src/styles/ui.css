@@ -33,7 +33,7 @@
 .ui label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
 
 /* Shared pieces */
-.ui .ui-col { box-sizing: border-box; width: 100%; max-width: 688px; margin-inline: auto; padding-inline: 24px; }
+.ui .ui-col { box-sizing: border-box; width: 100%; max-width: calc(var(--page-width) + 2 * var(--page-gutter)); margin-inline: auto; padding-inline: var(--page-gutter); }
 .ui .ui-title { margin: 0 0 20px; font-size: clamp(28px, 3vw, 34px); font-weight: 600; line-height: 1.2; letter-spacing: -0.026em; }
 .ui .ui-lead { font-size: clamp(23px, 2.5vw, 28px); font-weight: 400; line-height: 1.36; letter-spacing: -0.018em; }
 .ui p.ui-lead { color: var(--mute); text-wrap: pretty; }
@@ -97,7 +97,10 @@ summary > .library-scope-count { position: absolute; top: 3px; right: 2px; min-w
 .ui .ui-button:focus-visible { border-radius: 99px; }
 
 /* Lists of posts */
-.post-column { max-width: 640px; margin-inline: auto; }
+.post-column { max-width: var(--page-width); margin-inline: auto; }
+/* An article's frame is as wide as the header. Its text keeps a reading measure; pictures, code and tables use the full width. */
+.post-column > .content > :is(h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote) { max-width: var(--text-width); }
+.post-column > .content > p:has(> :is(img, video, iframe):only-child) { max-width: none; }
 .ui .post-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .ui .post-heading .ui-title { margin: 0; }
 .ui .post-search { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
@@ -172,7 +175,8 @@ summary > .library-scope-count { position: absolute; top: 3px; right: 2px; min-w
 .ui .site-brand img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .ui .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(16px, 3vw, 24px); }
 .ui .site-nav :is(a, summary) { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; white-space: nowrap; }
-.ui .site-nav [aria-current] { color: var(--ink); }
+/* The current section is the one link in ink. Medium makes it heavier without bolding it. */
+.ui .site-nav [aria-current] { color: var(--ink); font-weight: 500; }
 .ui .site-header > button { margin: 0 -13px 0 auto; }
 .ui .site-header .ui-popover { top: 46px; }
 
