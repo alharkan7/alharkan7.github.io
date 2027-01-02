@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { defaultLibrarySources, librarySources, readScope, scopePath, libraryAskPath } from "../src/lib/library-types.ts";
 import { adjacentBook, advanceShelfPosition, bookAppearance, nextShelfCoverUrls, previewContinuation, readBookSort, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../src/lib/book-shelf.ts";
 
 const books = Array.from({ length: 26 }, (_, i) => ({
@@ -142,4 +143,17 @@ test("sort order is URL-backed, applies before pagination and respects the subje
   assert.equal(shelfHref(second, 1, "", ""), "?other=keep");
   assert.equal(readBookSort("invalid"), "");
   assert.equal(shelfHref("?sort=invalid&other=keep", 1, ""), "?other=keep");
+});
+
+test("library defaults to all collections except tweets and honors explicit scopes", () => {
+  const expected = ["ebooks", "readings", "videos", "bookmarks", "stars"];
+  assert.deepEqual(defaultLibrarySources, expected);
+  assert.deepEqual(readScope(new URLSearchParams()), expected);
+  assert.deepEqual(readScope(new URLSearchParams("q=books")), expected);
+  assert.deepEqual(readScope(new URLSearchParams("type=tweets")), ["tweets"]);
+  assert.deepEqual(readScope(new URLSearchParams("only=ebooks")), ["ebooks"]);
+  assert.deepEqual(readScope(new URLSearchParams("type=all")), []);
+  assert.deepEqual(readScope(new URLSearchParams(librarySources.map(({ id }) => ["type", id]))), []);
+  assert.deepEqual(readScope(new URL(scopePath(expected), "https://example.com").searchParams), expected);
+  assert.deepEqual(readScope(new URL(libraryAskPath(expected), "https://example.com").searchParams), expected);
 });

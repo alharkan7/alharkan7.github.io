@@ -1,6 +1,6 @@
 import { ArrowRight, ListFilter, LoaderCircle, Search, MessageCircleQuestionMark } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type SubmitEvent } from "react";
-import { libraryAskPath, librarySources, scopePath, type LibrarySource } from "../../lib/library-types";
+import { defaultLibrarySources, libraryAskPath, librarySources, scopePath, type LibrarySource } from "../../lib/library-types";
 import { sourceIcons } from "./LibraryCard";
 
 // Text on its way from one mode to the other. The router keeps the window between pages. Session storage
@@ -25,7 +25,7 @@ interface Props {
 }
 
 export default function SearchBox({ mode = "search", askAvailable, value, onChange, onSubmit, collection, scope: givenScope, onScopeChange, busy }: Props) {
-  const [ownScope, setOwnScope] = useState<LibrarySource[]>(collection ? [collection] : []);
+  const [ownScope, setOwnScope] = useState<LibrarySource[]>(collection ? [collection] : [...defaultLibrarySources]);
   const scope = givenScope ?? ownScope;
   const changeScope = onScopeChange ?? setOwnScope;
   // Without a handler the form opens /library, which replaces this box.

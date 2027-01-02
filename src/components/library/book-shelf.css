@@ -36,7 +36,7 @@
   padding: 20px 12px 18px;
 }
 .book-shelf .books-volumes li { position: relative; flex: none; }
-.book-shelf .books-volumes li:has([aria-pressed="true"]) { z-index: 1; }
+.book-shelf .books-volumes li:has([data-active="true"]) { z-index: 1; }
 .book-shelf .books-volume {
   /* Content colours match the generated ebook plates in Library search. */
   --book-color: #dfe7ee;
@@ -57,7 +57,7 @@
   perspective: 640px;
   perspective-origin: center;
 }
-.book-shelf .books-volume[aria-pressed="true"] {
+.book-shelf .books-volume[data-active="true"] {
   --book-turn: 0deg;
   --book-angle: var(--book-turn);
   width: var(--cover-width);
@@ -67,10 +67,14 @@
    At either endpoint only the flat spine or the flat cover is visible. */
 @supports (width: calc(1px * cos(15deg))) {
   .book-shelf .books-volume,
-  .book-shelf .books-volume[aria-pressed="true"] {
+  .book-shelf .books-volume[data-active="true"] {
     width: calc(var(--cover-width) * cos(var(--book-turn)) + var(--spine-width) * sin(var(--book-turn)));
   }
 }
+/* Keep the selection button separate from the face link, without changing the rotating planes. */
+.book-shelf .books-select { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; }
+.book-shelf .books-cover-link { position: absolute; inset: 0; display: block; pointer-events: auto; cursor: pointer; }
+.book-shelf .books-cover-link:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 .books-volume::before {
   content: "";
   position: absolute;
@@ -198,19 +202,16 @@
   }
   /* The angle is driven by the pointer / fling animation frame, not a timed CSS transition. */
   .book-shelf .books-shelf[data-moving="true"] .books-volume { transition: translate .12s; }
-  .book-shelf .books-volume[aria-pressed="false"]:focus-visible { translate: 0 -6px; }
+  .book-shelf .books-volume[data-active="false"]:has(.books-select:focus-visible) { translate: 0 -6px; }
   @media (hover: hover) and (pointer: fine) {
-    .book-shelf .books-volumes li:hover > .books-volume[aria-pressed="false"] { translate: 0 -6px; }
+    .book-shelf .books-volumes li:hover > .books-volume[data-active="false"] { translate: 0 -6px; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .book-shelf .books-volume[aria-pressed="true"] { --book-angle: var(--book-turn); }
+  .book-shelf .books-volume[data-active="true"] { --book-angle: var(--book-turn); }
 }
 .book-shelf .books-details { margin-top: 16px; overflow-wrap: anywhere; }
 .book-shelf .books-details h2 { font-size: clamp(22px, 3vw, 34px); font-weight: 600; line-height: 1.2; }
-.book-shelf .books-details a { display: inline-block; padding-block: 4px; min-height: 44px; }
-.book-shelf .books-details a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.books-details a svg { display: inline-block; margin-inline-start: .45em; vertical-align: .08em; }
 .book-shelf .books-details p { margin-top: 4px; color: var(--mute); }
 .book-shelf .ui-pages { margin-block: 2rem; }
 .book-shelf .ui-pages > span { opacity: .5; }
@@ -220,7 +221,7 @@
 .book-shelf--preview .books-cover-author { font-size: 12px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .book-shelf .books-volumes, .book-shelf .books-volumes .books-volume { cursor: grab; }
+  .book-shelf .books-volumes, .book-shelf .books-volumes .books-volume, .book-shelf .books-select { cursor: grab; }
   .book-shelf .books-shelf[data-dragging="true"], .book-shelf .books-shelf[data-dragging="true"] .books-volumes,
   .book-shelf .books-shelf[data-dragging="true"] .books-volume { cursor: grabbing; }
 }

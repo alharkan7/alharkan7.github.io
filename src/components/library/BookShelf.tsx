@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type MouseEvent } from "react";
 import type { Book } from "../../lib/library-types";
 import "./book-shelf.css";
@@ -52,7 +51,7 @@ function spineColors(image: HTMLImageElement): CSSProperties | undefined {
 // Reuse sampled colours across page changes without storing anything in the database.
 const sampledSpines = new Map<string, CSSProperties | undefined>();
 
-function ShelfBook({ book, active, eager, index, turn, onSelect }: { book: Book; active: boolean; eager: boolean; index: number; turn?: number; onSelect: () => void }) {
+function ShelfBook({ book, active, moving, eager, index, turn, onSelect }: { book: Book; active: boolean; moving: boolean; eager: boolean; index: number; turn?: number; onSelect: (event: MouseEvent<HTMLButtonElement>) => void }) {
   const [colors, setColors] = useState<CSSProperties>();
   const [failed, setFailed] = useState(false);
   const coverRef = useRef<HTMLImageElement>(null);
@@ -93,20 +92,21 @@ function ShelfBook({ book, active, eager, index, turn, onSelect }: { book: Book;
   }, [book.coverUrl]);
 
   const realCover = book.coverUrl && !failed;
+  const coverLink = active && !moving ? book.url : null;
   return (
     <li data-book-index={index}>
-      <button type="button" className="books-volume" style={{
+      <div className="books-volume" style={{
         ...(realCover ? colors : undefined),
         ...(turn === undefined ? {} : { "--book-turn": `${turn}deg` }),
       } as CSSProperties}
         data-shade={shade} data-pattern={pattern} data-sampled={!!realCover && !!colors}
-        aria-pressed={active} aria-label={book.title} title={book.title} onClick={onSelect}>
-        <span className="books-object" aria-hidden="true">
-          <span className="books-spine">
+        data-active={active}>
+        <span className="books-object">
+          <span className="books-spine" aria-hidden="true">
             <span className="books-spine-title">{book.title}</span>
           </span>
           <span className="books-face">
-            <span className="books-generated-cover">
+            <span className="books-generated-cover" aria-hidden="true">
               <span className="books-cover-pattern" />
               <span className="books-cover-title">{book.title}</span>
               {book.authors.length > 0 && <span className="books-cover-author">{book.authors.join(", ")}</span>}
@@ -114,9 +114,13 @@ function ShelfBook({ book, active, eager, index, turn, onSelect }: { book: Book;
             {realCover && <img className="books-cover" ref={coverRef} src={book.coverUrl!} alt="" loading={eager ? "eager" : "lazy"}
               fetchPriority={active && eager ? "high" : "auto"} decoding="async"
               draggable={false} referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+            {coverLink && <a className="books-cover-link" href={coverLink} target="_blank" rel="noopener noreferrer"
+              aria-label={`Open ${book.title} (new tab)`} title={`Open ${book.title}`} draggable={false} />}
           </span>
         </span>
-      </button>
+        {!coverLink && <button type="button" className="books-select" aria-pressed={active}
+          aria-label={book.title} title={book.title} onClick={onSelect} />}
+      </div>
     </li>
   );
 }
@@ -280,10 +284,10 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   useEffect(() => {
     if (moving) return;
     const scroller = shelf.current;
-    const cover = scroller?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    const cover = scroller?.querySelector<HTMLElement>('.books-volume[data-active="true"]');
     if (!scroller || !cover) return;
     if (focusSelection.current) {
-      cover.focus({ preventScroll: true });
+      cover.querySelector<HTMLElement>('.books-cover-link, .books-select')?.focus({ preventScroll: true });
       focusSelection.current = false;
     }
 
@@ -560,7 +564,10 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
             }
           }}
           onClickCapture={(event) => {
-            if (ignorePointerClick.current && event.detail > 0) event.stopPropagation();
+            if (ignorePointerClick.current && event.detail > 0) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
           }}
           onKeyDown={(event) => {
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -570,16 +577,18 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
           <ul className="books-volumes" aria-label="Book shelf" role="list">
             {visible.map((book, localIndex) => {
               const index = (page - 1) * bookPageSize + localIndex;
-              return <ShelfBook key={book.id} book={book} index={index} active={book.id === selected.id} eager={!preview || previewReady}
+              return <ShelfBook key={book.id} book={book} index={index} active={book.id === selected.id} moving={moving} eager={!preview || previewReady}
                 turn={motionPosition !== null && !reducedMotion ? shelfTurn(index, motionPosition) : undefined}
-                onSelect={() => { stopMotion(); setSelectedId(book.id); }} />;
+                onSelect={(event) => {
+                  focusSelection.current = document.activeElement === event.currentTarget || event.detail === 0;
+                  stopMotion();
+                  setSelectedId(book.id);
+                }} />;
             })}
           </ul>
         </div>
         {!preview && <div className="books-details" aria-live="polite">
-          <h2>{selected.url
-            ? <a href={selected.url} target="_blank" rel="noreferrer">{selected.title}<ArrowUpRight size={18} aria-hidden="true" /></a>
-            : selected.title}</h2>
+          <h2>{selected.title}</h2>
           {detail && <p>{detail}</p>}
         </div>}
       </> : <p className="ui-note">No books yet.</p>}

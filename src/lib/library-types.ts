@@ -8,11 +8,11 @@ export const librarySources = [
 ] as const;
 
 export type LibrarySource = (typeof librarySources)[number]["id"];
-export const defaultLibrarySource: LibrarySource = "ebooks";
+export const defaultLibrarySources: readonly LibrarySource[] = librarySources.map(({ id }) => id).filter(id => id !== "tweets");
 
 /** The collections named in an address, in their usual order. Empty means every collection. */
 export function readScope(params: URLSearchParams): LibrarySource[] {
-  if (!params.has("only") && !params.has("type")) return [defaultLibrarySource];
+  if (!params.has("only") && !params.has("type")) return [...defaultLibrarySources];
   // Older links narrowed the results with "only".
   const names = params.has("only") ? params.getAll("only") : params.getAll("type");
   const scope = librarySources.map(({ id }) => id).filter((id) => names.includes(id));
