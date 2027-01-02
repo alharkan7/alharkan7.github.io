@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adjacentBook, advanceShelfPosition, bookAppearance, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../src/lib/book-shelf.ts";
+import { adjacentBook, advanceShelfPosition, bookAppearance, nextShelfCoverUrls, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../src/lib/book-shelf.ts";
 
 const books = Array.from({ length: 26 }, (_, i) => ({
   id: String(i + 1), title: `Book ${i + 1}`, authors: [], subjects: i % 2 ? ["Media"] : ["AI & society"],
@@ -96,4 +96,17 @@ test("desktop wheel gestures normalize horizontal and vertical input and the bro
   assert.equal(shelfWheelDelta(0, -1, 1, 110, 800), -1);
   assert.equal(shelfWheelDelta(0, 1, 2, 100, 800), 8);
   assert.equal(shelfWheelDelta(0, 0, 1, 110, 800), 0);
+});
+
+test("next-page cover prefetch respects pagination, filters, and duplicate URLs", () => {
+  const covered = books.map((book, i) => ({ ...book, coverUrl: `https://example.com/${i + 1}.jpg` }));
+  covered[12].coverUrl = covered[0].coverUrl; // already on the current page
+  covered[13].coverUrl = null;
+  covered[15].coverUrl = covered[14].coverUrl;
+  assert.deepEqual(nextShelfCoverUrls(covered, 1), covered.slice(14, 24).filter((_, i) => i !== 1).map(b => b.coverUrl));
+  assert.deepEqual(nextShelfCoverUrls(covered, 2), covered.slice(24).map(b => b.coverUrl));
+  assert.deepEqual(nextShelfCoverUrls(covered, 3), []);
+  assert.deepEqual(nextShelfCoverUrls([], 1), []);
+  const filtered = shelfLocation(covered, "?subject=Media").matches;
+  assert.deepEqual(nextShelfCoverUrls(filtered, 1), [covered[25].coverUrl]);
 });
