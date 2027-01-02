@@ -1,0 +1,41 @@
+import type { Book } from "./library-types";
+
+export const bookPageSize = 12;
+
+export function bookAppearance(id: string) {
+  // Stable across hydration, reloads and changes to the order of the collection.
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
+  }
+  return { shade: (hash >>> 0) % 4, pattern: (hash >>> 8) % 4 };
+}
+
+export function shelfLocation(books: readonly Book[], search: string) {
+  const params = new URLSearchParams(search);
+  const subjects = [...new Set(books.flatMap((book) => book.subjects))].sort((a, b) => a.localeCompare(b));
+  const requestedSubject = params.get("subject") ?? "";
+  const subject = subjects.includes(requestedSubject) ? requestedSubject : "";
+  const matches = subject ? books.filter((book) => book.subjects.includes(subject)) : books;
+  const pages = Math.max(1, Math.ceil(matches.length / bookPageSize));
+  const requestedPage = Number(params.get("page"));
+  const page = Math.min(pages, Math.max(1, Math.floor(requestedPage) || 1));
+  return { subject, subjects, matches, pages, page, visible: matches.slice((page - 1) * bookPageSize, page * bookPageSize) };
+}
+
+export function shelfHref(search: string, page: number, subject: string) {
+  const params = new URLSearchParams(search);
+  if (page > 1) params.set("page", String(page));
+  else params.delete("page");
+  if (subject) params.set("subject", subject);
+  else params.delete("subject");
+  return params.size ? `?${params}` : "";
+}
+
+export function adjacentBook(matches: readonly Book[], selectedId: string, direction: -1 | 1) {
+  const index = matches.findIndex((book) => book.id === selectedId);
+  if (index < 0) return;
+  const next = index + direction;
+  if (next < 0 || next >= matches.length) return;
+  return { id: matches[next].id, page: Math.floor(next / bookPageSize) + 1 };
+}

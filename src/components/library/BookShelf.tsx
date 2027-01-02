@@ -1,8 +1,8 @@
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type MouseEvent } from "react";
 import type { Book } from "../../lib/library-types";
 
-const pageSize = 12;
+import { adjacentBook, bookAppearance, shelfHref, shelfLocation } from "../../lib/book-shelf";
 
 function samplingUrl(coverUrl: string) {
   const url = new URL(coverUrl);
@@ -43,107 +43,187 @@ function spineColors(image: HTMLImageElement): CSSProperties | undefined {
   });
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return {
-    "--book-color": `rgb(${rgb.join(" ")})`,
-    "--book-ink": luminance > 0.179 ? "black" : "white",
+    "--spine-color": `rgb(${rgb.join(" ")})`,
+    "--spine-ink": luminance > 0.179 ? "black" : "white",
   } as CSSProperties;
-}
-
-function FaceOutCover({ url, title }: { url: string | null; title: string }) {
-  const [failed, setFailed] = useState(false);
-  return url && !failed
-    ? <img className="books-cover" src={url} alt="" draggable={false} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-    : <span className="books-cover-title">{title}</span>;
 }
 
 function ShelfBook({ book, active, onSelect }: { book: Book; active: boolean; onSelect: () => void }) {
   const [colors, setColors] = useState<CSSProperties>();
+  const [failed, setFailed] = useState(false);
+  const { shade, pattern } = bookAppearance(book.id);
   useEffect(() => {
     if (!book.coverUrl) return;
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.referrerPolicy = "no-referrer";
-    image.onload = () => setColors(spineColors(image));
+    image.onload = () => {
+      // A cover may display even when its host disallows sampling pixels.
+      try { setColors(spineColors(image)); } catch { /* Keep the generated fallback. */ }
+    };
     image.src = samplingUrl(book.coverUrl);
     return () => { image.onload = null; };
   }, [book.coverUrl]);
 
+  const realCover = book.coverUrl && !failed;
   return (
     <li>
-      <button type="button" className="books-volume" style={colors} aria-pressed={active}
-        aria-label={book.title} title={book.title} onClick={onSelect}>
-        {active
-          ? <FaceOutCover key={book.coverUrl} url={book.coverUrl} title={book.title} />
-          : <span className="books-spine-title">{book.title}</span>}
+      <button type="button" className="books-volume" style={realCover ? colors : undefined}
+        data-shade={shade} data-pattern={pattern} data-sampled={!!realCover && !!colors}
+        aria-pressed={active} aria-label={book.title} title={book.title} onClick={onSelect}>
+        <span className="books-spine" aria-hidden="true">
+          <span className="books-spine-title">{book.title}</span>
+        </span>
+        <span className="books-face" aria-hidden="true">
+          <span className="books-generated-cover">
+            <span className="books-cover-pattern" />
+            <span className="books-cover-title">{book.title}</span>
+            {book.authors.length > 0 && <span className="books-cover-author">{book.authors.join(", ")}</span>}
+          </span>
+          {realCover && <img className="books-cover" src={book.coverUrl!} alt="" loading={active ? "eager" : "lazy"}
+            draggable={false} referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+        </span>
       </button>
     </li>
   );
 }
 
-export default function BookShelf({ books }: { books: Book[] }) {
-  const [page, setPage] = useState(1);
-  const [subject, setSubject] = useState("");
+type Swipe = { id: number; x: number; y: number; horizontal: boolean };
+
+export default function BookShelf({ books, initialSearch }: { books: Book[]; initialSearch: string }) {
+  const [search, setSearch] = useState(initialSearch);
   const [selectedId, setSelectedId] = useState<string>();
-  const toolbar = useRef<HTMLDivElement>(null);
   const shelf = useRef<HTMLDivElement>(null);
-  const touchStart = useRef<{ id: number; x: number; y: number } | null>(null);
+  const touchStart = useRef<Swipe | null>(null);
   const ignorePointerClick = useRef(false);
-  const subjects = [...new Set(books.flatMap((book) => book.subjects))].sort((a, b) => a.localeCompare(b));
-  const matches = subject ? books.filter((book) => book.subjects.includes(subject)) : books;
-  const pages = Math.ceil(matches.length / pageSize);
-  const visible = matches.slice((page - 1) * pageSize, page * pageSize);
-  const selected = visible.find((book) => book.id === selectedId)
-    ?? visible.slice(2).find((book) => book.coverUrl)
-    ?? visible.find((book) => book.coverUrl)
-    ?? visible[0];
+  const focusSelection = useRef(false);
+  const centeredPage = useRef<number | null>(null);
+  const { subject, subjects, matches, pages, page, visible } = useMemo(() => shelfLocation(books, search), [books, search]);
+  const selected = visible.find((book) => book.id === selectedId) ?? visible[0];
   const detail = selected && [selected.authors.join(", "), selected.year].filter(Boolean).join(" · ");
 
   useEffect(() => {
+    function restore() {
+      setSelectedId(undefined);
+      setSearch(window.location.search);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
+  useEffect(() => {
     const scroller = shelf.current;
-    const cover = scroller?.querySelector('[aria-pressed="true"]');
+    const cover = scroller?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
     if (!scroller || !cover) return;
-    const offset = cover.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
-    scroller.scrollLeft += offset - (scroller.clientWidth - cover.clientWidth) / 2;
-  }, [selected?.id]);
+    if (focusSelection.current) {
+      cover.focus({ preventScroll: true });
+      focusSelection.current = false;
+    }
+
+    const samePage = centeredPage.current === page;
+    centeredPage.current = page;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = scroller.scrollLeft;
+    const startTime = performance.now();
+    let frame = 0;
+    // The selected item's width changes while it turns. Measure its layout each
+    // frame so the active book stays in view instead of jumping after the turn.
+    function center(now: number) {
+      if (!scroller || !cover) return;
+      const item = cover.parentElement!;
+      const offset = item.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
+      const target = Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth,
+        scroller.scrollLeft + offset - (scroller.clientWidth - item.clientWidth) / 2));
+      const t = !samePage || reduced ? 1 : Math.min(1, (now - startTime) / 450);
+      scroller.scrollLeft = start + (target - start) * (1 - (1 - t) ** 3);
+      if (t < 1) frame = requestAnimationFrame(center);
+    }
+    center(startTime);
+    return () => cancelAnimationFrame(frame);
+  }, [page, selected?.id]);
+
+  function navigate(nextPage: number, nextSubject = subject, id?: string) {
+    const href = shelfHref(window.location.search, nextPage, nextSubject);
+    const url = `${window.location.pathname}${href}${window.location.hash}`;
+    if (href !== window.location.search) window.history.pushState(window.history.state, "", url);
+    setSearch(href);
+    setSelectedId(id);
+  }
 
   function turnTo(next: number) {
-    setSelectedId(undefined);
-    setPage(next);
-    toolbar.current?.scrollIntoView();
+    if (next >= 1 && next <= pages && next !== page) navigate(next);
+  }
+
+  function step(direction: -1 | 1, keyboard = false) {
+    if (!selected) return;
+    const next = adjacentBook(matches, selected.id, direction);
+    if (!next) return;
+    focusSelection.current = keyboard;
+    if (next.page === page) setSelectedId(next.id);
+    else navigate(next.page, subject, next.id);
+  }
+
+  function pageLink(event: MouseEvent<HTMLAnchorElement>, next: number) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    turnTo(next);
   }
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary) return;
     ignorePointerClick.current = false;
-    if (event.pointerType === "touch") {
-      touchStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (event.pointerType === "touch" || event.pointerType === "pen") {
+      touchStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
     }
+  }
+
+  function moveSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = touchStart.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!start.horizontal) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        touchStart.current = null;
+        return;
+      }
+      if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+      start.horizontal = true;
+      ignorePointerClick.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.currentTarget.dataset.dragging = "true";
+    }
+    // A small amount of resistance lets the shelf lean and move with the finger.
+    const drag = Math.max(-36, Math.min(36, dx * .24));
+    event.currentTarget.style.setProperty("--shelf-drag", `${drag}px`);
+    event.currentTarget.style.setProperty("--shelf-tilt", `${drag * .28}deg`);
+  }
+
+  function resetSwipe(element: HTMLDivElement) {
+    touchStart.current = null;
+    delete element.dataset.dragging;
+    element.style.removeProperty("--shelf-drag");
+    element.style.removeProperty("--shelf-tilt");
   }
 
   function endSwipe(event: PointerEvent<HTMLDivElement>) {
     const start = touchStart.current;
     if (!start || start.id !== event.pointerId) return;
-    touchStart.current = null;
-
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
+    resetSwipe(event.currentTarget);
     if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
-
-    // Browsers can dispatch a click after pointerup, even when the finger moved.
     ignorePointerClick.current = true;
-    const index = visible.findIndex((book) => book.id === selected?.id);
-    const next = visible[index + (dx < 0 ? 1 : -1)];
-    if (next) setSelectedId(next.id);
+    step(dx < 0 ? 1 : -1);
   }
+
+  const href = (target: number) => `/books${shelfHref(search, target, subject)}`;
 
   return (
     <>
-      <div className="ui-filters" ref={toolbar}>
+      <div className="ui-filters">
         {subjects.length > 0 && (
-          <select className="ui-select" aria-label="Subject" value={subject} onChange={(event) => {
-            setSelectedId(undefined);
-            setSubject(event.target.value);
-            setPage(1);
-          }}>
+          <select className="ui-select" aria-label="Subject" value={subject} onChange={(event) => navigate(1, event.target.value)}>
             <option value="">All subjects</option>
             {subjects.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
@@ -153,12 +233,25 @@ export default function BookShelf({ books }: { books: Book[] }) {
       {selected ? <>
         <div className="books-shelf" ref={shelf}
           onPointerDown={startSwipe}
+          onPointerMove={moveSwipe}
           onPointerUp={endSwipe}
-          onPointerCancel={() => { touchStart.current = null; }}
-          onClickCapture={(event) => {
-            if (ignorePointerClick.current && event.detail > 0) {
-              event.stopPropagation();
+          onPointerCancel={(event) => {
+            if (touchStart.current?.id === event.pointerId) resetSwipe(event.currentTarget);
+          }}
+          onLostPointerCapture={(event) => {
+            // Moving implicit touch capture from a book to the shelf also fires
+            // this event on the book; only a loss of the shelf capture cancels.
+            if (event.target === event.currentTarget && touchStart.current?.id === event.pointerId) {
+              resetSwipe(event.currentTarget);
             }
+          }}
+          onClickCapture={(event) => {
+            if (ignorePointerClick.current && event.detail > 0) event.stopPropagation();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            step(event.key === "ArrowRight" ? 1 : -1, true);
           }}>
           <ul className="books-volumes" aria-label="Book shelf" role="list">
             {visible.map((book) => <ShelfBook key={book.id} book={book} active={book.id === selected.id}
@@ -173,9 +266,15 @@ export default function BookShelf({ books }: { books: Book[] }) {
         </div>
       </> : <p className="ui-note">No books yet.</p>}
       {pages > 1 && <nav className="ui-pages" aria-label="Book pages">
-        <button type="button" disabled={page === 1} onClick={() => turnTo(page - 1)}>Prev</button>
-        <span>Page {page} of {pages}</span>
-        <button type="button" disabled={page === pages} onClick={() => turnTo(page + 1)}>Next</button>
+        {page > 1 ? <a href={href(page - 1)} rel="prev" onClick={(event) => pageLink(event, page - 1)}>Prev</a> : <span aria-disabled="true">Prev</span>}
+        <label className="whitespace-nowrap">
+          Page&nbsp;
+          <select aria-label="Book page" value={page} onChange={(event) => turnTo(Number(event.target.value))}>
+            {Array.from({ length: pages }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
+          </select>
+          &nbsp;of {pages}
+        </label>
+        {page < pages ? <a href={href(page + 1)} rel="next" onClick={(event) => pageLink(event, page + 1)}>Next</a> : <span aria-disabled="true">Next</span>}
       </nav>}
     </>
   );

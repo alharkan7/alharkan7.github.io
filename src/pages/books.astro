@@ -19,7 +19,7 @@ try {
     SELECT id::text, title, authors, subjects, cover_url AS "coverUrl",
            publication_year AS year, metadata_url AS url
     FROM public.ebooks
-    ORDER BY created_at DESC, title
+    ORDER BY created_at DESC, title, id
   `;
   books = rows.map((book) => {
     const coverUrl = safeLink(book.coverUrl);
@@ -48,7 +48,7 @@ try {
   <div class="container ui books-page">
     {failed
       ? <p class="ui-note" role="alert">The books are temporarily unavailable.</p>
-      : <BookShelf client:load books={books} />}
+      : <BookShelf client:load books={books} initialSearch={Astro.url.search} />}
   </div>
 </BaseLayout>
 
@@ -61,10 +61,16 @@ try {
   .books-shelf {
     --book-height: clamp(222px, 29vw, 370px);
     --spine-width: clamp(44px, 6vw, 74px);
+    --cover-width: calc(var(--book-height) * 2 / 3);
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     touch-action: pan-y pinch-zoom;
     border-bottom: 1px solid var(--line);
+    user-select: none;
+    overflow-anchor: none;
   }
   .books-page .books-volumes {
     display: flex;
@@ -72,21 +78,37 @@ try {
     gap: clamp(6px, 1vw, 12px);
     width: max-content;
     margin-inline: auto;
-    padding: 6px 6px 18px;
+    padding: 12px 6px 18px;
+    transform: translateX(var(--shelf-drag, 0px));
   }
+  .books-page .books-volumes li { flex: none; perspective: 900px; }
   .books-page .books-volume {
+    /* Content colours match the generated ebook plates in Library search. */
+    --book-color: #dfe7ee;
+    --book-mark: #c3d2df;
+    --book-pattern: repeating-radial-gradient(circle at 100% 0, var(--book-mark) 0 15.5px, transparent 16px 31.5px, var(--book-mark) 32px);
     position: relative;
-    display: grid;
-    place-items: center;
+    display: block;
     width: var(--spine-width);
     height: calc(var(--book-height) - 10px);
     overflow: hidden;
     border: 1px solid rgb(0 0 0 / .12);
     border-radius: 3px 5px 5px 3px;
-    background: var(--book-color, var(--band));
-    color: var(--book-ink, var(--ink));
+    background: var(--spine-color, var(--book-color));
+    color: var(--ink);
     box-shadow: 1px 4px 7px -3px rgb(0 0 0 / .4);
+    transform-origin: center bottom;
   }
+  .books-page .books-volume[data-shade="1"] { --book-color: #ebe5da; --book-mark: #d9cdb8; }
+  .books-page .books-volume[data-shade="2"] { --book-color: #dfe8e0; --book-mark: #c2d3c6; }
+  .books-page .books-volume[data-shade="3"] { --book-color: #e9e1e6; --book-mark: #d5c5cf; }
+  .theme-dark .books-page .books-volume { --book-color: #2c3640; --book-mark: #3d4c5a; }
+  .theme-dark .books-page .books-volume[data-shade="1"] { --book-color: #3a352b; --book-mark: #50493a; }
+  .theme-dark .books-page .books-volume[data-shade="2"] { --book-color: #2c3930; --book-mark: #3d5044; }
+  .theme-dark .books-page .books-volume[data-shade="3"] { --book-color: #3b3138; --book-mark: #52444e; }
+  .books-page .books-volume[data-pattern="1"] { --book-pattern: repeating-linear-gradient(135deg, var(--book-mark) 0 11.5px, transparent 12px 27.5px, var(--book-mark) 28px); }
+  .books-page .books-volume[data-pattern="2"] { --book-pattern: conic-gradient(var(--book-mark) 25%, transparent 0 50%, var(--book-mark) 0 75%, transparent 0) 0 0 / 32px 32px; }
+  .books-page .books-volume[data-pattern="3"] { --book-pattern: linear-gradient(135deg, var(--book-mark) 25%, transparent 25.5%) 0 0 / 30px 30px, linear-gradient(225deg, var(--book-mark) 25%, transparent 25.5%) 0 0 / 30px 30px; }
   .books-volume::after {
     content: "";
     position: absolute;
@@ -94,29 +116,40 @@ try {
     pointer-events: none;
     box-shadow: inset 3px 0 rgb(0 0 0 / .12), inset -2px 0 rgb(255 255 255 / .14);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .books-page .books-volumes li:hover > .books-volume { border-color: currentColor; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .books-page .books-volume { transition: translate .18s ease-out, box-shadow .18s ease-out; }
-    .books-page .books-volume[aria-pressed="false"]:focus-visible {
-      translate: 0 -8px;
-      box-shadow: 1px 10px 12px -6px rgb(0 0 0 / .4);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .books-page .books-volumes li:hover > .books-volume[aria-pressed="false"] {
-        translate: 0 -8px;
-        box-shadow: 1px 10px 12px -6px rgb(0 0 0 / .4);
-      }
-    }
-  }
   .books-page .books-volume[aria-pressed="true"] {
-    width: calc(var(--book-height) * 2 / 3);
+    width: var(--cover-width);
     height: var(--book-height);
+    background: var(--book-color);
+    transform: rotateY(var(--shelf-tilt, 0deg));
   }
+  .books-spine, .books-face {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    pointer-events: none;
+    transform-origin: center left;
+  }
+  .books-spine {
+    display: grid;
+    place-items: center;
+    width: var(--spine-width);
+    color: var(--spine-ink, var(--ink));
+    background: linear-gradient(90deg, rgb(0 0 0 / .09), transparent 18%, transparent 85%, rgb(0 0 0 / .08));
+  }
+  .books-spine::before, .books-spine::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 9%;
+    background: var(--book-pattern);
+  }
+  .books-spine::before { top: 0; }
+  .books-spine::after { bottom: 0; }
+  .books-volume[data-sampled="true"] .books-spine::before,
+  .books-volume[data-sampled="true"] .books-spine::after { content: none; }
   .books-spine-title {
     max-block-size: calc(var(--spine-width) - 12px);
-    max-inline-size: calc(var(--book-height) - 42px);
+    max-inline-size: calc(var(--book-height) * .75);
     overflow: hidden;
     writing-mode: vertical-rl;
     font-size: 15px;
@@ -125,16 +158,70 @@ try {
     overflow-wrap: anywhere;
     text-align: start;
   }
+  .books-face {
+    width: var(--cover-width);
+    opacity: 0;
+    transform: rotateY(-35deg);
+    background: var(--book-color);
+    color: var(--ink);
+  }
+  .books-volume[aria-pressed="true"] .books-face { opacity: 1; transform: rotateY(0); }
+  .books-volume[aria-pressed="true"] .books-spine { opacity: 0; transform: rotateY(35deg); }
+  .books-generated-cover {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    height: 100%;
+    padding: 0 13px 15px 17px;
+    text-align: left;
+    overflow: hidden;
+    box-shadow: inset 6px 0 rgb(0 0 0 / .09);
+  }
+  .books-cover-pattern {
+    flex: 1 1 38%;
+    min-height: 28%;
+    margin-inline: -11px -13px;
+    background: var(--book-pattern);
+  }
   .books-volume .books-cover {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
     min-height: 0;
     margin: 0;
     border-radius: 0;
+    background: var(--book-color);
     object-fit: contain;
   }
-  .books-cover-title { padding: 14px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+  .books-cover-title, .books-cover-author {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .books-cover-title { font-size: clamp(15px, 2vw, 21px); font-weight: 600; line-height: 1.12; -webkit-line-clamp: 5; }
+  .books-cover-author { font-size: 13px; font-weight: 400; line-height: 1.2; -webkit-line-clamp: 2; }
+  @media (hover: hover) and (pointer: fine) {
+    .books-page .books-volumes li:hover > .books-volume { border-color: currentColor; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .books-page .books-volumes { transition: transform .25s var(--ease); }
+    .books-page .books-volume {
+      transition: width .45s var(--ease), height .45s var(--ease), transform .25s var(--ease), translate .2s, box-shadow .2s;
+    }
+    .books-spine, .books-face { transition: opacity .25s, transform .45s var(--ease); }
+    .books-shelf[data-dragging="true"] .books-volumes,
+    .books-shelf[data-dragging="true"] .books-volume { transition: none; }
+    .books-page .books-volume[aria-pressed="false"]:focus-visible { translate: 0 -6px; }
+    @media (hover: hover) and (pointer: fine) {
+      .books-page .books-volumes li:hover > .books-volume[aria-pressed="false"] { translate: 0 -6px; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .books-page .books-volumes, .books-page .books-volume[aria-pressed="true"] { transform: none; }
+  }
   .books-page .books-details { margin-top: 16px; overflow-wrap: anywhere; }
   .books-page .books-details h2 { font-size: clamp(22px, 3vw, 34px); font-weight: 600; line-height: 1.2; }
   .books-page .books-details a { display: inline-block; padding-block: 4px; min-height: 44px; }
@@ -142,6 +229,6 @@ try {
   .books-details a svg { display: inline-block; margin-inline-start: .45em; vertical-align: .08em; }
   .books-page .books-details p { margin-top: 4px; color: var(--mute); }
   .books-page .ui-pages { margin-block: 2rem; }
-  .books-page .ui-pages button { border: 0; padding: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
-  .books-page .ui-pages button:disabled { opacity: .5; cursor: default; }
+  .books-page .ui-pages > span { opacity: .5; }
+  .books-page .ui-pages select { margin-inline: .25em; padding: .25rem; border: 0; border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
 </style>
