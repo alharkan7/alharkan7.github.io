@@ -123,9 +123,17 @@ Both exist only in Chrome on the Mac, so GitHub cannot import them. Their tools 
 
 ### Ebooks
 
-Name files `Title - Author.pdf` or `Title (Author).pdf`. The import creates the catalog entry from the file name, then from the PDF's own details. It leaves description, subjects, and year empty, and never overwrites existing details.
+Name files `Title - Author.pdf` or `Title (Author).pdf`. The import creates the catalog entry from the file name, then from the file's own details. A PDF leaves description, subjects, and year empty; an EPUB takes its title, author, subjects, and description from the publisher's metadata. It never overwrites existing details.
 
 **A new book's title and author appear on the public `/books` page.**
+
+**Genres** are the filter on `/books`. They come from the fixed list in the `ebooks_genres_valid` constraint, not from the publisher's subjects, which only feed search. The import leaves them empty, so file a new book by hand. Set every copy of a work, with the primary genre first:
+
+```sql
+UPDATE public.ebooks SET genres = ARRAY['Sci-Fi'] WHERE title = 'Dune';
+```
+
+To offer a new genre, follow the comment in [20270102_ebook_genres.sql](../src/database/migrations/20270102_ebook_genres.sql).
 
 | Change | Result |
 | --- | --- |
@@ -178,6 +186,8 @@ Apply these in order on a new database. All are already applied to the live one,
 1. [20261227_collection_enrichment.sql](../src/database/migrations/20261227_collection_enrichment.sql) adds the private enrichment tables.
 2. [20261227_library_search_vectors.sql](../src/database/migrations/20261227_library_search_vectors.sql) adds the stored search columns. `/api/library` fails without them.
 3. [20261227_reading_list_sync.sql](../src/database/migrations/20261227_reading_list_sync.sql) adds the reading list sync function and removes public writes. The key's hash is inserted separately.
+4. [20270102_ebook_cover_url.sql](../src/database/migrations/20270102_ebook_cover_url.sql) adds the book covers.
+5. [20270102_ebook_genres.sql](../src/database/migrations/20270102_ebook_genres.sql) adds the shelf genres and their allowed list.
 
 ### Costs
 

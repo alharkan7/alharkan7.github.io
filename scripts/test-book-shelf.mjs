@@ -4,7 +4,7 @@ import { defaultLibrarySources, librarySources, readScope, scopePath, libraryAsk
 import { adjacentBook, advanceShelfPosition, bookAppearance, nextShelfCoverUrls, previewContinuation, readBookSort, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../src/lib/book-shelf.ts";
 
 const books = Array.from({ length: 26 }, (_, i) => ({
-  id: String(i + 1), title: `Book ${i + 1}`, authors: [], subjects: i % 2 ? ["Media"] : ["AI & society"],
+  id: String(i + 1), title: `Book ${i + 1}`, authors: [], genres: i % 2 ? ["Media"] : ["AI & society"],
   coverUrl: null, year: null, url: null,
 }));
 
@@ -17,13 +17,13 @@ test("pagination is URL-backed and clamps out-of-range requests", () => {
   assert.equal(shelfHref("?page=2&other=keep", 1, ""), "?other=keep");
 });
 
-test("subject and page round-trip through the URL", () => {
+test("genre and page round-trip through the URL", () => {
   const search = shelfHref("", 2, "AI & society");
   const state = shelfLocation(books, search);
-  assert.equal(state.subject, "AI & society");
+  assert.equal(state.genre, "AI & society");
   assert.equal(state.pages, 2);
   assert.equal(state.visible[0].id, "25");
-  assert.equal(shelfLocation(books, "?subject=unknown").subject, "");
+  assert.equal(shelfLocation(books, "?genre=unknown").genre, "");
 });
 
 test("swipes cross each page boundary in both directions without wrapping", () => {
@@ -33,7 +33,7 @@ test("swipes cross each page boundary in both directions without wrapping", () =
   assert.deepEqual(adjacentBook(books, "25", -1), { id: "24", page: 2 });
   assert.equal(adjacentBook(books, "1", -1), undefined);
   assert.equal(adjacentBook(books, "26", 1), undefined);
-  const filtered = shelfLocation(books, "?subject=Media").matches;
+  const filtered = shelfLocation(books, "?genre=Media").matches;
   assert.deepEqual(adjacentBook(filtered, "24", 1), { id: "26", page: 2 });
 });
 
@@ -108,7 +108,7 @@ test("next-page cover prefetch respects pagination, filters, and duplicate URLs"
   assert.deepEqual(nextShelfCoverUrls(covered, 2), covered.slice(24).map(b => b.coverUrl));
   assert.deepEqual(nextShelfCoverUrls(covered, 3), []);
   assert.deepEqual(nextShelfCoverUrls([], 1), []);
-  const filtered = shelfLocation(covered, "?subject=Media").matches;
+  const filtered = shelfLocation(covered, "?genre=Media").matches;
   assert.deepEqual(nextShelfCoverUrls(filtered, 1), [covered[25].coverUrl]);
 });
 
@@ -130,14 +130,14 @@ test("title, original year and first listed author sort in both directions", () 
   assert.deepEqual(order("unknown"), ["1", "2", "3", "4"]);
 });
 
-test("sort order is URL-backed, applies before pagination and respects the subject", () => {
+test("sort order is URL-backed, applies before pagination and respects the genre", () => {
   const url = shelfHref("?page=3&other=keep", 1, "AI & society", "title-desc");
   const state = shelfLocation(books, url);
   assert.equal(state.sort, "title-desc");
-  assert.equal(state.subject, "AI & society");
+  assert.equal(state.genre, "AI & society");
   assert.equal(state.page, 1);
   assert.deepEqual(state.visible.map(b => b.id), ["25", "23", "21", "19", "17", "15", "13", "11", "9", "7", "5", "3"]);
-  const second = shelfHref(url, 2, state.subject);
+  const second = shelfHref(url, 2, state.genre);
   assert.deepEqual(shelfLocation(books, second).visible.map(b => b.id), ["1"]);
   assert.deepEqual(adjacentBook(state.matches, "3", 1), { id: "1", page: 2 });
   assert.equal(shelfHref(second, 1, "", ""), "?other=keep");

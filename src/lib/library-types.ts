@@ -57,7 +57,8 @@ export interface Book {
   id: string;
   title: string;
   authors: string[];
-  subjects: string[];
+  /** Curated shelf genres from the list in the ebooks_genres_valid constraint, primary first. */
+  genres: string[];
   coverUrl: string | null;
   year: number | null;
   url: string | null;
