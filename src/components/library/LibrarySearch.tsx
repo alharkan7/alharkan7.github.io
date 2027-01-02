@@ -123,7 +123,7 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
           <>
             {/* <p className="library-result-count" role="status">Showing {offset + 1}–{offset + results.length}</p> */}
             <ul className="library-grid">
-              {results.map((result) => <LibraryCard key={`${result.source}:${result.id}`} item={result} />)}
+              {results.map((result) => <LibraryCard key={`${result.source}:${result.id}`} item={result} coverUrl={result.coverUrl} />)}
             </ul>
             {(offset > 0 || data?.hasNext) && <nav className="library-pagination" aria-label="Search results pages">
               <button type="button" disabled={offset === 0} onClick={() => turnPage(-pageSize)}>
