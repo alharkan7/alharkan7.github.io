@@ -1,4 +1,4 @@
-"""Catalog the PDFs in the private ebook bucket. Run cloudflare_sync.py afterwards to index them."""
+"""Catalog PDFs and EPUBs in the private ebook bucket. Run cloudflare_sync.py afterwards to index them."""
 
 import argparse
 import hashlib
@@ -9,9 +9,11 @@ import re
 from tempfile import TemporaryDirectory
 
 from dotenv import load_dotenv
+from psycopg2 import InterfaceError, OperationalError
 from psycopg2.extras import RealDictCursor
 
 from cloudflare_sync import DEFAULT_GCLOUD_CONFIGURATION, ROOT, SearchInstance, connect, gcloud, process
+from ebook_formats import EBOOK_FORMATS, epub_metadata
 
 BUCKET, PREFIX = "raihankalla-library", "ebooks/"
 MAX_BYTES = 300 * 1024 * 1024
@@ -31,7 +33,9 @@ def split_authors(value):
 
 def describe(file_name, info):
     """Name files "Title - Author.pdf" or "Title (Author).pdf". Embedded PDF details fill the gaps."""
-    stem = " ".join(re.sub(r"\.pdf$", "", file_name, flags=re.I).replace("_", " ").split())
+    stem = " ".join(Path(file_name).stem.replace("_", " ").split())
+    if info.get("title"):
+        return info["title"], None, info.get("authors") or []
     title, authors = stem, []
     for pattern in (r"^(.+?)\s*\(([^()]+)\)$", r"^(.+?)\s*[-–—]\s+([^-–—]+)$"):
         match = re.match(pattern, stem)
@@ -51,22 +55,25 @@ def list_objects(configuration):
                                 "--format=json(name,size)"], configuration, 60))
     files = {item["name"]: int(item["size"]) for item in listed if not item["name"].endswith("/")}
     for name in files:
-        if not name.lower().endswith(".pdf"):
-            print(f"Skipped {name}: only PDF files are supported")
-    return {name: size for name, size in files.items() if name.lower().endswith(".pdf")}
+        if Path(name).suffix.lower()[1:] not in EBOOK_FORMATS:
+            print(f"Skipped {name}: only PDF and EPUB files are supported")
+    return {name: size for name, size in files.items() if Path(name).suffix.lower()[1:] in EBOOK_FORMATS}
 
 
 def inspect(name, size, configuration):
     if size > MAX_BYTES:
-        raise RuntimeError("The PDF is larger than 300 MB")
+        raise RuntimeError("The ebook is larger than 300 MB")
     with TemporaryDirectory(prefix="library-ebook-") as raw:
-        pdf = Path(raw) / "book.pdf"
-        gcloud(["storage", "cp", f"gs://{BUCKET}/{name}", str(pdf)], configuration, 300)
-        with pdf.open("rb") as file:
+        suffix = Path(name).suffix.lower()
+        path = Path(raw) / f"book{suffix}"
+        gcloud(["storage", "cp", f"gs://{BUCKET}/{name}", str(path)], configuration, 300)
+        with path.open("rb") as file:
             checksum = hashlib.file_digest(file, "sha256").hexdigest()
-        output = process(["pdfinfo", str(pdf)], 30, text=True, errors="replace")
+        if suffix == ".epub":
+            return checksum, path.stat().st_size, None, epub_metadata(path)
+        output = process(["pdfinfo", str(path)], 30, text=True, errors="replace")
         info = {key.strip(): value.strip() for key, _, value in (line.partition(":") for line in output.splitlines())}
-        return checksum, pdf.stat().st_size, int(info["Pages"]), info
+        return checksum, path.stat().st_size, int(info["Pages"]), info
 
 
 class Importer:
@@ -80,13 +87,20 @@ class Importer:
         if stale_id:
             for item in self.index.find(f"ebooks--{stale_id}.md"):
                 self.index.remove(item["id"])
-        with self.db, self.db.cursor() as cursor:
-            cursor.execute(statement, values)
+        try:
+            with self.db, self.db.cursor() as cursor:
+                cursor.execute(statement, values)
+        except (InterfaceError, OperationalError):
+            # Downloading a large book can leave the database connection idle long enough to close.
+            self.db.close()
+            self.db = connect()
+            with self.db, self.db.cursor() as cursor:
+                cursor.execute(statement, values)
 
     def run(self, allow_missing):
         objects = list_objects(self.configuration)
         if not objects:
-            raise SystemExit("The bucket listed no PDFs. Nothing was changed.")
+            raise SystemExit("The bucket listed no ebooks. Nothing was changed.")
         with self.db, self.db.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute("""SELECT id::text, title, file_sha256, file_size_bytes, storage_bucket, storage_object_key
                               FROM public.ebooks""")
@@ -102,6 +116,7 @@ class Importer:
             try:
                 checksum, size, pages, info = inspect(name, size, self.configuration)
                 file_name = name.rsplit("/", 1)[-1]
+                file_format = Path(file_name).suffix.lower()[1:]
                 same = by_checksum.get(checksum)
                 if same and same is not row:
                     if same["storage_object_key"] in objects:
@@ -122,10 +137,14 @@ class Importer:
                     by_checksum[checksum] = row
                 else:
                     title, subtitle, authors = describe(file_name, info)
+                    authors = info.get("authors") or authors
                     self.write("""INSERT INTO public.ebooks (title, subtitle, authors, file_name, file_format,
-                                      file_size_bytes, file_page_count, file_sha256, storage_bucket, storage_object_key)
-                                  VALUES (%s, %s, %s, %s, 'pdf', %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
-                               (title, subtitle, authors, file_name, size, pages, checksum, BUCKET, name))
+                                      file_size_bytes, file_page_count, file_sha256, storage_bucket, storage_object_key,
+                                      subjects, description, publisher, language)
+                                  VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                  ON CONFLICT DO NOTHING""",
+                               (title, subtitle, authors, file_name, file_format, size, pages, checksum, BUCKET, name,
+                                info.get("subjects", []), info.get("description"), info.get("publisher"), info.get("language")))
                     print(f"Added “{title}” by {', '.join(authors) or 'unknown author'}")
                     by_checksum[checksum] = {"title": title, "storage_object_key": name}
             except Exception as error:
@@ -140,7 +159,7 @@ class Importer:
             self.write("UPDATE public.ebooks SET storage_bucket = NULL, storage_object_key = NULL WHERE id = %s",
                        (row["id"],), row["id"])
             print(f"File removed for “{row['title']}”. Its catalog entry stays.")
-        print(f"Checked {len(objects)} PDFs.")
+        print(f"Checked {len(objects)} ebooks.")
         if failures:
             raise SystemExit(f"{failures} files could not be imported.")
 
@@ -153,11 +172,11 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     index = SearchInstance(os.environ["CLOUDFLARE_ACCOUNT_ID"], os.getenv("CLOUDFLARE_AI_SEARCH_INSTANCE") or "library-pilot")
-    db = connect()
+    importer = Importer(connect(), index, args.gcloud_configuration, args.dry_run)
     try:
-        Importer(db, index, args.gcloud_configuration, args.dry_run).run(args.allow_missing)
+        importer.run(args.allow_missing)
     finally:
-        db.close()
+        importer.db.close()
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ How `/library` finds things across the saved videos, bookmarks, GitHub stars, re
 - [ ] **Spending cap.** Semantic calls are limited per minute on each server instance, with no monthly limit.
 - [ ] **Vague follow-ups in Ask.** "Why does the second one work?" can be misread. Naming the topic helps.
 - [ ] **Duplicate links.** A URL saved in two collections appears twice.
-- [ ] **EPUB files, page-level citations, and opening a book from the site.**
+- [ ] **Page-level citations and opening a book from the site.**
 
 ### Changed from the original plan
 
@@ -53,7 +53,7 @@ The [original plan](archive/collection-search-plan.md) keeps the research, tool 
 YouTube, GitHub, X  -> daily workflow ----\
 Chrome bookmarks -> Bookmarks.app --------+-> Supabase tables
 Chrome reading list -> extension ---------+         |
-PDFs in the storage bucket -> ebook import /        |
+PDFs and EPUBs in GCS -> ebook import -----/        |
                                                     v
                              enrichment (articles, READMEs, page details)
                                                     |
@@ -75,7 +75,7 @@ Supabase decides what belongs in the library. Search only shows items that exist
 | GitHub stars | Name, description, and the first 4,000 characters of the README |
 | Reading list | Title, description, and full article text when the page allows it |
 | Tweets | Full text |
-| Ebooks | Catalog details and full PDF text, using OCR for scans. PDFs that forbid copying use catalog details only. |
+| Ebooks | Catalog details and text extracted from PDFs or EPUB chapters. Scanned PDFs use local OCR. PDFs that forbid copying and EPUBs with encrypted chapters use catalog details only. |
 
 Keyword search reads Supabase directly. It covers full READMEs, but only the catalog details of ebooks.
 
@@ -148,7 +148,7 @@ python -m pip install -r scripts/collection-enrichment/requirements.txt
 
 python scripts/collection-enrichment/enrich.py            # fetch due articles, READMEs and pages
 python scripts/collection-enrichment/enrich.py --report   # show enrichment coverage
-python scripts/collection-enrichment/import_ebooks.py     # catalog new PDFs
+python scripts/collection-enrichment/import_ebooks.py     # catalog new PDFs and EPUBs
 python scripts/collection-enrichment/cloudflare_sync.py   # update the index
 python scripts/collection-enrichment/cloudflare_sync.py --status
 ```
