@@ -23,6 +23,13 @@ export function shelfLocation(books: readonly Book[], search: string) {
   return { subject, subjects, matches, pages, page, visible: matches.slice((page - 1) * bookPageSize, page * bookPageSize) };
 }
 
+/** Only warm the next filtered page, excluding URLs already on the current shelf. */
+export function nextShelfCoverUrls(matches: readonly Book[], page: number) {
+  const current = new Set(matches.slice((page - 1) * bookPageSize, page * bookPageSize).map(book => book.coverUrl));
+  return [...new Set(matches.slice(page * bookPageSize, (page + 1) * bookPageSize)
+    .flatMap(book => book.coverUrl && !current.has(book.coverUrl) ? [book.coverUrl] : []))];
+}
+
 export function shelfHref(search: string, page: number, subject: string) {
   const params = new URLSearchParams(search);
   if (page > 1) params.set("page", String(page));
