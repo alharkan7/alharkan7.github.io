@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { findSimilarItems } from "../../lib/library-ai.server";
 import postgres from "postgres";
+import { bookWorkCtes, safeBookCover } from "../../lib/books.server";
 import { getDatabase, safeLink } from "../../lib/collection-db.server";
 import { librarySources, type LibraryResult } from "../../lib/library-types";
 import { HIDDEN_SUBSTR, tweetPublicUrl } from "../../lib/tweets-query";
@@ -29,7 +30,7 @@ export const GET: APIRoute = async ({ url }) => {
       // Usually about 1 second, but the first query after a quiet period can take several.
       await sql`SET LOCAL statement_timeout = '10s'`;
       return sql<LibraryResult[]>`
-        WITH items AS (
+        WITH ${bookWorkCtes(sources.includes("ebooks"))}, items AS (
           SELECT 'videos' AS source, v.id::text AS id, v.title,
             NULL::text AS description, v.video_owner_channel_title AS detail, v.url,
             NULL::text AS body, NULL::tsvector AS body_search, v.published_at AS date
@@ -87,12 +88,31 @@ export const GET: APIRoute = async ({ url }) => {
           FROM parsed p
           LEFT JOIN unnest(${similar}::text[]) WITH ORDINALITY AS s(key, position)
             ON s.key = p.source || '--' || p.id || '.md'
+        ), work_matches AS (
+          -- Match against every file (including its own ISBN, description, and semantic index key).
+          -- Collapse matching copies to their canonical work before assigning ranks or paging.
+          SELECT m.source, coalesce(w.id::text, m.id) AS id,
+            coalesce(w.title, m.title) AS title, m.description,
+            coalesce(array_to_string(w.authors, ', '), m.detail) AS detail,
+            coalesce(w.metadata_url, m.url) AS url, w.cover_url,
+            coalesce(w.newest_copy, m.date) AS date, m.search, m.terms, m.tier,
+            CASE WHEN c.work_key IS NOT NULL THEN min(m.semantic_position) OVER (PARTITION BY c.work_key)
+              ELSE m.semantic_position END AS semantic_position,
+            CASE WHEN c.work_key IS NOT NULL THEN row_number() OVER (
+              PARTITION BY c.work_key ORDER BY m.tier DESC,
+                CASE WHEN m.tier > 0 THEN ts_rank(m.search, m.terms, 1) END DESC NULLS LAST,
+                m.semantic_position NULLS LAST, m.date DESC NULLS LAST, m.id DESC
+            ) ELSE 1 END AS match_rank
+          FROM matches m
+          LEFT JOIN book_ranked c ON m.source = 'ebooks' AND c.id::text = m.id
+          LEFT JOIN book_ranked w ON w.work_key = c.work_key AND w.copy_rank = 1
+          WHERE m.tier >= 0 OR m.semantic_position IS NOT NULL
         ), ordered AS (
-          SELECT source, id, title, description, detail, url, date, tier, semantic_position, row_number() OVER (PARTITION BY source ORDER BY date DESC NULLS LAST, id DESC) AS source_position,
+          SELECT source, id, title, description, detail, url, cover_url, date, tier, semantic_position, row_number() OVER (PARTITION BY source ORDER BY date DESC NULLS LAST, id DESC) AS source_position,
             row_number() OVER (ORDER BY tier DESC, CASE WHEN tier > 0 THEN ts_rank(search, terms, 1) END DESC NULLS LAST, date DESC NULLS LAST, source, id DESC) AS keyword_position
-          FROM matches WHERE tier >= 0 OR semantic_position IS NOT NULL
+          FROM work_matches WHERE match_rank = 1
         )
-        SELECT source, id, title, left(description, 320) AS description, detail, url
+        SELECT source, id, title, left(description, 320) AS description, detail, url, cover_url AS "coverUrl"
         FROM ordered
         -- Title matches come first. Reciprocal rank fusion then blends the remaining keyword and semantic orders.
         ORDER BY CASE WHEN ${query} = '' THEN source_position END, greatest(tier, 2) DESC,
@@ -106,6 +126,7 @@ export const GET: APIRoute = async ({ url }) => {
     const results = rows.slice(0, pageSize).map((row) => ({
       ...row,
       url: row.source === "tweets" ? tweetPublicUrl(row.id) : safeLink(row.url),
+      coverUrl: row.source === "ebooks" ? safeBookCover(row.coverUrl ?? null) : null,
     }));
     return Response.json({ results, hasNext: rows.length > pageSize && offset + pageSize <= maxOffset }, { headers });
   } catch (error) {
