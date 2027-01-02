@@ -100,7 +100,7 @@ export function shelfStep(matches: readonly Book[], selectedId: string, directio
   }
 }
 
-export const previewContinuation = `/books${shelfHref("", 2, "")}`;
+export const previewContinuation = `/books${shelfHref("", 2, "")}#bookshelf`;
 
 /** Pointer travel is in book units. Limit momentum to a few additional books. */
 export function shelfReleasePosition(position: number, velocity: number, last: number, preview: boolean, reduced: boolean) {
