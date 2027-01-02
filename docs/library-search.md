@@ -110,15 +110,16 @@ Visitors can search all six collections and use Ask without signing in. The Clou
 | Type | What to do | When it is searchable |
 | --- | --- | --- |
 | Videos, stars, tweets | Nothing | Keywords after the daily import, meaning and Ask after the sync |
-| Bookmarks | Run `Bookmarks.app` | Keywords right away, meaning and Ask after the next sync |
+| Bookmarks | Nothing. A launchd job runs `Bookmarks.app` every morning | Keywords right away, meaning and Ask after the next sync |
 | Reading list | Nothing. The Chrome extension syncs once a day, when Chrome starts | Title right away, article text after enrichment, meaning and Ask after the next sync |
 | Ebooks | Upload a PDF to `gs://raihankalla-library/ebooks/` | After the next daily run |
 
 ### Bookmarks and reading list
 
-Both exist only in Chrome on the Mac, so GitHub cannot import them. Their tools live outside this repository, in `~/Documents/Repositories/Archive/automations/`.
+Both exist only in Chrome on the Mac, so GitHub cannot import them. The reading list extension lives outside this repository, in `~/Documents/Repositories/Archive/automations/`. The bookmark sync is backed up in this repository.
 
-- **`Bookmarks.app`** is an Automator app, run by hand. It runs [get_chrome_bookmarks.py](../scripts/os-bookmarks/get_chrome_bookmarks.py), which syncs the chosen folders, removes bookmarks no longer in them, triggers a Vercel deploy if anything changed, and starts enrichment for bookmarks and the reading list. It does not import the reading list itself.
+- **`Bookmarks.app`** is an Automator app in `~/Library/Mobile Documents/com~apple~Automator/Documents/`, and the only copy. A launchd agent, [id.raihankalla.bookmarks-sync.plist](../scripts/os-bookmarks/id.raihankalla.bookmarks-sync.plist), opens it every day at 09:00 and waits for it to finish. A Mac that was asleep then runs it on waking. The app runs [get_chrome_bookmarks.py](../scripts/os-bookmarks/get_chrome_bookmarks.py), which reads Chrome's `AccountBookmarks` file (and `Bookmarks` too when it exists), syncs the folders listed in the script and in [bookmarks.astro](../src/pages/bookmarks.astro) with everything inside them, removes bookmarks no longer in them, triggers a Vercel deploy if anything changed, and starts enrichment for bookmarks and the reading list. It writes its log to `~/Downloads/automator_log.txt`.
+- **To change the bookmark sync:** edit the app in Automator, then copy its workflow back over [Bookmarks.wflow](../scripts/os-bookmarks/Bookmarks.wflow). To rebuild the app, open that file in Automator and export it as an application. To move the schedule to another Mac, copy the plist to `~/Library/LaunchAgents/` and run `launchctl bootstrap gui/$(id -u) <path to the plist>`. Add `--dry-run` to the script to see what a run would change without saving it.
 - **`chrome_reading_list_extension`** is the "Reading List Sync" Chrome extension. It writes to `reading_list` the first time Chrome starts each day, or on demand from its popup. It calls the `sync_reading_list` database function, which adds, updates, and removes only what changed, so IDs and article text survive. The function needs a private key, kept in the extension's `config.local.js`, which Git ignores. The database stores only the key's hash. An automatic sync is refused if the list is empty or would remove over a quarter of the items (or 25, if larger). A manual sync from the popup allows large removals.
 
 ### Ebooks
@@ -190,6 +191,7 @@ Apply these in order on a new database. All are already applied to the live one,
 3. [20261227_reading_list_sync.sql](../src/database/migrations/20261227_reading_list_sync.sql) adds the reading list sync function and removes public writes. The key's hash is inserted separately.
 4. [20270102_ebook_cover_url.sql](../src/database/migrations/20270102_ebook_cover_url.sql) adds the book covers.
 5. [20270102_ebook_genres.sql](../src/database/migrations/20270102_ebook_genres.sql) adds the shelf genres and their allowed list.
+6. [20270102_bookmark_folders.sql](../src/database/migrations/20270102_bookmark_folders.sql) lists the folders published on `/bookmarks`. Apply it again whenever that list changes.
 
 ### Costs
 
@@ -208,6 +210,9 @@ Cloudflare includes 5 million indexed tokens and 1,000 semantic searches a month
 | The extension says "Invalid sync key" | `config.local.js` does not match the hash in `collection_enrichment.sync_keys`. |
 | A new item is missing from Ask | Run the sync with `--status`. Cloudflare may still be processing it. |
 | "word is too long to be indexed" | Harmless. Postgres skips very long strings. |
+| `/bookmarks` has not updated for a day | Look at `~/Downloads/automator_log.txt`. If it is old, the app did not run. `launchctl print gui/$(id -u)/id.raihankalla.bookmarks-sync` shows its last exit code. |
+| The log ends in "Could not automatically locate a Chrome bookmarks file" | Chrome keeps bookmarks in `AccountBookmarks` inside the profile folder. Check that the Default profile still has it. |
+| The enrichment log ends in "No module named 'pycurl'" | The background enrichment the app starts needs `scripts/collection-enrichment/requirements.txt` installed for the app's Python. Until then the daily workflow enriches new bookmarks instead. |
 
 ## Code map
 
@@ -220,3 +225,4 @@ Cloudflare includes 5 million indexed tokens and 1,000 semantic searches a month
 | [enrich.py](../scripts/collection-enrichment/enrich.py), [fetch.py](../scripts/collection-enrichment/fetch.py) | Enrichment |
 | [import_ebooks.py](../scripts/collection-enrichment/import_ebooks.py) | Ebook import |
 | [cloudflare_sync.py](../scripts/collection-enrichment/cloudflare_sync.py) | Index sync |
+| [get_chrome_bookmarks.py](../scripts/os-bookmarks/get_chrome_bookmarks.py), [Bookmarks.wflow](../scripts/os-bookmarks/Bookmarks.wflow), [id.raihankalla.bookmarks-sync.plist](../scripts/os-bookmarks/id.raihankalla.bookmarks-sync.plist) | Bookmark sync: the script, the Automator workflow that runs it, and its daily schedule |

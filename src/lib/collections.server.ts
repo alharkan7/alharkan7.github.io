@@ -129,7 +129,7 @@ export interface Bookmark {
 
 export async function getBookmarks(filters: { folder: string; page: string }, shownFolders: string[]) {
   const sql = getDatabase();
-  // Only the listed folder names are published, at every depth, under the bookmarks bar and "other bookmarks".
+  // Only the listed top-level folders are published, under the bookmarks bar and "other bookmarks", with everything inside them.
   const tree = await sql<{ id: number; name: string; parent: number | null; own: number }[]>`
     WITH RECURSIVE folders AS (
       SELECT f.id, f.name, NULL::int AS parent FROM public.chrome_bookmarks f
@@ -138,7 +138,7 @@ export async function getBookmarks(filters: { folder: string; page: string }, sh
         AND f.type = 'folder' AND f.name = ANY(${shownFolders}::text[])
       UNION ALL
       SELECT c.id, c.name, p.id FROM public.chrome_bookmarks c JOIN folders p ON c.parent_id = p.id
-      WHERE c.type = 'folder' AND c.name = ANY(${shownFolders}::text[])
+      WHERE c.type = 'folder'
     )
     SELECT f.id, f.name, f.parent, count(b.id)::int AS own FROM folders f
     LEFT JOIN public.chrome_bookmarks b ON b.parent_id = f.id AND b.type = 'url'
@@ -163,14 +163,19 @@ export async function getBookmarks(filters: { folder: string; page: string }, sh
     SELECT name, url, date_added::text FROM public.chrome_bookmarks WHERE ${where}
     ORDER BY date_added DESC NULLS LAST, id DESC LIMIT 30 OFFSET ${offset}`;
 
-  const order = (folder: Folder) => shownFolders.indexOf(folder.name);
+  // Listed folders keep the order of the list. The folders inside them are not on it, so they follow in name order.
+  const order = (folder: Folder) => {
+    const index = shownFolders.indexOf(folder.name);
+    return index < 0 ? shownFolders.length : index;
+  };
   const trail: Folder[] = [];
   for (let folder = current; folder; folder = folders.find((f) => f.id === folder!.parent)) trail.unshift(folder);
   return {
     ...paged,
     rows: [...rows],
     trail,
-    folders: folders.filter((f) => f.parent === (current?.id ?? null)).sort((a, b) => order(a) - order(b)),
+    folders: folders.filter((f) => f.parent === (current?.id ?? null))
+      .sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name)),
     latest,
   };
 }

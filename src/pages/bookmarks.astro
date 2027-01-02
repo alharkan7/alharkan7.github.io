@@ -11,22 +11,20 @@ import { Bookmark, ChevronRight, Folder } from "lucide-react";
 const moved = movedSearch(Astro.url, "bookmarks");
 if (moved) return Astro.redirect(moved);
 
-// The folders published on this page, in display order.
+// The top-level Chrome folders published on this page, in display order. Everything inside them is published too.
 const allowedFolderNames = [
     "AI",
     "Tech & Engineering",
-    "Coding Games",
-    "No-Code",
     "Data Science & Machine Learning",
     "Startups & Business",
     "Research",
-    "Academic Tools",
-    "Reference/Citation Map",
-    "Digital Humanities",
-    "Media Analytics",
     "Design & Creative",
     "Education",
     "Journalism",
+    "Scholarships",
+    "Universities",
+    "Archive",
+    "Web3",
 ];
 
 const filters = {
