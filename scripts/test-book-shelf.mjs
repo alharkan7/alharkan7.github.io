@@ -55,8 +55,8 @@ test("only an extra forward step past the preview's last book opens the full col
   assert.equal(shelfStep(preview, "invalid", 1, true), undefined);
 });
 
-test("the homepage preview continues at page two", () => {
-  assert.equal(previewContinuation, "/books?page=2");
+test("the homepage preview continues at the bookshelf on page two", () => {
+  assert.equal(previewContinuation, "/books?page=2#bookshelf");
 });
 
 test("finger position drives the turn continuously", () => {
