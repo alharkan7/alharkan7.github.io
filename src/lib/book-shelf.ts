@@ -48,3 +48,28 @@ export function shelfStep(matches: readonly Book[], selectedId: string, directio
     return { kind: "collection" as const };
   }
 }
+
+export const previewContinuation = `/books${shelfHref("", 2, "")}`;
+
+/** Pointer travel is in book units. Limit momentum to a few additional books. */
+export function shelfReleasePosition(position: number, velocity: number, last: number, preview: boolean, reduced: boolean) {
+  const momentum = reduced ? 0 : Math.max(-5, Math.min(5, velocity * 200));
+  return Math.max(0, Math.min(last + (preview ? 1 : 0), Math.round(position + momentum)));
+}
+
+/** Keep motion continuous and show each intermediate book face, even on fast flicks. */
+export function advanceShelfPosition(from: number, to: number, elapsed: number, coasting: boolean) {
+  const distance = to - from;
+  if (Math.abs(distance) < .015) return to;
+  const limit = Math.max(.015, Math.min(32, elapsed) * .014); // up to 14 books/second
+  const eased = coasting ? Math.max(.018, Math.abs(distance) * Math.min(1, elapsed / 100)) : Math.abs(distance);
+  const next = from + Math.sign(distance) * Math.min(Math.abs(distance), limit, eased);
+  // Visit the exact face-out position before beginning the next turn.
+  const boundary = distance > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1;
+  if (distance > 0 ? next > boundary : next < boundary) return boundary;
+  return next;
+}
+
+export function shelfTurn(index: number, position: number) {
+  return 90 * Math.min(1, Math.abs(index - position));
+}

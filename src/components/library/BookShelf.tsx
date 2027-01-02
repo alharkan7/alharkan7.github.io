@@ -1,9 +1,9 @@
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type MouseEvent } from "react";
 import type { Book } from "../../lib/library-types";
 import "./book-shelf.css";
 
-import { bookAppearance, shelfHref, shelfLocation, shelfStep } from "../../lib/book-shelf";
+import { advanceShelfPosition, bookAppearance, bookPageSize, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn } from "../../lib/book-shelf";
 
 function samplingUrl(coverUrl: string) {
   const url = new URL(coverUrl);
@@ -49,7 +49,7 @@ function spineColors(image: HTMLImageElement): CSSProperties | undefined {
   } as CSSProperties;
 }
 
-function ShelfBook({ book, active, onSelect }: { book: Book; active: boolean; onSelect: () => void }) {
+function ShelfBook({ book, active, index, turn, onSelect }: { book: Book; active: boolean; index: number; turn?: number; onSelect: () => void }) {
   const [colors, setColors] = useState<CSSProperties>();
   const [failed, setFailed] = useState(false);
   const { shade, pattern } = bookAppearance(book.id);
@@ -68,8 +68,11 @@ function ShelfBook({ book, active, onSelect }: { book: Book; active: boolean; on
 
   const realCover = book.coverUrl && !failed;
   return (
-    <li>
-      <button type="button" className="books-volume" style={realCover ? colors : undefined}
+    <li data-book-index={index}>
+      <button type="button" className="books-volume" style={{
+        ...(realCover ? colors : undefined),
+        ...(turn === undefined ? {} : { "--book-turn": `${turn}deg` }),
+      } as CSSProperties}
         data-shade={shade} data-pattern={pattern} data-sampled={!!realCover && !!colors}
         aria-pressed={active} aria-label={book.title} title={book.title} onClick={onSelect}>
         <span className="books-object" aria-hidden="true">
@@ -91,7 +94,11 @@ function ShelfBook({ book, active, onSelect }: { book: Book; active: boolean; on
   );
 }
 
-type Swipe = { id: number; x: number; y: number; horizontal: boolean };
+type Swipe = {
+  id: number; x: number; y: number; horizontal: boolean;
+  origin: number; pixels: number; samples: { x: number; time: number }[];
+};
+type Motion = { position: number; target: number; coasting: boolean; frame: number; time: number; page: number };
 
 interface BookShelfProps {
   books: Book[];
@@ -102,18 +109,43 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   const preview = variant === "preview";
   const [search, setSearch] = useState(initialSearch);
   const [selectedId, setSelectedId] = useState<string>();
+  const [motionPosition, setMotionPosition] = useState<number | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const shelf = useRef<HTMLDivElement>(null);
   const touchStart = useRef<Swipe | null>(null);
   const ignorePointerClick = useRef(false);
+  const motion = useRef<Motion | null>(null);
+  const redirecting = useRef(false);
   const focusSelection = useRef(false);
   const centeredPage = useRef<number | null>(null);
   const { subject, subjects, matches, pages, page, visible } = useMemo(() => shelfLocation(books, search), [books, search]);
   const selected = visible.find((book) => book.id === selectedId) ?? visible[0];
+  const moving = motionPosition !== null;
   const detail = selected && [selected.authors.join(", "), selected.year].filter(Boolean).join(" · ");
+
+  function stopMotion() {
+    if (motion.current) cancelAnimationFrame(motion.current.frame);
+    motion.current = null;
+    setMotionPosition(null);
+  }
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => {
+      query.removeEventListener("change", update);
+      if (motion.current) cancelAnimationFrame(motion.current.frame);
+      motion.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (preview) return;
     function restore() {
+      stopMotion();
+      touchStart.current = null;
       setSelectedId(undefined);
       setSearch(window.location.search);
     }
@@ -122,6 +154,7 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   }, [preview]);
 
   useEffect(() => {
+    if (moving) return;
     const scroller = shelf.current;
     const cover = scroller?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
     if (!scroller || !cover) return;
@@ -150,7 +183,31 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     }
     center(startTime);
     return () => cancelAnimationFrame(frame);
-  }, [page, selected?.id]);
+  }, [page, selected?.id, moving]);
+
+  // Direct manipulation: interpolate between the actual centres of the two
+  // turning volumes, rather than repeatedly scrolling to the nearest book.
+  useLayoutEffect(() => {
+    if (motionPosition === null) return;
+    const scroller = shelf.current;
+    if (!scroller) return;
+    const position = Math.max(0, Math.min(matches.length - 1, motionPosition));
+    const lower = Math.floor(position);
+    const upper = Math.ceil(position);
+    const first = scroller.querySelector<HTMLElement>(`[data-book-index="${lower}"]`);
+    const second = scroller.querySelector<HTMLElement>(`[data-book-index="${upper}"]`);
+    const item = first ?? second;
+    if (!item) return;
+    const viewport = scroller.getBoundingClientRect();
+    const centerOf = (element: HTMLElement) => {
+      const rect = element.getBoundingClientRect();
+      return rect.left - viewport.left + rect.width / 2 + scroller.scrollLeft;
+    };
+    const center = first && second
+      ? centerOf(first) + (centerOf(second) - centerOf(first)) * (position - lower)
+      : centerOf(item);
+    scroller.scrollLeft = Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth, center - scroller.clientWidth / 2));
+  }, [motionPosition, page, matches.length]);
 
   function navigate(nextPage: number, nextSubject = subject, id?: string) {
     const href = shelfHref(preview ? search : window.location.search, nextPage, nextSubject);
@@ -161,15 +218,16 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   }
 
   function turnTo(next: number) {
-    if (next >= 1 && next <= pages && next !== page) navigate(next);
+    if (next >= 1 && next <= pages && next !== page) { stopMotion(); navigate(next); }
   }
 
   function step(direction: -1 | 1, keyboard = false) {
     if (!selected) return;
+    stopMotion();
     const next = shelfStep(matches, selected.id, direction, preview);
     if (!next) return;
     if (next.kind === "collection") {
-      window.location.assign("/books");
+      window.location.assign(previewContinuation);
       return;
     }
     focusSelection.current = keyboard;
@@ -183,12 +241,51 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     turnTo(next);
   }
 
+  function animateMotion(now: number) {
+    const current = motion.current;
+    if (!current || redirecting.current) return;
+    const elapsed = Math.max(1, now - current.time);
+    current.time = now;
+    current.position = advanceShelfPosition(current.position, current.target, elapsed, current.coasting);
+
+    const last = matches.length - 1;
+    if (preview && current.position >= last + .65) {
+      redirecting.current = true;
+      stopMotion();
+      window.location.assign(previewContinuation);
+      return;
+    }
+
+    const index = Math.max(0, Math.min(last, Math.round(current.position)));
+    const targetPage = Math.floor(index / bookPageSize) + 1;
+    setMotionPosition(current.position);
+    if (targetPage !== current.page) {
+      current.page = targetPage;
+      navigate(targetPage, subject, matches[index].id);
+    } else {
+      setSelectedId(matches[index].id);
+    }
+
+    if (current.coasting && current.position === current.target) {
+      stopMotion();
+      return;
+    }
+    current.frame = requestAnimationFrame(animateMotion);
+  }
+
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary) return;
     ignorePointerClick.current = false;
-    if (event.pointerType === "touch" || event.pointerType === "pen") {
-      touchStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
-    }
+    redirecting.current = false;
+    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+    if (!selected) return;
+    const origin = motion.current?.position ?? matches.findIndex((book) => book.id === selected.id);
+    stopMotion(); // Touching the shelf also brakes an in-flight flick.
+    touchStart.current = {
+      id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false,
+      origin, pixels: Math.max(70, Math.min(110, event.currentTarget.clientWidth / 4)),
+      samples: [{ x: event.clientX, time: event.timeStamp }],
+    };
   }
 
   function moveSwipe(event: PointerEvent<HTMLDivElement>) {
@@ -201,34 +298,38 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
         touchStart.current = null;
         return;
       }
-      if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+      if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
       start.horizontal = true;
       ignorePointerClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
-      event.currentTarget.dataset.dragging = "true";
+      const time = performance.now();
+      motion.current = { position: start.origin, target: start.origin, coasting: false, frame: 0, time, page };
+      setMotionPosition(start.origin);
+      motion.current.frame = requestAnimationFrame(animateMotion);
     }
-    // A small amount of resistance lets the shelf lean and move with the finger.
-    const drag = Math.max(-36, Math.min(36, dx * .24));
-    event.currentTarget.style.setProperty("--shelf-drag", `${drag}px`);
-    event.currentTarget.style.setProperty("--shelf-tilt", `${drag * .28}deg`);
+    start.samples.push({ x: event.clientX, time: event.timeStamp });
+    start.samples = start.samples.filter(sample => event.timeStamp - sample.time <= 120);
+    if (motion.current) {
+      const last = matches.length - 1;
+      motion.current.target = Math.max(0, Math.min(last + (preview ? 1 : 0), start.origin - dx / start.pixels));
+    }
   }
 
-  function resetSwipe(element: HTMLDivElement) {
-    touchStart.current = null;
-    delete element.dataset.dragging;
-    element.style.removeProperty("--shelf-drag");
-    element.style.removeProperty("--shelf-tilt");
-  }
-
-  function endSwipe(event: PointerEvent<HTMLDivElement>) {
+  function finishSwipe(event: PointerEvent<HTMLDivElement>, cancelled = false) {
     const start = touchStart.current;
     if (!start || start.id !== event.pointerId) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    resetSwipe(event.currentTarget);
-    if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
-    ignorePointerClick.current = true;
-    step(dx < 0 ? 1 : -1);
+    touchStart.current = null;
+    const current = motion.current;
+    if (!start.horizontal || !current) return;
+    const recent = start.samples.filter(sample => event.timeStamp - sample.time <= 120);
+    const first = recent[0];
+    const last = recent.at(-1);
+    const velocity = !cancelled && first && last && last.time > first.time && event.timeStamp - last.time < 90
+      ? (first.x - last.x) / ((last.time - first.time) * start.pixels)
+      : 0;
+    current.target = shelfReleasePosition(cancelled ? current.position : current.target, velocity,
+      matches.length - 1, preview && !cancelled, reducedMotion);
+    current.coasting = true;
   }
 
   const href = (target: number) => `/books${shelfHref(search, target, subject)}`;
@@ -237,7 +338,7 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     <section className={`book-shelf book-shelf--${variant}`} aria-label={preview ? "Recent books" : "Books"}>
       {!preview && <div className="ui-filters">
         {subjects.length > 0 && (
-          <select className="ui-select" aria-label="Subject" value={subject} onChange={(event) => navigate(1, event.target.value)}>
+          <select className="ui-select" aria-label="Subject" value={subject} onChange={(event) => { stopMotion(); navigate(1, event.target.value); }}>
             <option value="">All subjects</option>
             {subjects.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
@@ -245,18 +346,18 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
         <span className="books-count library-filter-end" role="status">{matches.length} {matches.length === 1 ? "book" : "books"}</span>
       </div>}
       {selected ? <>
-        <div className="books-shelf" ref={shelf}
+        <div className="books-shelf" data-moving={moving} ref={shelf}
           onPointerDown={startSwipe}
           onPointerMove={moveSwipe}
-          onPointerUp={endSwipe}
+          onPointerUp={finishSwipe}
           onPointerCancel={(event) => {
-            if (touchStart.current?.id === event.pointerId) resetSwipe(event.currentTarget);
+            if (touchStart.current?.id === event.pointerId) finishSwipe(event, true);
           }}
           onLostPointerCapture={(event) => {
             // Moving implicit touch capture from a book to the shelf also fires
             // this event on the book; only a loss of the shelf capture cancels.
             if (event.target === event.currentTarget && touchStart.current?.id === event.pointerId) {
-              resetSwipe(event.currentTarget);
+              finishSwipe(event, true);
             }
           }}
           onClickCapture={(event) => {
@@ -268,8 +369,12 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
             step(event.key === "ArrowRight" ? 1 : -1, true);
           }}>
           <ul className="books-volumes" aria-label="Book shelf" role="list">
-            {visible.map((book) => <ShelfBook key={book.id} book={book} active={book.id === selected.id}
-              onSelect={() => setSelectedId(book.id)} />)}
+            {visible.map((book, localIndex) => {
+              const index = (page - 1) * bookPageSize + localIndex;
+              return <ShelfBook key={book.id} book={book} index={index} active={book.id === selected.id}
+                turn={motionPosition !== null && !reducedMotion ? shelfTurn(index, motionPosition) : undefined}
+                onSelect={() => { stopMotion(); setSelectedId(book.id); }} />;
+            })}
           </ul>
         </div>
         <div className="books-details" aria-live="polite">

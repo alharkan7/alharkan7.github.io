@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adjacentBook, bookAppearance, shelfHref, shelfLocation, shelfStep } from "../src/lib/book-shelf.ts";
+import { adjacentBook, advanceShelfPosition, bookAppearance, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn } from "../src/lib/book-shelf.ts";
 
 const books = Array.from({ length: 26 }, (_, i) => ({
   id: String(i + 1), title: `Book ${i + 1}`, authors: [], subjects: i % 2 ? ["Media"] : ["AI & society"],
@@ -52,4 +52,37 @@ test("only an extra forward step past the preview's last book opens the full col
   assert.equal(shelfStep(preview, "1", -1, true), undefined);
   assert.equal(shelfStep(preview, "12", 1, false), undefined);
   assert.equal(shelfStep(preview, "invalid", 1, true), undefined);
+});
+
+test("the homepage preview continues at page two", () => {
+  assert.equal(previewContinuation, "/books?page=2");
+});
+
+test("finger position drives the turn continuously", () => {
+  assert.equal(shelfTurn(0, 0), 0);
+  assert.equal(shelfTurn(0, .5), 45);
+  assert.equal(shelfTurn(1, .5), 45);
+  assert.equal(shelfTurn(1, 1), 0);
+  assert.equal(shelfTurn(2, .5), 90);
+});
+
+test("slow drags settle nearby while fast flicks coast several books", () => {
+  assert.equal(shelfReleasePosition(1.1, 0, 11, false, false), 1);
+  assert.equal(shelfReleasePosition(1.1, .02, 11, false, false), 5);
+  assert.equal(shelfReleasePosition(1.1, .02, 11, false, true), 1);
+  assert.equal(shelfReleasePosition(11.7, .02, 11, true, false), 12);
+  assert.equal(shelfReleasePosition(11.7, .02, 11, false, false), 11);
+  assert.equal(shelfReleasePosition(.2, -.02, 11, false, false), 0);
+});
+
+test("rapid motion visits every intermediate face-out position in either direction", () => {
+  for (const [from, to] of [[0, 5], [5, 0]]) {
+    const integers = [];
+    let current = from;
+    for (let i = 0; i < 400 && current !== to; i++) {
+      current = advanceShelfPosition(current, to, 16, true);
+      if (Number.isInteger(current)) integers.push(current);
+    }
+    assert.deepEqual(integers, from < to ? [1, 2, 3, 4, 5] : [4, 3, 2, 1, 0]);
+  }
 });

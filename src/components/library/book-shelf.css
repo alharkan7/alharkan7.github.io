@@ -34,7 +34,6 @@
   width: max-content;
   margin-inline: auto;
   padding: 20px 12px 18px;
-  transform: translateX(var(--shelf-drag, 0px));
 }
 .book-shelf .books-volumes li { position: relative; flex: none; }
 .book-shelf .books-volumes li:has([aria-pressed="true"]) { z-index: 1; }
@@ -60,8 +59,7 @@
 }
 .book-shelf .books-volume[aria-pressed="true"] {
   --book-turn: 0deg;
-  /* A brief lean tracks either swipe direction, always towards the visible spine. */
-  --book-angle: clamp(0deg, calc(var(--book-turn) + max(var(--shelf-tilt, 0deg), calc(-1 * var(--shelf-tilt, 0deg)))), 90deg);
+  --book-angle: var(--book-turn);
   width: var(--cover-width);
   translate: 0 -4px;
 }
@@ -195,18 +193,17 @@
 .books-cover-title { font-size: clamp(15px, 2vw, 21px); font-weight: 600; line-height: 1.12; -webkit-line-clamp: 5; }
 .books-cover-author { font-size: 13px; font-weight: 400; line-height: 1.2; -webkit-line-clamp: 2; }
 @media (prefers-reduced-motion: no-preference) {
-  .book-shelf .books-volumes { transition: transform .25s var(--ease); }
   .book-shelf .books-volume {
     transition: --book-turn .62s cubic-bezier(.32,.06,.2,1), translate .32s var(--ease);
   }
-  .books-shelf[data-dragging="true"] .books-volumes { transition: none; }
+  /* The angle is driven by the pointer / fling animation frame, not a timed CSS transition. */
+  .book-shelf .books-shelf[data-moving="true"] .books-volume { transition: translate .12s; }
   .book-shelf .books-volume[aria-pressed="false"]:focus-visible { translate: 0 -6px; }
   @media (hover: hover) and (pointer: fine) {
     .book-shelf .books-volumes li:hover > .books-volume[aria-pressed="false"] { translate: 0 -6px; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .book-shelf .books-volumes { transform: none; }
   .book-shelf .books-volume[aria-pressed="true"] { --book-angle: var(--book-turn); }
 }
 .book-shelf .books-details { margin-top: 16px; overflow-wrap: anywhere; }
