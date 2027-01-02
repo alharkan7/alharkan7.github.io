@@ -16,6 +16,7 @@
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  scrollbar-width: none;
   overscroll-behavior-x: contain;
   touch-action: pan-y pinch-zoom;
   border-bottom: 1px solid var(--line);
@@ -23,6 +24,7 @@
   overflow-anchor: none;
   scroll-behavior: auto;
 }
+.books-shelf::-webkit-scrollbar { display: none; }
 .book-shelf--preview .books-shelf {
   --book-height: clamp(190px, 24vw, 255px);
   --spine-width: clamp(44px, 5vw, 54px);
