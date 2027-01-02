@@ -1,4 +1,5 @@
 import { getDatabase } from "./collection-db.server";
+import { bookWorkCtes } from "./books.server";
 import type { LibrarySource } from "./library-types";
 import { HIDDEN_SUBSTR } from "./tweets-query";
 
@@ -13,8 +14,9 @@ export async function getLibraryCount(collection?: LibrarySource) {
   try {
     const sql = getDatabase();
     const [collections] = await sql<Record<LibrarySource, number>[]>`
+      WITH ${bookWorkCtes()}
       SELECT
-        (SELECT count(*)::int FROM public.ebooks) AS ebooks,
+        (SELECT count(*)::int FROM book_ranked WHERE copy_rank = 1) AS ebooks,
         (SELECT count(*)::int FROM public.reading_list) AS readings,
         (SELECT count(*)::int FROM public.liked_videos WHERE title <> 'Private video') AS videos,
         (SELECT count(*)::int FROM collection_enrichment.chrome_bookmarks_sources) AS bookmarks,
