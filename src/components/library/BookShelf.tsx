@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { Book } from "../../lib/library-types";
 import "./book-shelf.css";
 
-import { advanceShelfPosition, bookAppearance, bookPageSize, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn } from "../../lib/book-shelf";
+import { advanceShelfPosition, bookAppearance, bookPageSize, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../../lib/book-shelf";
 
 function samplingUrl(coverUrl: string) {
   const url = new URL(coverUrl);
@@ -115,6 +115,8 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   const touchStart = useRef<Swipe | null>(null);
   const ignorePointerClick = useRef(false);
   const motion = useRef<Motion | null>(null);
+  const wheelTimer = useRef<number | null>(null);
+  const wheelHandler = useRef<(event: WheelEvent) => void>(() => {});
   const redirecting = useRef(false);
   const focusSelection = useRef(false);
   const centeredPage = useRef<number | null>(null);
@@ -124,6 +126,9 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   const detail = selected && [selected.authors.join(", "), selected.year].filter(Boolean).join(" · ");
 
   function stopMotion() {
+    if (wheelTimer.current !== null) window.clearTimeout(wheelTimer.current);
+    wheelTimer.current = null;
+    if (shelf.current) delete shelf.current.dataset.dragging;
     if (motion.current) cancelAnimationFrame(motion.current.frame);
     motion.current = null;
     setMotionPosition(null);
@@ -134,7 +139,12 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     const update = () => setReducedMotion(query.matches);
     update();
     query.addEventListener("change", update);
+    const restoreNavigation = () => { redirecting.current = false; };
+    window.addEventListener("pageshow", restoreNavigation);
     return () => {
+      window.removeEventListener("pageshow", restoreNavigation);
+      if (wheelTimer.current !== null) window.clearTimeout(wheelTimer.current);
+      wheelTimer.current = null;
       query.removeEventListener("change", update);
       if (motion.current) cancelAnimationFrame(motion.current.frame);
       motion.current = null;
@@ -152,6 +162,18 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, [preview]);
+
+  // React delegates wheel events passively, so use a native, shelf-scoped
+  // listener to take ownership of scrolling only when the shelf can advance.
+  useLayoutEffect(() => { wheelHandler.current = handleWheel; });
+  const hasBooks = !!selected;
+  useEffect(() => {
+    const element = shelf.current;
+    if (!element) return;
+    const listener = (event: WheelEvent) => wheelHandler.current(event);
+    element.addEventListener("wheel", listener, { passive: false });
+    return () => element.removeEventListener("wheel", listener);
+  }, [hasBooks]);
 
   useEffect(() => {
     if (moving) return;
@@ -273,17 +295,75 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     current.frame = requestAnimationFrame(animateMotion);
   }
 
+  function beginMotion(origin: number) {
+    motion.current = { position: origin, target: origin, coasting: false, frame: 0, time: performance.now(), page };
+    setMotionPosition(origin);
+    motion.current.frame = requestAnimationFrame(animateMotion);
+  }
+
+  function pixelsPerBook(element: HTMLDivElement) {
+    return Math.max(70, Math.min(110, element.clientWidth / 4));
+  }
+
+  function handleWheel(event: WheelEvent) {
+    const element = shelf.current;
+    if (!element || !selected || touchStart.current || redirecting.current ||
+      event.ctrlKey || event.metaKey || event.altKey || !event.cancelable) return;
+    // Read deltaMode first (some browsers choose the wheel units lazily).
+    const mode = event.deltaMode;
+    const delta = shelfWheelDelta(event.deltaX, event.deltaY, mode,
+      pixelsPerBook(element), element.clientWidth);
+    if (!delta) return;
+
+    const last = matches.length - 1;
+    const max = last + (preview ? 1 : 0);
+    const current = motion.current;
+    const origin = current?.position ?? matches.findIndex(book => book.id === selected.id);
+    const target = wheelTimer.current !== null && current ? current.target : origin;
+    // At the true beginning/end, allow vertical wheel input to scroll the page.
+    // The home preview still has a forward step into /books?page=2.
+    if ((delta < 0 && origin <= .015 && target <= 0) ||
+        (delta > 0 && origin >= max - .015 && target >= max)) return;
+
+    event.preventDefault();
+    if (wheelTimer.current === null || !current) {
+      stopMotion();
+      beginMotion(origin);
+    } else {
+      window.clearTimeout(wheelTimer.current);
+    }
+    if (!motion.current) return;
+    motion.current.target = Math.max(0, Math.min(max, target + delta));
+    // Trackpads provide their own inertial wheel events. Accumulate them as
+    // travel, then snap once the burst ends, without adding a second fling.
+    wheelTimer.current = window.setTimeout(() => {
+      wheelTimer.current = null;
+      const active = motion.current;
+      if (!active) return;
+      active.target = shelfReleasePosition(active.target, 0, last, preview, reducedMotion);
+      active.coasting = true;
+    }, 140);
+  }
+
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary) return;
     ignorePointerClick.current = false;
     redirecting.current = false;
-    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+    if (event.pointerType === "mouse") {
+      // Drag the shelf contents with the primary button; do not hijack the
+      // browser's native scrollbar or context-menu / middle-click actions.
+      if (event.button !== 0) return;
+      if (!(event.target instanceof Element) || !event.target.closest(".books-volumes")) {
+        stopMotion();
+        return;
+      }
+    } else if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
     if (!selected) return;
     const origin = motion.current?.position ?? matches.findIndex((book) => book.id === selected.id);
     stopMotion(); // Touching the shelf also brakes an in-flight flick.
     touchStart.current = {
       id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false,
-      origin, pixels: Math.max(70, Math.min(110, event.currentTarget.clientWidth / 4)),
+      origin, pixels: pixelsPerBook(event.currentTarget),
       samples: [{ x: event.clientX, time: event.timeStamp }],
     };
   }
@@ -291,21 +371,24 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   function moveSwipe(event: PointerEvent<HTMLDivElement>) {
     const start = touchStart.current;
     if (!start || start.id !== event.pointerId) return;
+    if (event.pointerType === "mouse" && !(event.buttons & 1)) {
+      finishSwipe(event, true);
+      return;
+    }
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (!start.horizontal) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
         touchStart.current = null;
+        if (event.pointerType === "mouse") ignorePointerClick.current = true;
         return;
       }
       if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
       start.horizontal = true;
       ignorePointerClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
-      const time = performance.now();
-      motion.current = { position: start.origin, target: start.origin, coasting: false, frame: 0, time, page };
-      setMotionPosition(start.origin);
-      motion.current.frame = requestAnimationFrame(animateMotion);
+      event.currentTarget.dataset.dragging = "true";
+      beginMotion(start.origin);
     }
     start.samples.push({ x: event.clientX, time: event.timeStamp });
     start.samples = start.samples.filter(sample => event.timeStamp - sample.time <= 120);
@@ -319,6 +402,7 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     const start = touchStart.current;
     if (!start || start.id !== event.pointerId) return;
     touchStart.current = null;
+    delete event.currentTarget.dataset.dragging;
     const current = motion.current;
     if (!start.horizontal || !current) return;
     const recent = start.samples.filter(sample => event.timeStamp - sample.time <= 120);
@@ -350,6 +434,12 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
           onPointerDown={startSwipe}
           onPointerMove={moveSwipe}
           onPointerUp={finishSwipe}
+          onPointerLeave={(event) => {
+            // Before pointer capture starts, leaving the shelf cancels a pending
+            // mouse drag; captured drags continue even outside its bounds.
+            if (event.pointerType === "mouse" && touchStart.current?.id === event.pointerId &&
+                !touchStart.current.horizontal) touchStart.current = null;
+          }}
           onPointerCancel={(event) => {
             if (touchStart.current?.id === event.pointerId) finishSwipe(event, true);
           }}

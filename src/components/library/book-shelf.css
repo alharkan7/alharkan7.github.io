@@ -222,3 +222,9 @@
 .book-shelf--preview .books-details p { font-size: 14px; }
 .book-shelf--preview .books-cover-title { font-size: clamp(14px, 1.7vw, 17px); }
 .book-shelf--preview .books-cover-author { font-size: 12px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .book-shelf .books-volumes, .book-shelf .books-volumes .books-volume { cursor: grab; }
+  .book-shelf .books-shelf[data-dragging="true"], .book-shelf .books-shelf[data-dragging="true"] .books-volumes,
+  .book-shelf .books-shelf[data-dragging="true"] .books-volume { cursor: grabbing; }
+}
