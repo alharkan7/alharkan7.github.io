@@ -255,7 +255,8 @@ SELECT repo_id AS item_id, json_build_array(full_name, html_url)::TEXT AS source
 FROM public.github_stars
 WHERE is_public IS DISTINCT FROM FALSE;
 
--- Match the display roots and top-level folder allowlist in src/pages/bookmarks.astro.
+-- Migration: 20270102_bookmark_folders.sql
+-- Match the top-level folder list in src/pages/bookmarks.astro. Everything inside a listed folder is included.
 CREATE OR REPLACE VIEW collection_enrichment.chrome_bookmarks_sources AS
 WITH RECURSIVE roots AS (
     SELECT DISTINCT ON (source) id
@@ -266,9 +267,9 @@ WITH RECURSIVE roots AS (
     SELECT b.id, b.type, b.url
     FROM public.chrome_bookmarks b JOIN roots r ON b.parent_id = r.id
     WHERE b.type = 'folder' AND b.name IN (
-        'AI', 'Tech & Engineering', 'Coding Games', 'No-Code', 'Data Science & Machine Learning',
-        'Startups & Business', 'Research', 'Academic Tools', 'Reference/Citation Map',
-        'Digital Humanities', 'Media Analytics', 'Design & Creative', 'Education', 'Journalism'
+        'AI', 'Tech & Engineering', 'Data Science & Machine Learning', 'Startups & Business',
+        'Research', 'Design & Creative', 'Education', 'Journalism',
+        'Scholarships', 'Universities', 'Archive', 'Web3'
     )
     UNION ALL
     SELECT b.id, b.type, b.url

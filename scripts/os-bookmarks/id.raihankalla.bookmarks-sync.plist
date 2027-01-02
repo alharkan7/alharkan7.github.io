@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Opens the Automator app, which runs get_chrome_bookmarks.py and writes ~/Downloads/automator_log.txt. -->
+	<key>Label</key>
+	<string>id.raihankalla.bookmarks-sync</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/open</string>
+		<string>-W</string>
+		<string>/Users/alharkan/Library/Mobile Documents/com~apple~Automator/Documents/Bookmarks.app</string>
+	</array>
+	<!-- Every day at 09:00 local time. A Mac that was asleep then runs it when it wakes. -->
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Hour</key>
+		<integer>9</integer>
+		<key>Minute</key>
+		<integer>0</integer>
+	</dict>
+	<!-- Only used if the app cannot be opened. The sync writes its own log. -->
+	<key>StandardOutPath</key>
+	<string>/Users/alharkan/Library/Logs/bookmarks-sync.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/alharkan/Library/Logs/bookmarks-sync.log</string>
+</dict>
+</plist>

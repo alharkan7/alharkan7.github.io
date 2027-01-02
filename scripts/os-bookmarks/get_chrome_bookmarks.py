@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import platform
@@ -45,6 +46,15 @@ def get_db_connection():
         connect_timeout=DB_CONNECT_TIMEOUT,
     )
 
+class DryRunConnection:
+    """Keeps every write in one open transaction, so a dry run ends with a rollback and leaves nothing behind."""
+    def __init__(self, connection):
+        self.connection = connection
+    def commit(self):
+        pass
+    def __getattr__(self, name):
+        return getattr(self.connection, name)
+
 def trigger_vercel_deploy(hook_url):
     """Triggers a Vercel deployment hook."""
     if not hook_url:
@@ -62,8 +72,12 @@ def trigger_vercel_deploy(hook_url):
     except json.JSONDecodeError as e:
         print(f"Error decoding Vercel deploy hook response: {e}. Response text: {response.text[:200]}", file=sys.stderr)
 
-def get_chrome_bookmarks_path():
-    """Gets the path to the Chrome bookmarks file based on the OS, checking profiles."""
+# Chrome keeps bookmarks saved to the Google account in AccountBookmarks and device-only ones in Bookmarks,
+# in the same format. Both are read when both exist, because Chrome shows them together.
+BOOKMARK_FILES = ("AccountBookmarks", "Bookmarks")
+
+def get_chrome_bookmark_files():
+    """Gets the bookmark files of the first Chrome profile that has any, based on the OS."""
     system = platform.system()
     base_path = None
 
@@ -86,36 +100,66 @@ def get_chrome_bookmarks_path():
                 base_path = potential_path
                 break
     else:
-        return None # Unsupported OS
+        return [] # Unsupported OS
 
     if not base_path or not base_path.exists():
         print(f"Error: Chrome User Data directory not found at expected location for {system}.", file=sys.stderr)
-        return None
+        return []
+
+    def files_in(profile_path):
+        found = []
+        for file_name in BOOKMARK_FILES:
+            candidate = profile_path / file_name
+            if candidate.exists():
+                print(f"Found {file_name} in profile '{profile_path.name}': {candidate}")
+                found.append(candidate)
+        return found
 
     # 1. Check Default profile first
-    default_bookmarks = base_path / "Default" / "Bookmarks"
-    if default_bookmarks.exists():
-        print(f"Found bookmarks in Default profile: {default_bookmarks}")
-        return default_bookmarks
+    found = files_in(base_path / "Default")
 
     # 2. If not in Default, check other Profile directories
-    print("Bookmarks not found in Default profile, checking other profiles (Profile 1, Profile 2, etc.)...")
-    try:
-        for item in base_path.iterdir():
-            if item.is_dir() and item.name.startswith("Profile "):
-                profile_bookmarks = item / "Bookmarks"
-                if profile_bookmarks.exists():
-                    print(f"Found bookmarks in profile '{item.name}': {profile_bookmarks}")
-                    return profile_bookmarks
-    except OSError as e:
-        print(f"Error scanning profile directories: {e}", file=sys.stderr)
-        # Continue execution, maybe Default was the only one intended
+    if not found:
+        print("Bookmarks not found in Default profile, checking other profiles (Profile 1, Profile 2, etc.)...")
+        try:
+            profiles = sorted(
+                (item for item in base_path.iterdir() if item.is_dir() and item.name.startswith("Profile ")),
+                key=lambda item: int(item.name.rsplit(" ", 1)[-1]) if item.name.rsplit(" ", 1)[-1].isdigit() else 0
+            )
+            for profile_path in profiles:
+                found = files_in(profile_path)
+                if found:
+                    break
+        except OSError as e:
+            print(f"Error scanning profile directories: {e}", file=sys.stderr)
+            # Continue execution, maybe Default was the only one intended
 
-    print("No Bookmarks file found in Default or other Profile directories.", file=sys.stderr)
-    return None
+    if not found:
+        print("No Bookmarks file found in Default or other Profile directories.", file=sys.stderr)
+    return found
 
-def extract_bookmarks(node, allowed_folders):
-    """Recursively extracts bookmarks, filtering by allowed folder names."""
+def load_roots(bookmark_files):
+    """The bookmark roots of every file, with the children of the same root gathered in one list."""
+    roots = {}
+    for bookmark_file in bookmark_files:
+        try:
+            with open(bookmark_file, 'r', encoding='utf-8') as f:
+                bookmarks_data = json.load(f)
+        except json.JSONDecodeError as e:
+            raise SystemExit(f"Error reading or parsing the bookmarks file {bookmark_file}: {e}")
+        except IOError as e:
+            raise SystemExit(f"Error opening the bookmarks file {bookmark_file}: {e}")
+
+        file_roots = bookmarks_data.get('roots')
+        if not file_roots or not isinstance(file_roots, dict):
+            raise SystemExit(f"Error: 'roots' key not found or is not a dictionary in bookmarks file {bookmark_file}.")
+        for root_key, root_node in file_roots.items():
+            merged = roots.setdefault(root_key, {**root_node, 'children': []})
+            merged['children'].extend(root_node.get('children', []))
+    return roots
+
+def extract_bookmarks(node, allowed_folders, inside_published=False):
+    """Recursively extracts bookmarks. A folder on the list is published with everything inside it."""
     if not isinstance(node, dict):
         return None
 
@@ -123,7 +167,7 @@ def extract_bookmarks(node, allowed_folders):
     node_name = node.get('name')
 
     if node_type == 'url':
-        # Keep URL if its parent folder was allowed (this is determined by the caller)
+        # Keep URL if its parent folder was published (this is determined by the caller)
         if 'name' in node and 'url' in node:
             output = {'type': 'url', 'name': node.get('name'), 'url': node.get('url')}
             if 'date_added' in node: output['date_added'] = node.get('date_added')
@@ -132,23 +176,17 @@ def extract_bookmarks(node, allowed_folders):
             return None # Skip malformed URL entries
 
     elif node_type == 'folder':
-        # Only process this folder fully if its name is in the allowed list
-        if node_name in allowed_folders:
+        # Only process this folder if its name is on the list, or if it already sits inside one that is
+        if node_name in allowed_folders or inside_published:
             if 'children' in node:
                 processed_children = []
                 for child in node.get('children', []):
-                    # Recursively call for children.
-                    # The recursive call handles whether the child should be kept.
-                    processed_child = extract_bookmarks(child, allowed_folders)
-                    # Keep direct URLs or subfolders that are *also* allowed
+                    # Recursively call for children. Everything below a published folder is published too.
+                    processed_child = extract_bookmarks(child, allowed_folders, True)
                     if processed_child:
-                         if processed_child.get('type') == 'url':
-                             processed_children.append(processed_child)
-                         # Only include sub-folders if they passed the name check in their own call
-                         elif processed_child.get('type') == 'folder':
-                             processed_children.append(processed_child)
+                        processed_children.append(processed_child)
 
-                # Construct the output for the allowed folder
+                # Construct the output for the published folder
                 output = {'type': 'folder', 'name': node_name, 'children': processed_children}
                 if 'date_added' in node: output['date_added'] = node.get('date_added')
                 return output
@@ -156,7 +194,7 @@ def extract_bookmarks(node, allowed_folders):
                  # Skip malformed folder entries even if name matches
                  return None
         else:
-            # Folder name not allowed, return None to prune this branch
+            # Outside the published folders, return None to prune this branch
             return None
     else:
         # Unknown type, ignore
@@ -260,7 +298,7 @@ def process_filtered_structure_for_db(node_data, parent_id_in_db, parent_full_pa
                                              childrens_parent_path,
                                              source_key, existing_paths_in_db_set, cursor, connection)
 
-def main():
+def main(dry_run=False):
     global newly_added_count_global, processed_count_global, deleted_count_global, processed_paths_this_run
     newly_added_count_global = 0
     processed_count_global = 0
@@ -271,39 +309,45 @@ def main():
         print("Error: Database credentials (SUPABASE_DB_HOST, SUPABASE_DB_PASSWORD) not set in environment variables.", file=sys.stderr)
         sys.exit(1)
 
-    bookmarks_path = get_chrome_bookmarks_path()
+    bookmark_files = get_chrome_bookmark_files()
     # output_filename = "chrome_bookmarks.json" # No longer primary output
     # script_dir = Path(__file__).parent.resolve()
     # output_path = script_dir / output_filename # No longer primary output
 
+    # The top-level Chrome folders published on the site, matching the list in src/pages/bookmarks.astro.
     allowed_folders = {
-        "AI", 
+        "AI",
         "Tech & Engineering",
-        "Coding Games",
-        "No-Code",
         "Data Science & Machine Learning",
-        "Startups & Business", 
+        "Startups & Business",
         "Research",
-        "Academic Tools", 
-        "Reference/Citation Map",
-        "Digital Humanities",
-        "Media Analytics",
         "Design & Creative",
         "Education",
-        "Journalism"
+        "Journalism",
+        "Scholarships",
+        "Universities",
+        "Archive",
+        "Web3"
     }
 
-    if not bookmarks_path:
+    if not bookmark_files:
         print("Error: Could not automatically locate a Chrome bookmarks file.", file=sys.stderr)
         print("Please ensure Chrome is installed and check your profile directories.", file=sys.stderr)
         sys.exit(1)
 
     conn = None
+    rows_before = None
     sync_failed = False
     try:
         conn = get_db_connection()
+        if dry_run:
+            conn = DryRunConnection(conn)
         cur = conn.cursor()
         print("Successfully connected to the database.")
+        if dry_run:
+            cur.execute("SELECT count(*) FROM chrome_bookmarks")
+            rows_before = cur.fetchone()[0]
+            print(f"Dry run: the database has {rows_before} rows. Nothing will be saved.")
 
         existing_db_paths = set()
         try:
@@ -317,24 +361,7 @@ def main():
             if conn: conn.close()
             sys.exit(1)
         
-        bookmarks_data = None
-        try:
-            with open(bookmarks_path, 'r', encoding='utf-8') as f:
-                bookmarks_data = json.load(f)
-        except json.JSONDecodeError as e:
-            print(f"Error reading or parsing the bookmarks file: {e}", file=sys.stderr)
-            if conn: conn.close()
-            sys.exit(1)
-        except IOError as e:
-            print(f"Error opening the bookmarks file: {e}", file=sys.stderr)
-            if conn: conn.close()
-            sys.exit(1)
-
-        roots = bookmarks_data.get('roots')
-        if not roots or not isinstance(roots, dict):
-            print("Error: 'roots' key not found or not a dictionary in bookmarks file.", file=sys.stderr)
-            if conn: conn.close()
-            sys.exit(1)
+        roots = load_roots(bookmark_files)
 
         # This structure will hold the filtered bookmarks, similar to the old structured_bookmarks
         filtered_roots_for_db_processing = {}
@@ -403,6 +430,11 @@ def main():
                     #     print(f"  Preview delete: {p_del}")
                     # if len(paths_to_delete) > 5:
                     #     print(f"  ...and {len(paths_to_delete) - 5} more.")
+                    if dry_run:
+                        for path_to_del in sorted(paths_to_delete)[:20]:
+                            print(f"  Dry run: would delete '{path_to_del}'")
+                        if len(paths_to_delete) > 20:
+                            print(f"  ...and {len(paths_to_delete) - 20} more.")
 
                     for path_to_del in paths_to_delete:
                         try:
@@ -436,6 +468,9 @@ def main():
         print(f"Total items processed from Chrome data (after filtering): {processed_count_global}")
         print(f"New items added to the database: {newly_added_count_global}")
         print(f"Items deleted from the database: {deleted_count_global}") # New summary line
+        if dry_run:
+            cur.execute("SELECT count(*) FROM chrome_bookmarks")
+            print(f"Dry run: the database would go from {rows_before} rows to {cur.fetchone()[0]}.")
         
         if processed_count_global == 0 and newly_added_count_global == 0 and deleted_count_global == 0:
              if not any(filtered_roots_for_db_processing.values()):
@@ -455,12 +490,16 @@ def main():
             conn.rollback()
     finally:
         if conn:
+            if dry_run:
+                conn.rollback() # Throw away everything this dry run wrote
             conn.close()
             print("Database connection closed.")
 
         if sync_failed:
             print("\nBookmark sync failed. Skipping Vercel build trigger.", file=sys.stderr)
             sys.exit(1)
+        elif dry_run:
+            print("\nDry run: nothing was saved and no deployment was triggered.")
         else:
             # Trigger Vercel build if any changes were made
             changes_made = newly_added_count_global > 0 or deleted_count_global > 0
@@ -492,5 +531,9 @@ def start_collection_enrichment():
 
 
 if __name__ == "__main__":
-    main()
-    start_collection_enrichment()
+    parser = argparse.ArgumentParser(description="Sync the published Chrome bookmark folders into Supabase.")
+    parser.add_argument("--dry-run", action="store_true", help="report what a run would change, then undo it")
+    args = parser.parse_args()
+    main(args.dry_run)
+    if not args.dry_run:
+        start_collection_enrichment()
