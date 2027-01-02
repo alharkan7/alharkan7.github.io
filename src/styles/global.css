@@ -11,6 +11,12 @@
   --pop: #fff;
   --ease: cubic-bezier(0.3, 0, 0.1, 1);
 
+  /* Content width of the header, the footer and every page, so they always line up. */
+  --page-width: 800px;
+  --page-gutter: 24px;
+  /* Article text keeps this measure inside the wider column. */
+  --text-width: 640px;
+
   --background-body: var(--bg);
   --background-header: var(--bg);
   --background-alt: #f4f5f4;
@@ -451,9 +457,10 @@ td:first-child {
   background: var(--border-color);
 }
 
+/* Pages without a width of their own, such as Data Stories and Reels. */
 .container {
   margin: 0 auto;
-  max-width: 50em;
+  max-width: var(--page-width);
   width: 100%;
 }
 

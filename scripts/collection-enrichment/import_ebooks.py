@@ -153,7 +153,8 @@ class Importer:
 
         missing = [row for row in by_key.values() if row["storage_object_key"] not in objects]
         if len(missing) > max(2, len(by_key) // 4) and not allow_missing:
-            raise SystemExit(f"{len(missing)} cataloged files are missing from the bucket. "
+            names = ", ".join(f"“{row['title']}”" for row in sorted(missing, key=lambda row: row["title"])[:5])
+            raise SystemExit(f"{len(missing)} cataloged files are missing from the bucket, starting with {names}. "
                              "Check it, then use --allow-missing.")
         for row in missing:
             self.write("UPDATE public.ebooks SET storage_bucket = NULL, storage_object_key = NULL WHERE id = %s",

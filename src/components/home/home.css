@@ -88,7 +88,8 @@ html:has(.home) { scroll-behavior: smooth; }
 .ui [data-play] svg:last-child, .ui [data-play].is-paused svg:first-child { display: none; }
 .ui [data-play].is-paused svg:last-child { display: block; }
 .ui .home-cover { aspect-ratio: 1.64; object-fit: cover; object-position: 50% 100%; box-shadow: 0 0 0 1px var(--line); border-radius: 10px; }
-.ui .home-peek { position: absolute; z-index: 5; right: max(-150px, calc((688px - 100vw) / 2 + 24px)); top: 50%; width: 340px; box-shadow: 0 0 0 1px var(--line), 0 24px 48px -20px #0005; opacity: 0; transform: translateY(-46%) scale(0.94); transition: opacity 0.22s, transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none; }
+/* Its right edge sits in the window's margin, 24px in from the edge. */
+.ui .home-peek { position: absolute; z-index: 5; right: max(-150px, calc((var(--page-width) + 2 * var(--page-gutter) - 100vw) / 2 + var(--page-gutter))); top: 50%; width: 340px; box-shadow: 0 0 0 1px var(--line), 0 24px 48px -20px #0005; opacity: 0; transform: translateY(-46%) scale(0.94); transition: opacity 0.22s, transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none; }
 .ui .ui-row:is(:hover, :focus-visible) .home-peek { opacity: 1; transform: translateY(-50%); }
 .ui .home-visual .ui-chevron { display: none; }
 .ui .home-shot { display: block; padding: 4px 0 14px; }

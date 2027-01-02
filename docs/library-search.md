@@ -149,7 +149,7 @@ To remove a book completely, delete both the PDF and its row in `ebooks`. If onl
 
 The site's server functions run in Singapore (`sin1` in [vercel.json](../vercel.json)), next to the database.
 
-The [daily workflow](../.github/workflows/update_curated_db.yml) runs at 01:00 UTC: import, enrichment, ebook import, then sync. Each script can also run locally from the repository root:
+The [daily workflow](../.github/workflows/update_curated_db.yml) is scheduled for 01:17 UTC, off the top of the hour where GitHub delays scheduled runs the longest. It imports new items, enriches them, imports ebooks, then syncs. On busy days GitHub still starts it hours late. Each run syncs everything, not just yesterday, so a late or missed day catches up by itself. The scripts can also run locally from the repository root:
 
 ```sh
 python -m pip install -r scripts/collection-enrichment/requirements.txt
@@ -164,7 +164,9 @@ python scripts/collection-enrichment/cloudflare_sync.py --status
 All three accept `--dry-run`. For the sync it also needs `tiktoken`. Locally, Cloudflare access can come from `wrangler login`, and reading PDFs needs `gcloud`, Poppler, and Tesseract.
 
 - **Enrichment** refreshes READMEs after 30 days, or sooner if the repository changed, and web pages after 90 days. Temporary failures are retried after a day, and pages without usable text after 14 days.
-- **Sync** can be stopped and run again at any time. A run with nothing to do takes under 2 minutes. A full rebuild takes over an hour because of Cloudflare's request limit.
+- **Import** tries YouTube, GitHub and X one at a time. A failing source still lets the others sync, and makes the run fail, so GitHub's notification arrives. It never empties a table, nor removes over a quarter of it (or 25 items, if larger), after an API answered with less than expected. When that is really intended, add `ALLOW_LARGE_REMOVALS=1` to the import step for one run.
+- **Sync** can be stopped and run again at any time. A run with nothing to do takes under 2 minutes. A full rebuild takes over an hour because of Cloudflare's request limit. A collection it can't trust, an empty table or a removal it refuses, is skipped with a reason while the rest still sync. The run then fails.
+- **A failed run** is tried again after ten minutes, up to three attempts in all ([retry_curated_db.yml](../.github/workflows/retry_curated_db.yml)). Each failure is also a GitHub notification. For a scheduled run it goes to whoever last changed the schedule, if they have Actions notifications on.
 - **Safety stops.** The sync refuses to remove over 10% of a collection (or 25 items, if larger) without `--allow-removals`. The ebook import refuses to unlink over a quarter of the books (or 2, if larger) without `--allow-missing`.
 
 ### Settings
@@ -201,7 +203,8 @@ Cloudflare includes 5 million indexed tokens and 1,000 semantic searches a month
 | The server log shows Cloudflare 403 | The API token lacks AI Search Edit and Run on the right account. Editing its permissions keeps the same value. |
 | Results ignore meaning | Look for "Semantic matching skipped" in the server log. No message can mean the variables are missing or the call limit was reached. |
 | The Ask tab is missing | A Cloudflare variable is missing or malformed. |
-| The sync stops with "Too many removals" | Many items left that collection at once. If that is expected, run it with `--allow-removals`. |
+| The sync ends with "Not syncing …" | That collection was skipped and the others synced. The line gives the reason: an empty table, or "would be removed" for a tenth of the collection or more. If that is expected, run it with `--allow-removals`. |
+| The import fails with "Refusing to delete" | YouTube or GitHub returned less than the database holds. Check the run's log for the API's answer. If the removals are real, add `ALLOW_LARGE_REMOVALS=1` to the import step once. |
 | The extension says "Invalid sync key" | `config.local.js` does not match the hash in `collection_enrichment.sync_keys`. |
 | A new item is missing from Ask | Run the sync with `--status`. Cloudflare may still be processing it. |
 | "word is too long to be indexed" | Harmless. Postgres skips very long strings. |

@@ -8,7 +8,7 @@
 }
 /* The heading and the search box share one band, across the whole window. */
 main.page:has(.library-page) { max-width: none; padding: 0; }
-main.page:has(.library-page) > .container { max-width: calc(800px + 48px); padding-inline: 24px; }
+main.page:has(.library-page) > .container { max-width: calc(var(--page-width) + 2 * var(--page-gutter)); padding-inline: var(--page-gutter); }
 .library-page { color: var(--library-ink); }
 .library-intro { padding: clamp(112px, 12vw, 152px) 24px 28px; background: linear-gradient(var(--rise)); text-align: center; }
 .library-intro .library-title { margin: 0; font-size: clamp(28px, 3vw, 34px); }
@@ -44,7 +44,7 @@ main.page:has(.library-page) > .container { max-width: calc(800px + 48px); paddi
 }
 .library-page button:focus-visible, .library-page a:focus-visible { outline: 2px solid var(--library-accent); outline-offset: 3px; }
 .library-page button:disabled { cursor: default; opacity: .45; }
-.library-results { max-width: calc(1100px + 48px); margin: 0 auto; padding-inline: 24px; scroll-margin-top: 24px; }
+.library-results { max-width: calc(var(--page-width) + 2 * var(--page-gutter)); margin: 0 auto; padding-inline: var(--page-gutter); scroll-margin-top: 24px; }
 .library-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; margin-bottom: 1rem; }
 .library-results-heading h2 { margin: 0; font-size: 22px; }
 .library-state { max-width: 640px; margin: 0 auto 1.5rem; color: var(--library-muted); font-size: 1rem; text-align: center; }

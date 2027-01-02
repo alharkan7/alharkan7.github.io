@@ -2,9 +2,14 @@ name: Update Curated Database
 
 on:
   schedule:
-    # Runs every day at 1:00 AM UTC (8:00 AM WIB)
-    - cron: '0 1 * * *'
+    # Runs every day at 01:17 UTC (08:17 WIB). Off the top of the hour, where GitHub delays scheduled runs the longest.
+    - cron: '17 1 * * *'
   workflow_dispatch: # Allows manual triggering from the Actions tab
+
+# Two syncs must not write at once. A second run waits for the first to finish.
+concurrency:
+  group: update-curated-db
+  cancel-in-progress: false
 
 jobs:
   update-db:
@@ -48,6 +53,8 @@ jobs:
         run: python scripts/os-bookmarks/curated_db_update.py # Adjust path if needed
 
       - name: Save refreshed token back to GitHub Secrets
+        # X replaces its refresh token on every use. This must run even when the sync failed, or the next one can't sign in.
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.ACTIONS_PAT }} # Needs write access to Actions secrets for this repository
         run: |
@@ -63,6 +70,8 @@ jobs:
 
   enrich-collections:
     needs: update-db
+    # Runs even when the import failed for one source. The other sources' new items still need enriching and indexing.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:

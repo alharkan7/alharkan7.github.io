@@ -3,7 +3,7 @@
 How raihankalla.id looks and behaves since the redesign of December 2026 (PR #31 onwards). Read it before you build or restyle a page, here or in another project.
 
 - **Reference page:** the landing page, `/`. When this document doesn't settle something, match that page.
-- **Source of truth:** `src/styles/global.css` (colours, font, article text) and `src/styles/ui.css` (shared pieces). If they disagree with this document, the code is right and this document needs an update.
+- **Source of truth:** `src/styles/global.css` (colours, font, widths, article text) and `src/styles/ui.css` (shared pieces). If they disagree with this document, the code is right and this document needs an update.
 - **Not a reference:** `docs/design-demo/` holds four early experiments. The scroll stories and the pages in `src/featured/` have designs of their own.
 
 To use the design in a Next.js, Tailwind and shadcn/ui project, read sections 1 to 6, then [section 8](#8-using-it-in-another-project).
@@ -59,12 +59,13 @@ Inside a band, `--mute` is `#57626b` in light mode. In dark mode, bands change t
 
 | What | Width |
 |---|---|
-| Header, footer and landing sections, `.ui-col` | 640px of content (688px with its 24px side margins) |
-| Posts and lists of posts, `.post-column` | 640px |
+| Header, footer and every page: `.ui-col`, `.post-column`, `.container` | 800px of content, with 24px side margins (`--page-width`) |
+| Article text inside the wider column | 640px (`--text-width`). Pictures, code and tables take the full width |
 | Search box | 560px |
 | Sign-in form | 360px |
-| Results grid | 1100px |
 | Largest page | 1400px |
+
+The header and the footer have the width of every page, the bookshelf and the Library results included. Change a width only through these tokens in `global.css`, so the header, the footer and the pages stay in step.
 
 - **Alignment:** pages are left-aligned. Center only a single task with nothing beside it, such as Library search or sign-in.
 - **Space:** titles sit 20px above their content, a section starts 64px or more after the last, and the footer 88px to 136px after the page. Prefer more space to a divider.
@@ -104,7 +105,7 @@ Classes in `ui.css` only work inside an element with the class `ui`, which also 
 | Pages | `.ui-pages` | "Newer", "2 of 6", "Older" |
 | Sign-in | `SignIn.astro` | Google first, email behind a toggle |
 
-**Active choice:** filled with `--ink`, text in `--bg`. This is the same for chips and segmented switches. Choosing an active filter again turns it off.
+**Active choice:** filled with `--ink`, text in `--bg`. This is the same for chips and segmented switches. Choosing an active filter again turns it off. In the header's navigation, the current section is in ink at weight 500, because ink alone reads as barely bolder than the muted links. A link stays current on the pages inside its section: every collection under Library, and every post category and search under Blog.
 
 **Icons:** Lucide, outlined, 14px to 20px, in the colour of the text beside them. Brand icons are only for links to that brand. Don't put icons on titles.
 
