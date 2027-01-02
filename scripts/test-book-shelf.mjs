@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adjacentBook, advanceShelfPosition, bookAppearance, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn } from "../src/lib/book-shelf.ts";
+import { adjacentBook, advanceShelfPosition, bookAppearance, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../src/lib/book-shelf.ts";
 
 const books = Array.from({ length: 26 }, (_, i) => ({
   id: String(i + 1), title: `Book ${i + 1}`, authors: [], subjects: i % 2 ? ["Media"] : ["AI & society"],
@@ -85,4 +85,15 @@ test("rapid motion visits every intermediate face-out position in either directi
     }
     assert.deepEqual(integers, from < to ? [1, 2, 3, 4, 5] : [4, 3, 2, 1, 0]);
   }
+});
+
+test("desktop wheel gestures normalize horizontal and vertical input and the browser delta modes", () => {
+  assert.equal(shelfWheelDelta(55, 5, 0, 110, 800), .5);
+  assert.equal(shelfWheelDelta(-55, 5, 0, 110, 800), -.5);
+  assert.equal(shelfWheelDelta(0, 110, 0, 110, 800), 1);
+  assert.equal(shelfWheelDelta(20, -110, 0, 110, 800), -1);
+  assert.equal(shelfWheelDelta(0, 3, 1, 110, 800), 1);
+  assert.equal(shelfWheelDelta(0, -1, 1, 110, 800), -1);
+  assert.equal(shelfWheelDelta(0, 1, 2, 100, 800), 8);
+  assert.equal(shelfWheelDelta(0, 0, 1, 110, 800), 0);
 });

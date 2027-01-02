@@ -73,3 +73,12 @@ export function advanceShelfPosition(from: number, to: number, elapsed: number, 
 export function shelfTurn(index: number, position: number) {
   return 90 * Math.min(1, Math.abs(index - position));
 }
+
+/** Normalize wheel axes and delta modes into the same book units as pointer travel.
+ * Horizontal trackpad gestures use their natural axis; vertical wheel movement
+ * over the shelf is mapped to the same direction. */
+export function shelfWheelDelta(deltaX: number, deltaY: number, deltaMode: number, pixelsPerBook: number, viewport: number) {
+  const delta = Math.abs(deltaX) >= Math.abs(deltaY) ? deltaX : deltaY;
+  if (deltaMode === 1) return delta === 0 ? 0 : Math.sign(delta) * Math.max(1, Math.abs(delta) / 3);
+  return delta * (deltaMode === 2 ? viewport : 1) / pixelsPerBook;
+}
