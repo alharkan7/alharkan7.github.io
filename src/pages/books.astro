@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import LibraryHeader from "../components/library/LibraryHeader.astro";
 import BookShelf from "../components/library/BookShelf";
-import { getDatabase, safeLink } from "../lib/collection-db.server";
+import { getBooks } from "../lib/books.server";
 import { movedSearch } from "../lib/collections.server";
 import type { Book } from "../lib/library-types";
 
@@ -11,25 +11,10 @@ export const prerender = false;
 const moved = movedSearch(Astro.url, "ebooks");
 if (moved) return Astro.redirect(moved);
 
-// This page is public, so select only what the cards need.
 let books: Book[] = [];
 let failed = false;
 try {
-  const rows = await getDatabase()<Book[]>`
-    SELECT id::text, title, authors, subjects, cover_url AS "coverUrl",
-           publication_year AS year, metadata_url AS url
-    FROM public.ebooks
-    ORDER BY created_at DESC, title
-  `;
-  books = rows.map((book) => {
-    const coverUrl = safeLink(book.coverUrl);
-    return {
-      ...book,
-      url: safeLink(book.url),
-      coverUrl: coverUrl?.startsWith("https://") ? coverUrl : null,
-      subjects: [...new Set(book.subjects.map((subject) => subject?.trim()).filter(Boolean))],
-    };
-  });
+  books = await getBooks();
   Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
 } catch (error) {
   console.error("Books query failed", error instanceof Error ? error.name : "Unknown error");
@@ -48,100 +33,11 @@ try {
   <div class="container ui books-page">
     {failed
       ? <p class="ui-note" role="alert">The books are temporarily unavailable.</p>
-      : <BookShelf client:load books={books} />}
+      : <BookShelf client:load books={books} initialSearch={Astro.url.search} />}
   </div>
 </BaseLayout>
 
 <style is:global>
   main.page:has(.library-page) > .books-page { max-width: 1148px; }
   main.page:has(> .books-page) .library-controls { min-height: 0; padding-bottom: 88px; }
-  .books-page .ui-filters { margin-bottom: 16px; }
-  .books-count { color: var(--mute); font-size: 15px; white-space: nowrap; }
-
-  .books-shelf {
-    --book-height: clamp(222px, 29vw, 370px);
-    --spine-width: clamp(44px, 6vw, 74px);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    touch-action: pan-y pinch-zoom;
-    border-bottom: 1px solid var(--line);
-  }
-  .books-page .books-volumes {
-    display: flex;
-    align-items: end;
-    gap: clamp(6px, 1vw, 12px);
-    width: max-content;
-    margin-inline: auto;
-    padding: 6px 6px 18px;
-  }
-  .books-page .books-volume {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: var(--spine-width);
-    height: calc(var(--book-height) - 10px);
-    overflow: hidden;
-    border: 1px solid rgb(0 0 0 / .12);
-    border-radius: 3px 5px 5px 3px;
-    background: var(--book-color, var(--band));
-    color: var(--book-ink, var(--ink));
-    box-shadow: 1px 4px 7px -3px rgb(0 0 0 / .4);
-  }
-  .books-volume::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    box-shadow: inset 3px 0 rgb(0 0 0 / .12), inset -2px 0 rgb(255 255 255 / .14);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .books-page .books-volumes li:hover > .books-volume { border-color: currentColor; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .books-page .books-volume { transition: translate .18s ease-out, box-shadow .18s ease-out; }
-    .books-page .books-volume[aria-pressed="false"]:focus-visible {
-      translate: 0 -8px;
-      box-shadow: 1px 10px 12px -6px rgb(0 0 0 / .4);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .books-page .books-volumes li:hover > .books-volume[aria-pressed="false"] {
-        translate: 0 -8px;
-        box-shadow: 1px 10px 12px -6px rgb(0 0 0 / .4);
-      }
-    }
-  }
-  .books-page .books-volume[aria-pressed="true"] {
-    width: calc(var(--book-height) * 2 / 3);
-    height: var(--book-height);
-  }
-  .books-spine-title {
-    max-block-size: calc(var(--spine-width) - 12px);
-    max-inline-size: calc(var(--book-height) - 42px);
-    overflow: hidden;
-    writing-mode: vertical-rl;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.05;
-    overflow-wrap: anywhere;
-    text-align: start;
-  }
-  .books-volume .books-cover {
-    display: block;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    margin: 0;
-    border-radius: 0;
-    object-fit: contain;
-  }
-  .books-cover-title { padding: 14px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
-  .books-page .books-details { margin-top: 16px; overflow-wrap: anywhere; }
-  .books-page .books-details h2 { font-size: clamp(22px, 3vw, 34px); font-weight: 600; line-height: 1.2; }
-  .books-page .books-details a { display: inline-block; padding-block: 4px; min-height: 44px; }
-  .books-page .books-details a:hover { text-decoration: underline; text-underline-offset: 4px; }
-  .books-details a svg { display: inline-block; margin-inline-start: .45em; vertical-align: .08em; }
-  .books-page .books-details p { margin-top: 4px; color: var(--mute); }
-  .books-page .ui-pages { margin-block: 2rem; }
-  .books-page .ui-pages button { border: 0; padding: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
-  .books-page .ui-pages button:disabled { opacity: .5; cursor: default; }
 </style>

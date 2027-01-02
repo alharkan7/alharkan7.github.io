@@ -1,5 +1,9 @@
 ---
 import { Icon } from "astro-icon/components";
+import BookShelf from "../library/BookShelf";
+import { getBooks } from "../../lib/books.server";
+import { bookPageSize } from "../../lib/book-shelf";
+import type { Book } from "../../lib/library-types";
 import { isLibraryAiAvailable } from "../../lib/library-ai.server";
 import { getLibraryCount } from "../../lib/library-count.server";
 import { defaultLibrarySource, librarySources, type LibrarySource } from "../../lib/library-types";
@@ -7,6 +11,13 @@ import { defaultLibrarySource, librarySources, type LibrarySource } from "../../
 // The home page is prerendered, so this is the count at build time.
 const count = await getLibraryCount();
 const askAvailable = isLibraryAiAvailable();
+// Keep the prerendered landing payload small. A database outage should not break the homepage.
+let recentBooks: Book[] = [];
+try {
+  recentBooks = await getBooks(bookPageSize);
+} catch (error) {
+  console.error("Home bookshelf query failed", error instanceof Error ? error.name : "Unknown error");
+}
 const icons: Record<LibrarySource, string> = {
   videos: "lucide:film",
   bookmarks: "lucide:bookmark",
@@ -49,6 +60,13 @@ const icons: Record<LibrarySource, string> = {
       <input type="search" name="q" aria-label="Search Books" placeholder="Search Books…" maxlength="160" autocomplete="off" />
       <button type="submit" aria-label="Search"><Icon name="lucide:arrow-right" width={17} height={17} aria-hidden="true" /></button>
     </form>
+  </div>
+  {recentBooks.length > 0 && (
+    <div class="home-books-preview">
+      <BookShelf client:visible books={recentBooks} variant="preview" />
+    </div>
+  )}
+  <div class="home-library-inner">
     <nav class="library-filters" aria-label="Collections">
       {librarySources.map(({ id, label, path }) => (
         <a href={path}><Icon name={icons[id]} width={15} height={15} aria-hidden="true" />{label}</a>
