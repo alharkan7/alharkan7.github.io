@@ -5,12 +5,12 @@ import LibraryCard from "./LibraryCard";
 import SearchBox from "./SearchBox";
 import { scrollBehavior, scrollToResults } from "./scroll";
 import { CollectionNav, ResultChips } from "./CollectionChips";
-import { readScope, type LibraryResult, type LibrarySource } from "../../lib/library-types";
+import { libraryAskPath, readScope, type LibraryResult, type LibrarySource } from "../../lib/library-types";
 
 type Message = { role: "user" | "assistant"; content: string };
 
 export default function LibraryAsk() {
-  const [sources, setSources] = useState<LibrarySource[]>([]);
+  const [sources, setSources] = useState(() => readScope(new URLSearchParams(window.location.search)));
   const [query, setQuery] = useState("");
   const [only, setOnly] = useState<LibrarySource | null>(null);
   /** The number of the last citation followed. */
@@ -26,13 +26,11 @@ export default function LibraryAsk() {
     // A question sent from another page, such as the home page.
     const params = new URLSearchParams(window.location.search);
     const question = (params.get("q") ?? "").trim().slice(0, 800);
-    const scope = readScope(params);
-    setSources(scope);
     if (question) {
       setQuery(question);
-      ask(question, scope);
+      ask(question, sources);
       // Reloading should not ask again.
-      window.history.replaceState(window.history.state, "", "/library?mode=ask");
+      window.history.replaceState(window.history.state, "", libraryAskPath(sources));
     }
     return () => pending.current?.abort();
   }, []);

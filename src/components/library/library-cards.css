@@ -96,6 +96,10 @@
 .lc-cover[data-pattern="3"]::before { background: linear-gradient(135deg, var(--mark) 25%, transparent 25.5%) 0 0 / 44px 44px round, linear-gradient(225deg, var(--mark) 25%, transparent 25.5%) 0 0 / 44px 44px round; }
 .lc-plate h3 { margin: 0; font-size: .98rem; font-weight: 600; line-height: 1.28; -webkit-line-clamp: 6; }
 .lc-plate p:not(.lc-excerpt p) { margin-top: .45rem; font-size: .78rem; -webkit-line-clamp: 2; }
+.lc-cover.lc-cover-image { display: block; margin: 0; padding: 0; overflow: hidden; background: var(--pop); box-shadow: none; }
+.lc-cover-image::before { content: none; }
+.lc-cover-image img { display: block; width: 100%; height: 100%; margin: 0; object-fit: contain; }
+.lc-cover-caption { padding-top: .75rem; }
 :root:not(.theme-dark) .lc-cover { --type-muted: #55585a; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,16 +1,18 @@
 export const librarySources = [
+  { id: "ebooks", label: "Books", path: "/books" },
+  { id: "readings", label: "Reading List", path: "/readings" },
   { id: "videos", label: "YouTube", path: "/videos" },
   { id: "bookmarks", label: "Bookmarks", path: "/bookmarks" },
   { id: "stars", label: "GitHub Stars", path: "/stars" },
-  { id: "readings", label: "Reading List", path: "/readings" },
   { id: "tweets", label: "Tweets", path: "/tweets" },
-  { id: "ebooks", label: "Books", path: "/books" },
 ] as const;
 
 export type LibrarySource = (typeof librarySources)[number]["id"];
+export const defaultLibrarySource: LibrarySource = "ebooks";
 
 /** The collections named in an address, in their usual order. Empty means every collection. */
 export function readScope(params: URLSearchParams): LibrarySource[] {
+  if (!params.has("only") && !params.has("type")) return [defaultLibrarySource];
   // Older links narrowed the results with "only".
   const names = params.has("only") ? params.getAll("only") : params.getAll("type");
   const scope = librarySources.map(({ id }) => id).filter((id) => names.includes(id));
@@ -19,7 +21,18 @@ export function readScope(params: URLSearchParams): LibrarySource[] {
 
 /** Where a search belongs once its words are gone: the collection's own page, or the whole library. */
 export function scopePath(scope: readonly LibrarySource[]): string {
-  return (scope.length === 1 && librarySources.find(({ id }) => id === scope[0])?.path) || "/library";
+  return (scope.length === 1 && librarySources.find(({ id }) => id === scope[0])?.path)
+    || `/library?${libraryScopeParams(scope)}`;
+}
+
+function libraryScopeParams(scope: readonly LibrarySource[]): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const type of scope.length ? scope : ["all"]) params.append("type", type);
+  return params;
+}
+
+export function libraryAskPath(scope: readonly LibrarySource[]): string {
+  return `/library?mode=ask&${libraryScopeParams(scope)}`;
 }
 
 export interface LibraryResult {
@@ -42,6 +55,8 @@ export interface Book {
   id: string;
   title: string;
   authors: string[];
+  subjects: string[];
+  coverUrl: string | null;
   year: number | null;
   url: string | null;
 }

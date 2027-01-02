@@ -12,8 +12,10 @@ const ask = askAvailable && Astro.url.searchParams.get("mode") === "ask";
 
 // Without words there is nothing to search, so a single collection opens its own page.
 const params = Astro.url.searchParams;
-const home = scopePath(readScope(params));
-if (!ask && !params.get("q")?.trim() && home !== "/library") return Astro.redirect(home);
+if (!ask && !params.get("q")?.trim() && (params.has("type") || params.has("only"))) {
+  const scope = readScope(params);
+  if (scope.length === 1) return Astro.redirect(scopePath(scope));
+}
 
 Astro.response.headers.set("Cache-Control", "private, no-store");
 ---

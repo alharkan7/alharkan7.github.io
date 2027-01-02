@@ -49,7 +49,7 @@ try {
         <option value="">All channels</option>
         {data?.channels.map((channel) => <option value={channel.id} selected={channel.id === filters.channel}>{channel.title}</option>)}
       </select>
-      <select class="ui-select" name="limit" aria-label="Videos per page" data-default="30">
+      <select class="ui-select library-filter-end" name="limit" aria-label="Videos per page" data-default="30">
         {validLimits.map((limit) => <option value={limit} selected={limit === filters.limit}>{limit} per page</option>)}
       </select>
     </form>
