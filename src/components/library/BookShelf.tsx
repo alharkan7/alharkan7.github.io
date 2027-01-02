@@ -576,12 +576,12 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
             })}
           </ul>
         </div>
-        <div className="books-details" aria-live="polite">
+        {!preview && <div className="books-details" aria-live="polite">
           <h2>{selected.url
             ? <a href={selected.url} target="_blank" rel="noreferrer">{selected.title}<ArrowUpRight size={18} aria-hidden="true" /></a>
             : selected.title}</h2>
           {detail && <p>{detail}</p>}
-        </div>
+        </div>}
       </> : <p className="ui-note">No books yet.</p>}
       {!preview && pages > 1 && <nav className="ui-pages" aria-label="Book pages">
         {page > 1 ? <a href={href(page - 1)} rel="prev" onClick={(event) => pageLink(event, page - 1)}>Prev</a> : <span aria-disabled="true">Prev</span>}
