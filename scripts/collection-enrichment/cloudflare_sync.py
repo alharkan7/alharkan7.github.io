@@ -20,6 +20,8 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 import requests
 
+from ebook_formats import EBOOK_FORMATS, epub_text
+
 
 ROOT = Path(__file__).resolve().parents[2]
 # The instance's chunk size, and its 10% overlap.
@@ -96,9 +98,9 @@ def load_catalog():
             empty = [source for source, rows in catalog.items() if not rows]
             if empty:
                 raise RuntimeError(f"No eligible items found for {', '.join(empty)}")
-            if any(row["storage_object_key"] and (not row["file_sha256"] or row["file_format"] != "pdf")
+            if any(row["storage_object_key"] and (not row["file_sha256"] or row["file_format"] not in EBOOK_FORMATS)
                    for row in catalog["ebooks"]):
-                raise RuntimeError("An ebook is missing a verified PDF storage reference")
+                raise RuntimeError("An ebook is missing a verified storage reference or has an unsupported format")
             return catalog
     finally:
         connection.close()
@@ -119,22 +121,22 @@ def ebook_text(row, configuration):
         return "", "metadata only (no file)"
     with TemporaryDirectory(prefix="library-ebook-") as raw:
         workspace = Path(raw)
-        pdf = workspace / "book.pdf"
+        book = workspace / f"book.{row['file_format']}"
         uri = f"gs://{row['storage_bucket']}/{row['storage_object_key']}"
-        gcloud(["storage", "cp", uri, str(pdf)], configuration, 300)
-        checksum = hashlib.sha256()
-        with pdf.open("rb") as file:
-            for block in iter(lambda: file.read(1024 * 1024), b""):
-                checksum.update(block)
-        if checksum.hexdigest() != row["file_sha256"]:
-            raise RuntimeError("A stored PDF does not match its catalog checksum")
-        info = process(["pdfinfo", str(pdf)], 20, text=True)
+        gcloud(["storage", "cp", uri, str(book)], configuration, 300)
+        with book.open("rb") as file:
+            checksum = hashlib.file_digest(file, "sha256").hexdigest()
+        if checksum != row["file_sha256"]:
+            raise RuntimeError("A stored ebook does not match its catalog checksum")
+        if row["file_format"] == "epub":
+            return epub_text(book)
+        info = process(["pdfinfo", str(book)], 20, text=True)
         if re.search(r"^Encrypted:\s+yes.*copy:no", info, flags=re.M):
             return "", "metadata only (PDF copy restriction)"
-        raw_text = process(["pdftotext", str(pdf), "-"], 60, text=True, errors="replace")
+        raw_text = process(["pdftotext", str(book), "-"], 60, text=True, errors="replace")
         pages = raw_text.split("\f")
         if len(raw_text.strip()) < 500:
-            process(["pdftoppm", "-r", "145", "-gray", "-png", str(pdf), str(workspace / "page")], 300)
+            process(["pdftoppm", "-r", "145", "-gray", "-png", str(book), str(workspace / "page")], 300)
             images = sorted(workspace.glob("page-*.png"), key=lambda path: int(path.stem.split("-")[-1]))
             if not images:
                 raise RuntimeError("No pages available for OCR")
@@ -286,7 +288,7 @@ def plan(catalog, existing, readme_characters):
                 continue
             finished = item and item["status"] == "completed"
             if source == "ebooks":
-                # Reading PDFs is slow. import_ebooks.py removes the entry when a file changes, so look for
+                # Reading ebook files is slow. import_ebooks.py removes the entry when a file changes, so look for
                 # missing entries and corrected titles.
                 title = " ".join(row["title"].split())[:255]
                 if not finished or (item.get("metadata") or {}).get("title") != title:
@@ -314,7 +316,7 @@ def count_tokens(uploads):
             tokens += len(encoded) + (pieces - 1) * CHUNK_OVERLAP
         total += tokens
         print(f"{source}: {tokens:,} tokens")
-    print(f"Total: {total:,} tokens, not counting ebook PDFs")
+    print(f"Total: {total:,} tokens, not counting ebooks")
 
 
 def main():
@@ -377,9 +379,11 @@ def main():
             attempt(index.remove, item["key"], item["id"])
         items = uploads[source]
         with ThreadPoolExecutor(max_workers=3 if source == "ebooks" else 6) as executor:
-            for start in range(0, len(items), 200):
-                list(executor.map(lambda item: attempt(upload, item[0], source, *item), items[start:start + 200]))
-                print(f"{source}: {min(start + 200, len(items)):,} of {len(items):,}", flush=True)
+            batch_size = 25 if source == "ebooks" else 200
+            for start in range(0, len(items), batch_size):
+                batch = items[start:start + batch_size]
+                list(executor.map(lambda item: attempt(upload, item[0], source, *item), batch))
+                print(f"{source}: {start + len(batch):,} of {len(items):,}", flush=True)
     if failures:
         raise SystemExit(f"{len(failures)} items failed. Run the sync again to retry them.")
     print("Sync submitted. Use --status to check indexing.", flush=True)
