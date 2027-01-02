@@ -39,15 +39,9 @@ main.page:has(.library-page) > .container { max-width: calc(800px + 48px); paddi
 .library-pagination button, .library-reset, .library-state button { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0; border: 0; background: none; color: var(--library-ink); font-size: 15px; font-weight: 500; }
 .library-spinner { animation: library-spin .8s linear infinite; }
 @keyframes library-spin { to { transform: rotate(1turn); } }
-.library-filters { display: flex; flex-wrap: wrap; justify-content: center; max-width: 640px; margin: 16px auto 0; }
-.library-filters :is(a, button) { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; margin-block: 5px; padding: 0 12px; border: 0; border-radius: 99px; background: none; color: var(--library-muted); font-size: 14px; text-decoration: none; transition: color .2s; }
-@media (max-width: 640px) {
-  .library-filters :is(a, button) { padding-inline: 10px; }
+@media (width > 640px) {
+  .ui-filters > .library-filter-end { margin-inline-start: auto; }
 }
-/* Taller to tap than it looks. */
-.library-filters :is(a, button)::after { content: ""; position: absolute; inset: -5px 0; }
-.library-filters :is(a, button):hover { color: var(--library-ink); opacity: 1; }
-.library-filters :is(a, button):is([aria-pressed="true"], [aria-current]) { background: var(--ink); color: var(--bg); }
 .library-page button:focus-visible, .library-page a:focus-visible { outline: 2px solid var(--library-accent); outline-offset: 3px; }
 .library-page button:disabled { cursor: default; opacity: .45; }
 .library-results { max-width: calc(1100px + 48px); margin: 0 auto; padding-inline: 24px; scroll-margin-top: 24px; }
@@ -89,7 +83,6 @@ main.page:has(.library-page) > .container { max-width: calc(800px + 48px); paddi
 .library-scope summary::marker { content: ""; }
 .library-scope summary:hover, .library-scope[open] summary { color: var(--library-ink); }
 .library-scope summary:focus-visible { outline: 2px solid var(--library-accent); }
-.library-scope-count { position: absolute; top: 3px; right: 2px; min-width: 1.15rem; border-radius: 99px; background: var(--library-accent); color: var(--library-card-bg); font-size: .7rem; font-weight: 600; line-height: 1.15rem; text-align: center; }
 .library-scope fieldset {
   position: absolute;
   z-index: 20;

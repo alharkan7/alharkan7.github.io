@@ -13,16 +13,28 @@ interface Props {
 }
 
 const { collection, ask = false } = Astro.props;
-const count = await getLibraryCount();
+const headings = {
+  library: { title: "My Library", singular: "thing", plural: "things", detail: "I’ve saved, watched, and read." },
+  ebooks: { title: "My Books", singular: "book", plural: "books", detail: "in my collection." },
+  readings: { title: "My Reading List", singular: "article", plural: "articles", detail: "I’ve saved to read." },
+  videos: { title: "My YouTube History", singular: "video", plural: "videos", detail: "I’ve watched." },
+  bookmarks: { title: "My Bookmarks", singular: "bookmark", plural: "bookmarks", detail: "I’ve saved." },
+  stars: { title: "My GitHub Stars", singular: "repository", plural: "repositories", detail: "I’ve starred." },
+  tweets: { title: "My Twitter Collection", singular: "tweet", plural: "tweets", detail: "I’ve liked, bookmarked, or retweeted." },
+} satisfies Record<LibrarySource | "library", { title: string; singular: string; plural: string; detail: string }>;
+
+const heading = headings[collection ?? "library"];
+const count = ask ? undefined : await getLibraryCount(collection);
+const item = count === 1 ? heading.singular : heading.plural;
 ---
 
 <div class:list={["library-page", { "library-page-header": collection }]}>
   <header class="library-intro">
-    <h1 class="library-title">My Library</h1>
+    <h1 class="library-title">{heading.title}</h1>
     <p>
       {ask
         ? "Ask questions about the things I’ve saved, watched, and read."
-        : <>Search across {count ? <strong class="library-count">{count.toLocaleString("en-US")}</strong> : "the"} things I’ve saved, watched, and read.</>}
+        : <>Search across {count === undefined ? "the" : <strong class="library-count">{count.toLocaleString("en-US")}</strong>} {item} {heading.detail}</>}
     </p>
   </header>
   {collection ? (

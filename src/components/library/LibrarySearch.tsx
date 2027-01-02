@@ -37,6 +37,8 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
     }
     const current = new URL(window.location.href);
     current.search = params.toString();
+    if (!sources.length) current.searchParams.set("type", "all");
+    if (!query && sources.length > 1) sources.forEach((type) => current.searchParams.append("type", type));
     window.history.replaceState(window.history.state, "", current);
     if (offset) params.set("offset", String(offset));
 
@@ -69,9 +71,8 @@ export default function LibrarySearch({ askAvailable }: { askAvailable: boolean 
     event.preventDefault();
     const next = input.trim();
     if (!next) {
-      // The same as Clear. An unfiltered library with no search has nowhere to go.
-      const home = scopePath(sources);
-      if (query || home !== "/library") navigate(home);
+      // The same as Clear when there is a search or an individual collection.
+      if (query || sources.length === 1) navigate(scopePath(sources));
       return;
     }
     if (data && next === query && offset === 0) return scrollToResults(section.current);

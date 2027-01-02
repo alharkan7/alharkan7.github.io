@@ -41,6 +41,16 @@
 .ui .ui-quiet:hover { color: var(--ink); }
 .ui .ui-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 500; }
 .ui .ui-icon-button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+summary > .library-scope-count { position: absolute; top: 3px; right: 2px; min-width: 1.15rem; border-radius: 99px; background: var(--ink); color: var(--pop); font-size: .7rem; font-weight: 600; line-height: 1.15rem; text-align: center; }
+.library-filters { display: flex; flex-wrap: wrap; justify-content: center; max-width: 640px; margin: 16px auto 0; }
+.library-filters :is(a, button) { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; margin-block: 5px; padding: 0 12px; border: 0; border-radius: 99px; background: none; color: var(--mute); font-size: 14px; text-decoration: none; transition: color .2s; }
+@media (max-width: 640px) {
+  .library-filters :is(a, button) { padding-inline: 10px; }
+}
+/* Keep the hit area 44px tall. */
+.library-filters :is(a, button)::after { content: ""; position: absolute; inset: -5px 0; }
+.library-filters :is(a, button):hover { color: var(--ink); opacity: 1; }
+.library-filters :is(a, button):is([aria-pressed="true"], [aria-current]) { background: var(--ink); color: var(--bg); }
 .ui .ui-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ui summary { list-style: none; cursor: pointer; }
 .ui summary::-webkit-details-marker { display: none; }

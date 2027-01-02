@@ -57,19 +57,20 @@ html:has(.home) { scroll-behavior: smooth; }
 .ui .home-library-about { margin: 8px 0 28px; color: var(--mute); text-wrap: balance; }
 .ui .home-search { position: relative; display: flex; align-items: center; max-width: 560px; margin: 0 auto; padding: 5px; border: 1px solid transparent; border-radius: 99px; background: var(--pop); text-align: left; transition: border-color 0.2s; }
 .ui .home-search:has(input[type="search"]:focus) { border-color: var(--mute); }
+.ui .home-search summary { position: relative; }
 .ui .home-search > input { flex: 1; width: 0; min-width: 0; height: 44px; padding: 0 4px; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; }
 .ui .home-search > input::placeholder { color: var(--mute); opacity: 1; }
 .ui .home-search > input::-webkit-search-cancel-button { display: none; }
 .ui .home-search > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--bg); }
 .ui .home-filter { top: 54px; left: -4px; width: 208px; padding: 8px; }
 .ui .home-filter fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.ui .home-filter label { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; font-size: 15px; cursor: pointer; }
+.ui .home-filter label { display: flex; align-items: center; gap: .5rem; min-height: 36px; padding: 0 .45rem; border-radius: 6px; font-size: 15px; cursor: pointer; }
+.ui .home-filter label:has(input[type="checkbox"]):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .ui .home-filter input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); }
 .ui .home-filter .home-modes { display: flex; margin-bottom: 8px; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
-.ui .home-filter .home-modes label { flex: 1; justify-content: center; min-height: 38px; padding: 0; border-radius: 99px; color: var(--mute); font-weight: 500; }
+.ui .home-filter .home-modes label { flex: 1; justify-content: center; gap: .35rem; min-height: 38px; padding: 0; border-radius: 99px; color: var(--mute); font-weight: 500; }
+.ui .home-filter .home-modes label:hover { color: var(--ink); }
 .ui .home-filter .home-modes label:has(:checked) { background: var(--ink); color: var(--bg); }
-.ui .home-collections { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
-.ui .home-collections a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; font-size: 14px; }
 
 /* Data Stories */
 .ui .home-visuals, .ui .home-apps { padding-top: clamp(16px, 2.5vw, 32px); }

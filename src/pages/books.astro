@@ -16,11 +16,20 @@ let books: Book[] = [];
 let failed = false;
 try {
   const rows = await getDatabase()<Book[]>`
-    SELECT id::text, title, authors, publication_year AS year, metadata_url AS url
+    SELECT id::text, title, authors, subjects, cover_url AS "coverUrl",
+           publication_year AS year, metadata_url AS url
     FROM public.ebooks
     ORDER BY created_at DESC, title
   `;
-  books = rows.map((book) => ({ ...book, url: safeLink(book.url) }));
+  books = rows.map((book) => {
+    const coverUrl = safeLink(book.coverUrl);
+    return {
+      ...book,
+      url: safeLink(book.url),
+      coverUrl: coverUrl?.startsWith("https://") ? coverUrl : null,
+      subjects: [...new Set(book.subjects.map((subject) => subject?.trim()).filter(Boolean))],
+    };
+  });
   Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
 } catch (error) {
   console.error("Books query failed", error instanceof Error ? error.name : "Unknown error");
@@ -47,7 +56,7 @@ try {
   .books-page .ui-filters { margin-bottom: 28px; }
   .books-count { color: var(--mute); font-size: 15px; white-space: nowrap; }
 
-  /* Only the cover is drawn: one category needs no card frame or badge. */
+  /* Keep the focus on the covers. */
   .books-page .library-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: auto;

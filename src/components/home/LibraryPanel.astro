@@ -2,7 +2,7 @@
 import { Icon } from "astro-icon/components";
 import { isLibraryAiAvailable } from "../../lib/library-ai.server";
 import { getLibraryCount } from "../../lib/library-count.server";
-import { librarySources, type LibrarySource } from "../../lib/library-types";
+import { defaultLibrarySource, librarySources, type LibrarySource } from "../../lib/library-types";
 
 // The home page is prerendered, so this is the count at build time.
 const count = await getLibraryCount();
@@ -13,7 +13,7 @@ const icons: Record<LibrarySource, string> = {
   stars: "lucide:git-fork",
   readings: "lucide:book-open",
   tweets: "lucide:message-circle",
-  ebooks: "lucide:library",
+  ebooks: "lucide:library-big",
 };
 ---
 
@@ -23,31 +23,35 @@ const icons: Record<LibrarySource, string> = {
     <p class="home-library-about">{count ? `${count.toLocaleString("en-US")} things` : "Things"} I’ve saved, watched, and read.</p>
     <form class="home-search" role="search" action="/library" data-library-form data-astro-reload>
       <details class="ui-menu" data-menu>
-        <summary class="ui-quiet ui-icon-button" aria-label="Choose collections to search">
+        <summary class="ui-quiet ui-icon-button" aria-label="Choose collections to search, 1 selected" title="Filter collections">
           <Icon name="lucide:list-filter" width={17} height={17} aria-hidden="true" />
+          <span class="library-scope-count" data-library-scope-count aria-hidden="true">1</span>
         </summary>
         <div class="ui-popover home-filter">
           {askAvailable && (
             <fieldset class="home-modes">
               <legend class="ui-sr">Mode</legend>
-              <label><input class="ui-sr" type="radio" name="mode" value="" checked />Search</label>
-              <label><input class="ui-sr" type="radio" name="mode" value="ask" />Ask</label>
+              <label><input class="ui-sr" type="radio" name="mode" value="" checked /><Icon name="lucide:search" size={15} aria-hidden="true" />Search</label>
+              <label><input class="ui-sr" type="radio" name="mode" value="ask" /><Icon name="lucide:message-circle-question-mark" size={15} aria-hidden="true" />Ask</label>
             </fieldset>
           )}
           <fieldset>
             <legend class="ui-sr">Search in</legend>
             {librarySources.map(({ id, label }) => (
-              <label><input type="checkbox" name="type" value={id} checked />{label}</label>
+              <label>
+                <input type="checkbox" name="type" value={id} checked={id === defaultLibrarySource} />
+                <Icon name={icons[id]} size={15} aria-hidden="true" />{label}
+              </label>
             ))}
           </fieldset>
         </div>
       </details>
-      <input type="search" name="q" aria-label="Search the library" placeholder="Search the library…" maxlength="160" autocomplete="off" />
+      <input type="search" name="q" aria-label="Search Books" placeholder="Search Books…" maxlength="160" autocomplete="off" />
       <button type="submit" aria-label="Search"><Icon name="lucide:arrow-right" width={17} height={17} aria-hidden="true" /></button>
     </form>
-    <nav class="home-collections" aria-label="Collections">
+    <nav class="library-filters" aria-label="Collections">
       {librarySources.map(({ id, label, path }) => (
-        <a class="ui-quiet" href={path}><Icon name={icons[id]} width={15} height={15} aria-hidden="true" />{label}</a>
+        <a href={path}><Icon name={icons[id]} width={15} height={15} aria-hidden="true" />{label}</a>
       ))}
     </nav>
   </div>

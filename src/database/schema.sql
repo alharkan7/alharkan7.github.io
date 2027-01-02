@@ -161,6 +161,7 @@ CREATE TABLE IF NOT EXISTS public.ebooks (
     language TEXT,
     isbn13 TEXT CHECK (isbn13 ~ '^97[89][0-9]{10}$'),
     metadata_url TEXT,
+    cover_url TEXT,
     file_name TEXT,
     file_format TEXT,
     file_size_bytes BIGINT CHECK (file_size_bytes > 0),

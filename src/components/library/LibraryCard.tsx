@@ -16,7 +16,12 @@ const hash = (value: string) => Array.from(value).reduce((total, char) => (total
 // Stored tweet text keeps X's HTML entities.
 const decodeTweet = (text: string) => text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
-export default function LibraryCard({ item, number, cited }: { item: LibraryResult; number?: number; cited?: boolean }) {
+export default function LibraryCard({ item, number, cited, coverUrl }: {
+  item: LibraryResult;
+  number?: number;
+  cited?: boolean;
+  coverUrl?: string | null;
+}) {
   const { source, id, title, description, detail, url } = item;
   const [brokenImage, setBrokenImage] = useState(false);
   const Icon = sourceIcons[source];
@@ -56,12 +61,18 @@ export default function LibraryCard({ item, number, cited }: { item: LibraryResu
     </div>;
   } else if (source === "ebooks") {
     const seed = hash(id);
-    content = <div className="lc-cover" data-pattern={seed % 4} data-shade={(seed >>> 3) % 4}>
-      {badge}
-      <div className="lc-plate">
-        <h3>{link(title)}</h3>
-        {detail && <p>{detail}</p>}
+    const plate = <div className="lc-plate">
+      <h3>{link(title)}</h3>
+      {detail && <p>{detail}</p>}
+    </div>;
+    content = coverUrl && !brokenImage ? <>
+      <div className="lc-cover lc-cover-image">
+        <img src={coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBrokenImage(true)} />
       </div>
+      <div className="lc-cover-caption">{plate}</div>
+    </> : <div className="lc-cover" data-pattern={seed % 4} data-shade={(seed >>> 3) % 4}>
+      {badge}
+      {plate}
     </div>;
   } else {
     content = <div className="lc-body">

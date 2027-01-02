@@ -1,6 +1,6 @@
 import { ArrowRight, ListFilter, LoaderCircle, Search, MessageCircleQuestionMark } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type SubmitEvent } from "react";
-import { librarySources, scopePath, type LibrarySource } from "../../lib/library-types";
+import { libraryAskPath, librarySources, scopePath, type LibrarySource } from "../../lib/library-types";
 import { sourceIcons } from "./LibraryCard";
 
 // Text on its way from one mode to the other. The router keeps the window between pages. Session storage
@@ -34,7 +34,7 @@ export default function SearchBox({ mode = "search", askAvailable, value, onChan
   const filter = useRef<HTMLDetailsElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const ask = mode === "ask";
-  // An empty scope means every collection, so all boxes start ticked.
+  // An empty scope means every collection.
   const all = librarySources.map(({ id }) => id);
   const ticked = scope.length ? scope : all;
   const single = scope.length === 1 ? librarySources.find(({ id }) => id === scope[0])?.label : undefined;
@@ -85,7 +85,7 @@ export default function SearchBox({ mode = "search", askAvailable, value, onChan
           {askAvailable && (
             <nav className="library-modes" aria-label="Library mode">
               <a onClick={switchMode} href={scopePath(scope)} aria-current={ask ? undefined : "page"}><Search size={15} aria-hidden="true" />Search</a>
-              <a onClick={switchMode} href={`/library?${new URLSearchParams([["mode", "ask"], ...scope.map((id) => ["type", id])])}`} aria-current={ask ? "page" : undefined}><MessageCircleQuestionMark size={15} aria-hidden="true" />Ask</a>
+              <a onClick={switchMode} href={libraryAskPath(scope)} aria-current={ask ? "page" : undefined}><MessageCircleQuestionMark size={15} aria-hidden="true" />Ask</a>
             </nav>
           )}
           {librarySources.map(({ id, label }) => {

@@ -1,4 +1,5 @@
 import { setOpen } from "../ui";
+import { librarySources } from "../../lib/library-types";
 import { startParticles } from "./particles";
 
 const touchLayout = "(hover: none), (max-width: 760px)";
@@ -46,19 +47,33 @@ function startHome(home: HTMLElement, signal: AbortSignal) {
 
   const form = home.querySelector<HTMLFormElement>("[data-library-form]");
   const query = form?.querySelector<HTMLInputElement>('input[type="search"]');
-  form?.addEventListener("change", () => {
+  const filterCount = form?.querySelector<HTMLElement>("[data-library-scope-count]");
+  const filterToggle = filterCount?.closest("summary");
+  function updateLibraryForm() {
     if (!query) return;
-    const ask = new FormData(form).get("mode") === "ask";
-    query.placeholder = ask ? "Ask about the collection…" : "Search the library…";
+    const fields = new FormData(form);
+    const ask = fields.get("mode") === "ask";
+    const selected = fields.getAll("type");
+    const count = selected.includes("all") ? 0 : selected.length;
+    if (filterCount && filterToggle) {
+      filterCount.hidden = count === 0;
+      filterCount.textContent = String(count);
+      filterToggle.setAttribute("aria-label", `Choose collections to search${count ? `, ${count} selected` : ""}`);
+    }
+    const single = selected.length === 1 ? librarySources.find(({ id }) => id === selected[0])?.label : undefined;
+    const label = ask ? "Ask the library" : `Search ${single ?? "the library"}`;
+    query.placeholder = ask ? "Ask about the collection…" : `${label}…`;
     query.maxLength = ask ? 800 : 160;
-    query.setAttribute("aria-label", ask ? "Ask the library" : "Search the library");
-    form.querySelector('button[type="submit"]')?.setAttribute("aria-label", ask ? "Ask" : "Search");
-  }, { signal });
+    query.setAttribute("aria-label", label);
+    form?.querySelector('button[type="submit"]')?.setAttribute("aria-label", ask ? "Ask" : "Search");
+  }
+  form?.addEventListener("change", updateLibraryForm, { signal });
   form?.addEventListener("formdata", ({ formData }) => {
-    // Leave the defaults out of the address: plain search, across every collection.
     if (!formData.get("mode")) formData.delete("mode");
-    if (formData.getAll("type").length === form.querySelectorAll('[name="type"]').length) formData.delete("type");
+    const count = formData.getAll("type").length;
+    if (!count || count === librarySources.length) formData.set("type", "all");
   }, { signal });
+  updateLibraryForm();
 
   const visuals = home.querySelector<HTMLElement>("#data");
   if (visuals) startParticles(visuals, signal);
