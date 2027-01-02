@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { Book } from "../../lib/library-types";
 import "./book-shelf.css";
 
-import { advanceShelfPosition, bookAppearance, bookPageSize, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../../lib/book-shelf";
+import { advanceShelfPosition, bookAppearance, bookPageSize, nextShelfCoverUrls, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../../lib/book-shelf";
 
 function samplingUrl(coverUrl: string) {
   const url = new URL(coverUrl);
@@ -49,21 +49,47 @@ function spineColors(image: HTMLImageElement): CSSProperties | undefined {
   } as CSSProperties;
 }
 
-function ShelfBook({ book, active, index, turn, onSelect }: { book: Book; active: boolean; index: number; turn?: number; onSelect: () => void }) {
+// Reuse sampled colours across page changes without storing anything in the database.
+const sampledSpines = new Map<string, CSSProperties | undefined>();
+
+function ShelfBook({ book, active, eager, index, turn, onSelect }: { book: Book; active: boolean; eager: boolean; index: number; turn?: number; onSelect: () => void }) {
   const [colors, setColors] = useState<CSSProperties>();
   const [failed, setFailed] = useState(false);
+  const coverRef = useRef<HTMLImageElement>(null);
   const { shade, pattern } = bookAppearance(book.id);
   useEffect(() => {
-    if (!book.coverUrl) return;
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.referrerPolicy = "no-referrer";
-    image.onload = () => {
-      // A cover may display even when its host disallows sampling pixels.
-      try { setColors(spineColors(image)); } catch { /* Keep the generated fallback. */ }
+    const url = book.coverUrl;
+    const cover = coverRef.current;
+    if (!url || !cover) return;
+    let sample: HTMLImageElement | undefined;
+    const sampleCover = () => {
+      if (sampledSpines.has(url)) {
+        setColors(sampledSpines.get(url));
+        return;
+      }
+      // Never let optional canvas sampling compete with its actual cover.
+      sample = new Image();
+      sample.crossOrigin = "anonymous";
+      sample.referrerPolicy = "no-referrer";
+      sample.fetchPriority = "low";
+      sample.onload = () => {
+        let colors: CSSProperties | undefined;
+        // Some hosts permit displaying images, but not reading their pixels.
+        try { colors = spineColors(sample!); } catch { /* Keep the generated fallback. */ }
+        sampledSpines.set(url, colors);
+        setColors(colors);
+      };
+      sample.onerror = () => { sampledSpines.set(url, undefined); };
+      sample.src = samplingUrl(url);
     };
-    image.src = samplingUrl(book.coverUrl);
-    return () => { image.onload = null; };
+    if (cover.complete) {
+      if (cover.naturalWidth > 0) sampleCover();
+      else setFailed(true);
+    } else cover.addEventListener("load", sampleCover, { once: true });
+    return () => {
+      cover.removeEventListener("load", sampleCover);
+      if (sample) { sample.onload = null; sample.onerror = null; }
+    };
   }, [book.coverUrl]);
 
   const realCover = book.coverUrl && !failed;
@@ -85,7 +111,8 @@ function ShelfBook({ book, active, index, turn, onSelect }: { book: Book; active
               <span className="books-cover-title">{book.title}</span>
               {book.authors.length > 0 && <span className="books-cover-author">{book.authors.join(", ")}</span>}
             </span>
-            {realCover && <img className="books-cover" src={book.coverUrl!} alt="" loading={active ? "eager" : "lazy"}
+            {realCover && <img className="books-cover" ref={coverRef} src={book.coverUrl!} alt="" loading={eager ? "eager" : "lazy"}
+              fetchPriority={active && eager ? "high" : "auto"} decoding="async"
               draggable={false} referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
           </span>
         </span>
@@ -111,6 +138,8 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   const [selectedId, setSelectedId] = useState<string>();
   const [motionPosition, setMotionPosition] = useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [previewReady, setPreviewReady] = useState(false);
+  const prefetchedCovers = useRef(new Set<string>());
   const shelf = useRef<HTMLDivElement>(null);
   const touchStart = useRef<Swipe | null>(null);
   const ignorePointerClick = useRef(false);
@@ -124,6 +153,79 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   const selected = visible.find((book) => book.id === selectedId) ?? visible[0];
   const moving = motionPosition !== null;
   const detail = selected && [selected.authors.join(", "), selected.year].filter(Boolean).join(" · ");
+
+  // The homepage island hydrates when visible; avoid competing with its hero before then.
+  useEffect(() => { if (preview) setPreviewReady(true); }, [preview]);
+
+  // Warm just the next page after all current covers settle, with bounded
+  // concurrency and low priority. Skip speculative downloads on Data Saver and 2G links.
+  useEffect(() => {
+    if (preview || !shelf.current) return;
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "")) return;
+    const urls = nextShelfCoverUrls(matches, page).filter(url => !prefetchedCovers.current.has(url));
+    if (!urls.length) return;
+
+    const pending = new Set(Array.from(shelf.current.querySelectorAll<HTMLImageElement>("img.books-cover"))
+      .filter(image => !image.complete));
+    let cancelled = false;
+    let scheduled = false;
+    let cancelSchedule: (() => void) | undefined;
+    let cursor = 0;
+    function fetchNext() {
+      if (cancelled || cursor >= urls.length) return;
+      const url = urls[cursor++];
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.decoding = "async";
+      image.referrerPolicy = "no-referrer";
+      const settle = (loaded: boolean) => {
+        image.onload = image.onerror = null;
+        if (loaded) prefetchedCovers.current.add(url);
+        fetchNext();
+      };
+      image.onload = () => settle(true);
+      image.onerror = () => settle(false);
+      image.src = url;
+    }
+    function schedulePrefetch() {
+      if (cancelled || scheduled || pending.size) return;
+      scheduled = true;
+      const start = () => {
+        if (cancelled) return;
+        for (let i = 0; i < 3; i++) fetchNext();
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        const handle = window.requestIdleCallback(start, { timeout: 2000 });
+        cancelSchedule = () => window.cancelIdleCallback(handle);
+      } else {
+        const handle = window.setTimeout(start, 150);
+        cancelSchedule = () => window.clearTimeout(handle);
+      }
+    }
+    function settled(event: Event) {
+      const image = event.currentTarget as HTMLImageElement;
+      image.removeEventListener("load", settled);
+      image.removeEventListener("error", settled);
+      pending.delete(image);
+      schedulePrefetch();
+    }
+    for (const image of pending) {
+      image.addEventListener("load", settled);
+      image.addEventListener("error", settled);
+    }
+    schedulePrefetch();
+    return () => {
+      cancelled = true;
+      cancelSchedule?.();
+      for (const image of pending) {
+        image.removeEventListener("load", settled);
+        image.removeEventListener("error", settled);
+      }
+    };
+  }, [matches, page, preview]);
 
   function stopMotion() {
     if (wheelTimer.current !== null) window.clearTimeout(wheelTimer.current);
@@ -461,7 +563,7 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
           <ul className="books-volumes" aria-label="Book shelf" role="list">
             {visible.map((book, localIndex) => {
               const index = (page - 1) * bookPageSize + localIndex;
-              return <ShelfBook key={book.id} book={book} index={index} active={book.id === selected.id}
+              return <ShelfBook key={book.id} book={book} index={index} active={book.id === selected.id} eager={!preview || previewReady}
                 turn={motionPosition !== null && !reducedMotion ? shelfTurn(index, motionPosition) : undefined}
                 onSelect={() => { stopMotion(); setSelectedId(book.id); }} />;
             })}
