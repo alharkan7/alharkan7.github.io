@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { Book } from "../../lib/library-types";
 import "./book-shelf.css";
 
-import { advanceShelfPosition, bookAppearance, bookPageSize, nextShelfCoverUrls, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../../lib/book-shelf";
+import { advanceShelfPosition, bookAppearance, bookPageSize, bookSortOptions, nextShelfCoverUrls, previewContinuation, readBookSort, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta, type BookSort } from "../../lib/book-shelf";
 
 function samplingUrl(coverUrl: string) {
   const url = new URL(coverUrl);
@@ -149,7 +149,7 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
   const redirecting = useRef(false);
   const focusSelection = useRef(false);
   const centeredPage = useRef<number | null>(null);
-  const { subject, subjects, matches, pages, page, visible } = useMemo(() => shelfLocation(books, search), [books, search]);
+  const { subject, subjects, sort, matches, pages, page, visible } = useMemo(() => shelfLocation(books, search), [books, search]);
   const selected = visible.find((book) => book.id === selectedId) ?? visible[0];
   const moving = motionPosition !== null;
   const detail = selected && [selected.authors.join(", "), selected.year].filter(Boolean).join(" · ");
@@ -333,8 +333,8 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     scroller.scrollLeft = Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth, center - scroller.clientWidth / 2));
   }, [motionPosition, page, matches.length]);
 
-  function navigate(nextPage: number, nextSubject = subject, id?: string) {
-    const href = shelfHref(preview ? search : window.location.search, nextPage, nextSubject);
+  function navigate(nextPage: number, nextSubject = subject, id?: string, nextSort: BookSort = sort) {
+    const href = shelfHref(preview ? search : window.location.search, nextPage, nextSubject, nextSort);
     const url = `${window.location.pathname}${href}${window.location.hash}`;
     if (!preview && href !== window.location.search) window.history.pushState(window.history.state, "", url);
     setSearch(href);
@@ -518,7 +518,7 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
     current.coasting = true;
   }
 
-  const href = (target: number) => `/books${shelfHref(search, target, subject)}`;
+  const href = (target: number) => `/books${shelfHref(search, target, subject, sort)}`;
 
   return (
     <section className={`book-shelf book-shelf--${variant}`} aria-label={preview ? "Recent books" : "Books"}>
@@ -529,6 +529,13 @@ export default function BookShelf({ books, initialSearch = "", variant = "collec
             {subjects.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         )}
+        <select className="ui-select" name="sort" aria-label="Order" value={sort} onChange={(event) => {
+          stopMotion();
+          centeredPage.current = null;
+          navigate(1, subject, undefined, readBookSort(event.target.value));
+        }}>
+          {bookSortOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </select>
         <span className="books-count library-filter-end" role="status">{matches.length} {matches.length === 1 ? "book" : "books"}</span>
       </div>}
       {selected ? <>

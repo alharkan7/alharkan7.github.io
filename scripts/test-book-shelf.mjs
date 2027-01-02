@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adjacentBook, advanceShelfPosition, bookAppearance, nextShelfCoverUrls, previewContinuation, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../src/lib/book-shelf.ts";
+import { adjacentBook, advanceShelfPosition, bookAppearance, nextShelfCoverUrls, previewContinuation, readBookSort, shelfHref, shelfLocation, shelfReleasePosition, shelfStep, shelfTurn, shelfWheelDelta } from "../src/lib/book-shelf.ts";
 
 const books = Array.from({ length: 26 }, (_, i) => ({
   id: String(i + 1), title: `Book ${i + 1}`, authors: [], subjects: i % 2 ? ["Media"] : ["AI & society"],
@@ -109,4 +109,37 @@ test("next-page cover prefetch respects pagination, filters, and duplicate URLs"
   assert.deepEqual(nextShelfCoverUrls([], 1), []);
   const filtered = shelfLocation(covered, "?subject=Media").matches;
   assert.deepEqual(nextShelfCoverUrls(filtered, 1), [covered[25].coverUrl]);
+});
+
+test("title, original year and first listed author sort in both directions", () => {
+  const catalog = [
+    { ...books[0], title: "Zulu", authors: ["Alice", "Zed"], year: 1965 },
+    { ...books[1], title: "alpha", authors: ["Zed"], year: 1991 },
+    { ...books[2], title: "Beta", authors: ["Maya"], year: 1900 },
+    { ...books[3], title: "Unknown", authors: [], year: null },
+  ];
+  const order = sort => shelfLocation(catalog, `?sort=${sort}`).matches.map(b => b.id);
+  assert.deepEqual(order("title-asc"), ["2", "3", "4", "1"]);
+  assert.deepEqual(order("title-desc"), ["1", "4", "3", "2"]);
+  assert.deepEqual(order("year-asc"), ["3", "1", "2", "4"]);
+  assert.deepEqual(order("year-desc"), ["2", "1", "3", "4"]);
+  assert.deepEqual(order("author-asc"), ["1", "3", "2", "4"]);
+  assert.deepEqual(order("author-desc"), ["2", "3", "1", "4"]);
+  assert.deepEqual(catalog.map(b => b.id), ["1", "2", "3", "4"]);
+  assert.deepEqual(order("unknown"), ["1", "2", "3", "4"]);
+});
+
+test("sort order is URL-backed, applies before pagination and respects the subject", () => {
+  const url = shelfHref("?page=3&other=keep", 1, "AI & society", "title-desc");
+  const state = shelfLocation(books, url);
+  assert.equal(state.sort, "title-desc");
+  assert.equal(state.subject, "AI & society");
+  assert.equal(state.page, 1);
+  assert.deepEqual(state.visible.map(b => b.id), ["25", "23", "21", "19", "17", "15", "13", "11", "9", "7", "5", "3"]);
+  const second = shelfHref(url, 2, state.subject);
+  assert.deepEqual(shelfLocation(books, second).visible.map(b => b.id), ["1"]);
+  assert.deepEqual(adjacentBook(state.matches, "3", 1), { id: "1", page: 2 });
+  assert.equal(shelfHref(second, 1, "", ""), "?other=keep");
+  assert.equal(readBookSort("invalid"), "");
+  assert.equal(shelfHref("?sort=invalid&other=keep", 1, ""), "?other=keep");
 });
